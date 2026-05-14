@@ -63,7 +63,12 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 - [Daemon command reference](Daemon-Command-Reference)
 - [Wire protocol reference](Wire-Protocol-Reference)
 - [REST API reference](API-Reference)
-- [Firmware downloads](Firmware-Downloads)
+
+### Firmware downloads
+
+- [Latest releases](Firmware-Downloads) — top-level page with the current receiver and dongle binaries
+- [Receiver firmware releases](Firmware-Receiver) — index of every receiver FW with release notes
+- [Dongle firmware releases](Firmware-Dongle) — index of every dongle FW with release notes
 
 ---
 
