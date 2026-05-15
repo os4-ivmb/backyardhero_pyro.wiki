@@ -12,10 +12,10 @@
 
 | File | Purpose | Download |
 |------|---------|----------|
-| `os4_receiver_v10.bin` | App partition. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v10.bin) |
-| `os4_receiver_v10.bootloader.bin` | Chip bootloader. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v10.bootloader.bin) |
-| `os4_receiver_v10.partitions.bin` | Partition table. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v10.partitions.bin) |
-| `os4_receiver_v10.boot_app0.bin` | OTA "next-app" pointer. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v10.boot_app0.bin) |
+| `os4_receiver_v10.bin` | App partition. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v10.bin) |
+| `os4_receiver_v10.bootloader.bin` | Chip bootloader. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v10.bootloader.bin) |
+| `os4_receiver_v10.partitions.bin` | Partition table. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v10.partitions.bin) |
+| `os4_receiver_v10.boot_app0.bin` | OTA "next-app" pointer. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v10.boot_app0.bin) |
 
 ## Release notes
 

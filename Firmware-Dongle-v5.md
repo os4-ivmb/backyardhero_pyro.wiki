@@ -11,10 +11,10 @@
 
 | File | Purpose | Download |
 |------|---------|----------|
-| `os4_dongle_v5.bin` | App partition. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v5.bin) |
-| `os4_dongle_v5.bootloader.bin` | Chip bootloader. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v5.bootloader.bin) |
-| `os4_dongle_v5.partitions.bin` | Partition table. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v5.partitions.bin) |
-| `os4_dongle_v5.boot_app0.bin` | OTA "next-app" pointer. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v5.boot_app0.bin) |
+| `os4_dongle_v5.bin` | App partition. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v5.bin) |
+| `os4_dongle_v5.bootloader.bin` | Chip bootloader. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v5.bootloader.bin) |
+| `os4_dongle_v5.partitions.bin` | Partition table. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v5.partitions.bin) |
+| `os4_dongle_v5.boot_app0.bin` | OTA "next-app" pointer. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v5.boot_app0.bin) |
 
 ## Release notes
 

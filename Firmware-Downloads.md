@@ -3,7 +3,7 @@
 Prebuilt binaries for the Backyard Hero receiver and dongle. All binaries are hosted at:
 
 ```
-https://backyard-hero.com/firmware_downlods/
+https://backyard-hero.com/download/firmware/
 ```
 
 > **OTA-flashing receivers in the field?** You only need the `os4_receiver_v<N>.bin` (app partition). See [OTA Flashing](OTA-Flashing) — the daemon will pick up any `.bin` you stage. The bootloader / partitions / boot_app0 files are only needed for the first wired flash on a fresh board (or for full recovery).
@@ -14,10 +14,10 @@ https://backyard-hero.com/firmware_downlods/
 
 | File | Purpose | Download |
 |------|---------|----------|
-| `os4_receiver_v23.bin` | App partition (~340 KB). Used for routine updates and OTA. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v23.bin) |
-| `os4_receiver_v23.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v23.bootloader.bin) |
-| `os4_receiver_v23.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v23.partitions.bin) |
-| `os4_receiver_v23.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v23.boot_app0.bin) |
+| `os4_receiver_v23.bin` | App partition (~340 KB). Used for routine updates and OTA. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.bin) |
+| `os4_receiver_v23.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.bootloader.bin) |
+| `os4_receiver_v23.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.partitions.bin) |
+| `os4_receiver_v23.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.boot_app0.bin) |
 
 See **[Receiver firmware releases](Firmware-Receiver)** for the full version index and per-version release notes.
 
@@ -25,10 +25,10 @@ See **[Receiver firmware releases](Firmware-Receiver)** for the full version ind
 
 | File | Purpose | Download |
 |------|---------|----------|
-| `os4_dongle_v16.bin` | App partition. Used for routine updates. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v16.bin) |
-| `os4_dongle_v16.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v16.bootloader.bin) |
-| `os4_dongle_v16.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v16.partitions.bin) |
-| `os4_dongle_v16.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v16.boot_app0.bin) |
+| `os4_dongle_v16.bin` | App partition. Used for routine updates. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.bin) |
+| `os4_dongle_v16.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.bootloader.bin) |
+| `os4_dongle_v16.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.partitions.bin) |
+| `os4_dongle_v16.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.boot_app0.bin) |
 
 See **[Dongle firmware releases](Firmware-Dongle)** for the full version index and per-version release notes.
 

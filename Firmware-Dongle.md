@@ -36,7 +36,7 @@ See [Flashing a dongle](Flashing-a-Dongle). The host won't talk to a dongle runn
 
 ## How to add a new release page
 
-1. Build the firmware. (A `build_dongle.sh` script is planned; for now, build via `arduino-cli compile --fqbn esp32:esp32:lolin_s2_mini ...` or the Arduino IDE and copy the four output files to a versioned name.)
-2. Upload the four `.bin` files to `https://backyard-hero.com/firmware_downlods/`.
+1. Build and publish the firmware with `ownerutils/deploy_dongle_firmware`.
+2. Confirm the four `.bin` files are available under `https://backyard-hero.com/download/firmware/dongle/`.
 3. Add a row at the top of the table above and create a `Firmware-Dongle-v<N>.md` page modeled after [v16](Firmware-Dongle-v16) with the new release notes.
 4. Update the **Latest releases** section of [Firmware downloads](Firmware-Downloads).

@@ -12,6 +12,13 @@
 - [Flash a dongle](Flashing-a-Dongle)
 - [OTA flashing](OTA-Flashing)
 
+**Raspberry Pi**
+
+- [Pi install script](Pi-Install-Script)
+- [WiFi access point](WiFi-Access-Point)
+- [Updating the Pi](Updating-the-Pi)
+- [Pi image downloads](Pi-Image-Downloads)
+
 **System overview**
 
 - [Architecture](System-Architecture)
@@ -50,6 +57,12 @@
 - [Daemon commands](Daemon-Command-Reference)
 - [Wire protocol](Wire-Protocol-Reference)
 - [REST API](API-Reference)
+
+**Pi image downloads**
+
+- [Latest releases](Pi-Image-Downloads)
+- [All Pi image releases](Pi-Image)
+  - [v0.08 (current)](Pi-Image-v0.08)
 
 **Firmware downloads**
 

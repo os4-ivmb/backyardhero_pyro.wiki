@@ -31,6 +31,7 @@ Why the bridge? Docker Desktop on macOS and Windows runs in a VM that doesn't ge
 |----|----------|----------------|
 | **macOS** | `ls /dev/tty.usbmodem*` | `/dev/tty.usbmodem01` (or `/dev/tty.usbmodem1101` etc.) |
 | **Linux** | `ls /dev/ttyACM* /dev/ttyUSB*` | `/dev/ttyACM0` |
+| **Pi (installed via `install.sh`)** | `ls -l /dev/byh_dongle` | `/dev/byh_dongle -> ttyACM0` |
 | **Windows** | Device Manager → Ports (COM & LPT) | `COM5` (varies) |
 
 Set the result as `system.dongle_port` in `host/config/systemcfg.json`:
@@ -48,9 +49,23 @@ Set the result as `system.dongle_port` in `host/config/systemcfg.json`:
 
 `dongle_baud` is fixed at `115200` by the dongle hardware — do not change it.
 
+### On a Pi: `/dev/byh_dongle`
+
+On a Pi installed with [`host/run/pi/install.sh`](Pi-Install-Script), the installer drops a udev rule that creates the stable symlink `/dev/byh_dongle` pointing at whatever `/dev/ttyACM*` slot the dongle landed on. The installer also auto-fills this path into `systemcfg.json` during install, so a fresh Pi just works:
+
+```json
+"dongle_port": "/dev/byh_dongle"
+```
+
+Reasons to prefer the symlink over the raw `/dev/ttyACM*` path:
+
+* It survives `/dev/ttyACM0 ↔ /dev/ttyACM1` order swaps when the dongle re-enumerates after a reboot or reflash.
+* `flash_dongle.py` uses it as its top-priority port-discovery candidate — so the same script that boots the host can also flash the dongle without configuration drift.
+* `update_dongle.sh` (the Pi's one-button dongle-firmware updater) assumes it.
+
 ## Confirming the connection
 
-After running `start_prod.sh` / `start_prod.bat`, the bridge log will print:
+After running the platform's launcher (`host/run/pi/start.sh`, `host/run/osx/start.sh`, or `host/run/windows/start.bat`), the bridge log will print:
 
 ```
 Serial connected: /dev/tty.usbmodem01 at 115200 baud
@@ -76,11 +91,11 @@ The dongle's hardware watchdog has a 10-second timeout (see [Dongle firmware →
 
 ## Stable port names (Linux, optional)
 
-If you have multiple USB-CDC devices and the order can shift across reboots, you can pin a name with udev. Save as `/etc/udev/rules.d/99-byh-dongle.rules`:
+If you have multiple USB-CDC devices and the order can shift across reboots, you can pin a name with udev. On a Pi this is automatic via [`install.sh`](Pi-Install-Script) — you'll already have `/dev/byh_dongle`. For other Linux hosts, save as `/etc/udev/rules.d/99-byh-dongle.rules`:
 
 ```
 SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{idProduct}=="80??", \
-  SYMLINK+="ttyBYHDongle"
+  SYMLINK+="byh_dongle"
 ```
 
 (Use `lsusb` to confirm the vendor/product IDs for your dongle.) Then:
@@ -89,7 +104,7 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{idProduct}=="80??", \
 sudo udevadm control --reload && sudo udevadm trigger
 ```
 
-Set `dongle_port: "/dev/ttyBYHDongle"` in `systemcfg.json` and you'll be immune to enumeration order changes.
+Set `dongle_port: "/dev/byh_dongle"` in `systemcfg.json` and you'll be immune to enumeration-order changes.
 
 ## The three physical switches
 

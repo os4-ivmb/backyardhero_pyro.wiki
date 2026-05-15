@@ -38,7 +38,7 @@ Already-deployed receivers can be upgraded **over the air** from the UI — see 
 
 ## How to add a new release page
 
-1. Build the firmware: `bash devices/utils/build_receiver.sh` (writes `devices/os4_receiver/bin/os4_receiver_v<N>.*`).
-2. Upload the four `.bin` files to `https://backyard-hero.com/firmware_downlods/`.
+1. Build and publish the firmware with `ownerutils/deploy_receiver_firmware`.
+2. Confirm the four `.bin` files are available under `https://backyard-hero.com/download/firmware/receiver/`.
 3. Add a row at the top of the table above and create a `Firmware-Receiver-v<N>.md` page modeled after [v23](Firmware-Receiver-v23) with the new release notes.
 4. Update the **Latest releases** section of [Firmware downloads](Firmware-Downloads).

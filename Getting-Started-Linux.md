@@ -2,6 +2,10 @@
 
 Tested on Ubuntu 22.04 / 24.04, Debian 12, and Raspberry Pi OS Bookworm. Other distros work but you'll need to translate the package names.
 
+> **Running on a Raspberry Pi?** Use **[`host/run/pi/install.sh`](Pi-Install-Script)** instead of this manual guide. The script installs Docker, the Backyard Hero stack, the WiFi AP, NAT, mDNS, the dongle udev rule, and the systemd auto-start unit — all in one command. Even faster: flash the **[prebuilt SD image](Pi-Image-Downloads)** and skip the OS install too.
+>
+> Use this page when you want a manual install on a generic Linux box (x86_64 server, NAS, dev laptop, etc.) where the install script isn't the right shape — e.g. you don't want it touching your network config.
+
 If you already have Docker + Python 3 installed, jump to [Step 3](#step-3--get-the-source-or-the-launcher).
 
 ---
@@ -122,22 +126,28 @@ See [Flashing a Receiver](Flashing-a-Receiver) for details on `--full`, `--set-i
 
 ## Step 6 — Start everything
 
+Pick the launcher for your install path. On a Pi using the [install script](Pi-Install-Script), this is automatic via the `byh-host` systemd unit and you can skip this step entirely. On a generic Linux box:
+
 ### Production
 
 ```bash
-cd ~/byh/host
-./start_prod.sh
+cd ~/byh
+# Pi:     host/run/pi/start.sh
+# Other:  the launchers live under host/run/<platform>/. Linux servers
+#         that aren't a Pi can use the pi/ folder's start.sh (it doesn't
+#         touch wlan0 if hostapd isn't installed) or build their own:
+./host/run/pi/start.sh
 ```
 
 ### Development
 
 ```bash
-cd ~/byh/host
-./start_dev.sh
+cd ~/byh
+./host/run/pi/start-dev.sh
 ```
 
 Both scripts:
-1. Start the host-native TCP-to-serial bridge (Python venv at `tcp_serial_bridge/venv`).
+1. Start the host-native TCP-to-serial bridge (Python venv at `host/tcp_serial_bridge/.venv`).
 2. Pull (prod) or build (dev) the docker image.
 3. `docker compose up` the stack.
 
@@ -165,26 +175,9 @@ Add your receivers from the **Receivers** tab. Same flow as macOS — see [Getti
 
 ## Headless / Raspberry Pi notes
 
-- **Auto-start at boot:** create a systemd unit. Example `/etc/systemd/system/backyardhero.service`:
-  ```ini
-  [Unit]
-  Description=Backyard Hero
-  After=docker.service network-online.target
-  Requires=docker.service
-
-  [Service]
-  Type=simple
-  WorkingDirectory=/home/pi/byh/host
-  ExecStart=/home/pi/byh/host/start_prod.sh
-  Restart=on-failure
-  User=pi
-
-  [Install]
-  WantedBy=multi-user.target
-  ```
-  Then `sudo systemctl enable --now backyardhero`.
+- **Use the install script.** On a Pi, [`host/run/pi/install.sh`](Pi-Install-Script) handles auto-start (`byh-host.service`), the WiFi AP, NAT, mDNS, and the dongle udev rule. It's the right answer to almost every headless-Pi question.
 - **Pi 4 / 5** are both fast enough. A Pi 3B+ will technically run it but feels sluggish in the UI; not recommended.
-- **Browser on a different machine:** Pi at `192.168.1.50`? Open `http://192.168.1.50:1776` from your laptop or tablet. The UI is responsive enough for phone use.
+- **Browser on a different machine:** Pi at `192.168.1.50`? Open `http://192.168.1.50:1776` from your laptop or tablet (or `http://backyardhero/` if you're on the Pi's AP). The UI is responsive enough for phone use.
 
 ---
 

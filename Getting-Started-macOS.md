@@ -62,26 +62,16 @@ The rest of this page covers both. Skip the steps marked *(dev only)* if you're 
 
 ---
 
-## Step 3 — Get the source (or the launcher)
+## Step 3 — Get the source
 
-### Production install (recommended for new users)
-
-You only need three things from the repo: `host/start_prod.sh`, `host/docker-compose-prod.yml`, and `host/config/`. Plus the host-native TCP-to-serial bridge under `host/tcp_serial_bridge/`. The simplest way to get all of those is to do a sparse clone:
+The launchers and compose files live under `host/run/osx/`. There's no slim "production-only" download — just clone the whole repo:
 
 ```bash
-mkdir -p ~/byh && cd ~/byh
-git clone --depth 1 https://github.com/os4ivmb/backyardhero_pyro .
-cd host
+git clone https://github.com/os4-ivmb/backyardhero_pyro ~/byh
+cd ~/byh
 ```
 
-After this you can safely delete `byh_app/`, `pythings/`, and `devices/` if you want a small footprint — production mode does not need them. The container ships its own copy.
-
-### Development install
-
-```bash
-git clone https://github.com/os4ivmb/backyardhero_pyro ~/byh
-cd ~/byh/host
-```
+You can in principle delete `byh_app/`, `pythings/`, and `devices/` after first run if you only ever plan to run prod (the container ships its own copy), but they're useful to keep around for firmware flashing.
 
 ---
 
@@ -132,8 +122,8 @@ Repeat for each receiver, picking a unique `NODE_ID` (1–254) for each one. The
 ### Production
 
 ```bash
-cd ~/byh/host
-./start_prod.sh
+cd ~/byh
+./host/run/osx/start.sh
 ```
 
 You'll see:
@@ -145,8 +135,8 @@ You'll see:
 ### Development
 
 ```bash
-cd ~/byh/host
-./start_dev.sh    # uses docker-compose-dev.yml; mounts ./byh_app and ./pythings
+cd ~/byh
+./host/run/osx/start-dev.sh    # uses docker-compose-dev.yml; mounts ./byh_app and ./pythings
 ```
 
 To stop everything cleanly: `Ctrl-C` in the terminal — the script will tear down both the bridge and the docker stack.
@@ -184,4 +174,4 @@ Don't actually wire up real pyro until you've done a blind dry-run with no e-mat
 - **"docker compose: command not found"** — the modern Docker Desktop uses `docker compose` (a plugin) instead of the standalone `docker-compose` binary. The launcher scripts auto-detect both.
 - **Permission denied on /dev/tty.usbmodem01** — macOS doesn't usually require special permissions for USB-CDC. If you see this, close any other terminal/Arduino IDE that might be holding the port.
 - **Bridge keeps logging "auto-reconnect attempt N failed"** — the dongle isn't enumerating. Try a different USB-C cable (some "charging only" cables don't carry data) and a different port.
-- **macOS Gatekeeper blocks the launcher script** — `chmod +x start_prod.sh` and `xattr -d com.apple.quarantine start_prod.sh` if needed.
+- **macOS Gatekeeper blocks the launcher script** — `chmod +x host/run/osx/start.sh` and `xattr -d com.apple.quarantine host/run/osx/start.sh` if needed.

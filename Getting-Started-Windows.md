@@ -66,12 +66,14 @@ See [Production vs Development mode](Production-vs-Development-Mode). Production
 
 ---
 
-## Step 3 — Get the source (or the launcher)
+## Step 3 — Get the source
+
+The launchers and compose files live under `host\run\windows\`. There's no slim "production-only" download — just clone the whole repo:
 
 ```powershell
 cd $HOME
-git clone https://github.com/os4ivmb/backyardhero_pyro byh
-cd byh\host
+git clone https://github.com/os4-ivmb/backyardhero_pyro byh
+cd byh
 ```
 
 ---
@@ -120,8 +122,8 @@ Detailed flow on [Flashing a Receiver](Flashing-a-Receiver).
 ### Production
 
 ```powershell
-cd $HOME\byh\host
-.\start_prod.bat
+cd $HOME\byh
+.\host\run\windows\start.bat
 ```
 
 What you'll see:
@@ -133,12 +135,7 @@ To stop everything: close the main window (or `Ctrl-C` it), then close the BYH-B
 
 ### Development
 
-```powershell
-cd $HOME\byh\host
-.\start.bat       # builds image from local source
-```
-
-(Currently there is no `start_dev.bat`; the regular `start.bat` is enough on Windows because it always rebuilds.)
+The Windows folder currently only ships a single `start.bat` that always rebuilds the image from local source. Use that for both prod-pull (just rerun and it'll pull) and dev workflows.
 
 ---
 
@@ -160,10 +157,10 @@ Add your receivers from the **Receivers** tab. Same flow as macOS — see [Getti
 
 - **"Docker daemon not running"** — Docker Desktop must be open. The whale icon in the system tray should be steady (not animating).
 - **`docker compose` is unrecognized** — Docker Desktop ships the `docker compose` plugin. Make sure your install is up to date; older `docker-compose.exe` standalone installs are deprecated.
-- **The bridge window crashes immediately** — usually a wrong COM port. Double-check Device Manager.
+- **The bridge window crashes immediately** — usually a wrong COM port. Double-check Device Manager and update `dongle_port` in `host\config\systemcfg.json`.
 - **COM port number changes after replug** — Windows assigns COM numbers per USB serial number. If you have several similar dongles, the order can vary. Either always plug into the same physical USB port, or use a USB hub with stable port numbering.
 - **Antivirus quarantines `flash_receiver.py`** — it talks to a USB serial device with `pyserial` and shells out to `esptool.py`, which some AVs misclassify. Add the `devices\utils\` folder to your AV exclusions.
-- **Firewall popup the first time you run `start_prod.bat`** — Windows Defender Firewall prompts to allow `python.exe` to listen on TCP 9000 (the bridge) and 8090 (websocket server). Allow on private networks.
+- **Firewall popup the first time you run `start.bat`** — Windows Defender Firewall prompts to allow `python.exe` to listen on TCP 9000 (the bridge) and 8090 (websocket server). Allow on private networks.
 - **Browser refuses to connect to localhost:1776** — confirm the docker container is actually up: `docker ps` should show `firework-system`. If not, scroll the main window for the failure (usually a bad serial port string in `systemcfg.json`).
 
 ---

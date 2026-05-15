@@ -2,12 +2,20 @@
 
 This is the meta page that picks the right install path for you. Pick **your operating system** and **your install mode**, then jump to the matching page.
 
+> **Going Pi?** Two paths, both turnkey:
+>
+> * **Flash a prebuilt SD-card image.** Fastest. See [Pi image downloads](Pi-Image-Downloads).
+> * **Run the install script on your own Pi OS install.** Best when you already have a Pi running, or when you want a specific git branch / host_version. See [Pi install script](Pi-Install-Script).
+>
+> Both set up the WiFi AP, NAT, mDNS, dongle udev rule, systemd auto-start, and pre-pull the Docker image. After either, plug in the dongle and open `http://backyardhero/`.
+
 ## 1. Pick your operating system
 
 | If you're on… | Go here |
 |---------------|---------|
+| **Raspberry Pi (any 64-bit Pi)** | [Pi image downloads](Pi-Image-Downloads) or [Pi install script](Pi-Install-Script). |
 | **macOS** (Intel or Apple Silicon) | [Getting Started — macOS](Getting-Started-macOS) |
-| **Linux** (Ubuntu, Debian, Raspberry Pi OS, …) | [Getting Started — Linux](Getting-Started-Linux) |
+| **Linux** (Ubuntu, Debian, …) | [Getting Started — Linux](Getting-Started-Linux) |
 | **Windows 10/11** | [Getting Started — Windows](Getting-Started-Windows) |
 
 ## 2. Pick your install mode
@@ -25,11 +33,11 @@ See [Production vs Development mode](Production-vs-Development-Mode) for the ful
 
 Each OS guide walks through the same five things:
 
-1. **Install prerequisites** — Docker, Python 3 for the serial bridge, plus arduino-cli + esptool if you'll be flashing firmware yourself.
-2. **Get the launcher files** — clone the repo (dev mode) or download a slim release tarball with just the launcher scripts and `host/config/` (production mode).
+1. **Install prerequisites** — Docker, Python 3 for the serial bridge, plus arduino-cli + esptool if you'll be flashing firmware yourself. (On a Pi, the [install script](Pi-Install-Script) does all of this for you.)
+2. **Get the launcher files** — clone the repo. Production-only users could in principle skip `byh_app/`, `pythings/`, and `devices/` (the container brings its own copy), but on most installs you want the whole tree.
 3. **Flash one or more receivers** — see [Flashing a Receiver](Flashing-a-Receiver). Each receiver gets a `NODE_ID` like `RX146` written to its NVS once.
 4. **Flash a dongle** (only if you don't already have one) — see [Flashing a Dongle](Flashing-a-Dongle).
-5. **Plug the dongle in and start the system** — `start_prod.sh` (or `.bat`). Open `http://localhost:1776`, add the receivers in the UI, and you're live.
+5. **Plug the dongle in and start the system** — `host/run/<platform>/start.sh` (or `.bat`). Open `http://localhost:1776` (or `http://backyardhero/` on a Pi), add the receivers in the UI, and you're live.
 
 There is **no** cloud account, license server, or external service. Everything runs on your laptop.
 

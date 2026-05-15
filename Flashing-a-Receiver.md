@@ -93,21 +93,26 @@ devices/utils/flash_receiver.py --full --port /dev/tty.usbmodem01 --node 146
 # Use the default ident "RX146", or pass --ident MYNAME to override.
 ```
 
-## Step 3 — Manual ROM bootloader entry (only if needed)
+## Step 3 — Manual ROM bootloader entry (rare)
 
-The lolin_s2_mini's ESP32-S2 runs the user firmware over USB-CDC, so its ability to respond to esptool's auto-reset signals depends on what the user app is doing the moment esptool tries to talk. **If auto-reset fails, the script will prompt you** to put the chip into ROM bootloader mode by hand:
+The lolin_s2_mini's ESP32-S2 runs the user firmware over USB-CDC, so its ability to respond to esptool's auto-reset signals depends on what the user app is doing the moment esptool tries to talk. `flash_receiver.py` handles this transparently with a three-attempt cascade:
 
-1. Press and **HOLD** the `BOOT` button on the receiver.
-2. While still holding `BOOT`, press and release `RESET`.
-3. Release `BOOT`.
-4. Press Enter at the prompt.
+1. **`--before default_reset`** — the normal auto-reset path.
+2. **`--before no_reset`** (silent retry) — automatic, no operator interaction. On the lolin_s2_mini the chip is often already in a download-ready state after a "failed" `default_reset`, so this catches the common case without a prompt.
+3. **`--before no_reset` after manual BOOT+RESET** — only reached if steps 1 and 2 both fail. The script prompts you to:
 
-The script then retries with `--before no_reset` and the flash proceeds. Once the new firmware boots, auto-reset usually works again for the next flash.
+   1. Press and **HOLD** the `BOOT` button on the receiver.
+   2. While still holding `BOOT`, press and release `RESET`.
+   3. Release `BOOT`.
+   4. Press Enter at the prompt.
+
+You'll usually only see step 1 succeed, or step 2 succeed silently. The manual prompt is uncommon in practice — on a healthy receiver, every flash should complete with no operator input.
 
 If the manual retry also fails:
+
 - **Unplug and replug** the receiver to recycle the USB endpoint.
 - Make sure nothing else is holding the serial port — Arduino IDE Serial Monitor, `screen`, another terminal session.
-- Try a different USB-C cable.
+- Try a different USB-C cable (charging-only cables look identical and break flashing).
 
 ## How NVS is preserved
 

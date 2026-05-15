@@ -11,10 +11,10 @@
 
 | File | Purpose | Download |
 |------|---------|----------|
-| `os4_dongle_v16.bin` | App partition. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v16.bin) |
-| `os4_dongle_v16.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v16.bootloader.bin) |
-| `os4_dongle_v16.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v16.partitions.bin) |
-| `os4_dongle_v16.boot_app0.bin` | OTA "next-app" pointer. | [Download](https://backyard-hero.com/firmware_downlods/os4_dongle_v16.boot_app0.bin) |
+| `os4_dongle_v16.bin` | App partition. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.bin) |
+| `os4_dongle_v16.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.bootloader.bin) |
+| `os4_dongle_v16.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.partitions.bin) |
+| `os4_dongle_v16.boot_app0.bin` | OTA "next-app" pointer. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.boot_app0.bin) |
 
 ## Release notes
 

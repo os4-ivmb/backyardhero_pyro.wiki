@@ -12,10 +12,10 @@
 
 | File | Purpose | Download |
 |------|---------|----------|
-| `os4_receiver_v23.bin` | App partition (~340 KB). Used for routine updates and OTA. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v23.bin) |
-| `os4_receiver_v23.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v23.bootloader.bin) |
-| `os4_receiver_v23.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v23.partitions.bin) |
-| `os4_receiver_v23.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/firmware_downlods/os4_receiver_v23.boot_app0.bin) |
+| `os4_receiver_v23.bin` | App partition (~340 KB). Used for routine updates and OTA. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.bin) |
+| `os4_receiver_v23.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.bootloader.bin) |
+| `os4_receiver_v23.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.partitions.bin) |
+| `os4_receiver_v23.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.boot_app0.bin) |
 
 ## Release notes
 

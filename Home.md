@@ -5,9 +5,9 @@ Welcome to the **Backyard Hero** wiki — comprehensive documentation for the op
 Backyard Hero is a complete, ground-up firework firing platform: a local web app, a Python firing daemon, custom 2.4 GHz receiver/dongle hardware, and an optional 433 MHz bridge for legacy Bilusocn one-way receivers. The whole system is designed to run on a laptop, a Raspberry Pi, or any small box that can host Docker.
 
 > **TL;DR for new operators**
-> 1. Read [Getting Started](Getting-Started) (pick the page for your OS).
-> 2. Plug a dongle in, flash a receiver, run `start_prod.sh` (or `start_prod.bat`).
-> 3. Open `http://localhost:1776` and walk through the [End-to-End Show Example](Example-Show-End-to-End).
+> 1. Read [Getting Started](Getting-Started) (pick the page for your OS). On a Pi, use the [install script](Pi-Install-Script) or flash a [prebuilt SD image](Pi-Image-Downloads).
+> 2. Plug a dongle in, flash a receiver, run `host/run/<platform>/start.sh` (or `start.bat`).
+> 3. Open `http://localhost:1776` (or `http://backyardhero/` on a Pi) and walk through the [End-to-End Show Example](Example-Show-End-to-End).
 
 ---
 
@@ -24,6 +24,13 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 - [Flashing a receiver](Flashing-a-Receiver)
 - [Flashing a dongle](Flashing-a-Dongle)
 - [OTA flashing receivers in the field](OTA-Flashing)
+
+### Raspberry Pi
+
+- [Pi install script](Pi-Install-Script) — bare-OS-to-appliance one-shot installer
+- [WiFi access point](WiFi-Access-Point) — how the AP, NAT, and friendly URLs work
+- [Updating the Pi](Updating-the-Pi) — `update.sh` walkthrough
+- [Pi image downloads](Pi-Image-Downloads) — prebuilt SD-card images
 
 ### System overview
 
@@ -64,6 +71,11 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 - [Wire protocol reference](Wire-Protocol-Reference)
 - [REST API reference](API-Reference)
 
+### Pi image downloads
+
+- [Latest Pi image release](Pi-Image-Downloads) — top-level page with the current SD-card image
+- [Pi image releases](Pi-Image) — index of every Pi image release with notes
+
 ### Firmware downloads
 
 - [Latest releases](Firmware-Downloads) — top-level page with the current receiver and dongle binaries
@@ -82,14 +94,17 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 | `host/pythings/websock_server/` | The WebSocket server (`websock`, port 8090) that pushes daemon state to browsers. |
 | `host/pythings/inv_crawl/` | Catalog crawler for the inventory library. |
 | `host/pythings/fp_gen/` | YouTube audio analyzer that generates firing profiles. |
-| `host/tcp_serial_bridge/` | Native Python TCP↔serial bridge (runs outside Docker so the daemon container can reach the dongle). |
+| `host/tcp_serial_bridge/` | Native Python TCP↔serial bridge plus the host-side flash server for UI-driven dongle updates (runs outside Docker so it can hold the USB serial port). |
 | `host/config/` | `systemcfg.json` and example configs. |
-| `host/data/` | Runtime data (SQLite DB, state files, catalog cache). |
+| `host/data/` | Runtime data (SQLite DB, state files, catalog cache, AP request/status files). |
+| `host/run/pi/` | Raspberry Pi launchers + `install.sh` + `update.sh` + `update_dongle.sh` + AP / NAT systemd integration. |
+| `host/run/osx/` | macOS launchers + compose files + Docker Hub push script. |
+| `host/run/windows/` | Windows launchers (`start.bat`) + compose files. |
 | `devices/` | Firmware sources, CAD enclosures, helper flashing scripts. |
 | `devices/os4_receiver/` | Receiver firmware (`os4_receiver.ino`) and `bin/` artifacts. |
-| `devices/os4_dongle/` | Dongle firmware (`os4_dongle.ino`). |
+| `devices/os4_dongle/` | Dongle firmware (`os4_dongle.ino`) and `bin/` artifacts. |
 | `devices/os4_cuemodule/` | 8-cue module hardware design. |
-| `devices/utils/` | `build_receiver.sh`, `flash_receiver.py`, `set_node_id.py`. |
+| `devices/utils/` | `build_receiver.sh`, `flash_receiver.py`, `set_node_id.py`, `build_dongle.sh`, `flash_dongle.py`. |
 
 ## What this system does, in 60 seconds
 
