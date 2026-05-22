@@ -92,3 +92,12 @@
   - [v4](Firmware-Dongle-v4)
   - [v3](Firmware-Dongle-v3)
   - [v2](Firmware-Dongle-v2)
+
+**Module Build Guides**
+- **Cue**
+  - [V3 & V4](V3_V4_build_guide)
+- **Receiver**
+  - [V1 Receiver](V1_Receiver_build_guide
+- **Dongle**
+  - [V1 Clip-On Dongle](V1_dongle_clipon_guide)
+  - [V1 Loose Dongle](V1_loose_dongle_guide)
