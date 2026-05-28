@@ -93,7 +93,7 @@
   - [v3](Firmware-Dongle-v3)
   - [v2](Firmware-Dongle-v2)
 
-**Module Build Guides**
+**Module Build & User Guides**
 - **Cue**
   - [V3 & V4](V3_V4_build_guide)
 - **Receiver**
