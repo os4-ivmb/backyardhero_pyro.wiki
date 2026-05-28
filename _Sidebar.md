@@ -95,9 +95,9 @@
 
 **Module Build & User Guides**
 - **Cue**
-  - [V3 & V4](V3_V4_build_guide)
+  - [V3 & V4](https://github.com/os4-ivmb/backyardhero_pyro/wiki/V3-V4-Module-Build-Guide---User-Guide)
 - **Receiver**
-  - [V1 Receiver](V1_Receiver_build_guide)
+  - [V1 Receiver](https://github.com/os4-ivmb/backyardhero_pyro/wiki/V1-Receiver-Build-Guide---User-Manual)
 - **Dongle**
   - [V1 Clip-On Dongle](V1_dongle_clipon_guide)
   - [V1 Loose Dongle](V1_loose_dongle_guide)
