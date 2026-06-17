@@ -40,6 +40,7 @@
 - [Receiver firmware](Receiver-Firmware)
 - [Dongle firmware](Dongle-Firmware)
 - [RF protocol](RF-Protocol-Details)
+- [Contributor Portal](https://cloud.backyard-hero.com) — BOMs, schematics, and board resources
 
 **UI walkthrough**
 

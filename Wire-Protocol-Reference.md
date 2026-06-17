@@ -12,7 +12,7 @@ The serial protocol between the daemon (host) and the dongle. All lines are `\n`
 | `sync` | `sync <ident> 0 1` | Register a receiver in the dongle's poll list (forces TDMA poll start). |
 | `forget` | `forget <ident>` | Drop a receiver from the poll list. Scrubs queued commands too. |
 | `scan` | `scan <passes> <ch_start> <ch_end>` | Run an RF spectrum scan (250 ms – 1 s). |
-| `433fire` | `433fire >>BITS:N<< x` | Bit-bang `BITS` on the 433 MHz line, `N` repetitions. |
+| `433fire` | `433fire >>BITS:N<<` | Bit-bang `BITS` on the 433 MHz line, `N` repetitions. |
 | `fire` | `fire <ident> <position>` | Manual fire one cue on one BYH receiver. `position` is 0-based. |
 | `startload` | `startload <ident> <count> <showId>` | Begin loading a show on one receiver. |
 | `showloadn` | `showloadn <ident> <count> <t1_ms> <pos1> ... <repeat>` | Load up to 6 cues per line. Times in ms; positions 0-based. |

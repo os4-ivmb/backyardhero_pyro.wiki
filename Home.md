@@ -50,6 +50,8 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 
 ### Hardware deep-dives
 
+> Hardware BOMs, schematics, fabrication files, and related board resources are available in the [Contributor Portal](https://cloud.backyard-hero.com).
+
 - [Receiver firmware](Receiver-Firmware)
 - [Dongle firmware](Dongle-Firmware)
 - [RF protocol details](RF-Protocol-Details)

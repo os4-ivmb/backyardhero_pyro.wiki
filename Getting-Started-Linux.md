@@ -71,7 +71,7 @@ See [Production vs Development mode](Production-vs-Development-Mode). Production
 ## Step 3 — Get the source (or the launcher)
 
 ```bash
-git clone https://github.com/os4ivmb/backyardhero_pyro ~/byh
+git clone https://github.com/os4-ivmb/backyardhero_pyro.git ~/byh
 cd ~/byh/host
 ```
 
