@@ -29,7 +29,7 @@ dark until the host app connects.
 
 ### What each light means
 
-The lights are numbered **1–7** in row order. Each light is tied to one part
+The lights are numbered **1–7** from bottom to top. Each light is tied to one part
 of the system. Colors and effects share a common code across all lights:
 
 | Effect | Meaning |
