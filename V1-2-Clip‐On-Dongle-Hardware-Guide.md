@@ -12,7 +12,11 @@ for operators running a show, not for firmware developers.
 
 ---
 
+
+
 ## 1. The Face (status lights)
+<img width="1164" height="1076" alt="SCR-20260617-owls" src="https://github.com/user-attachments/assets/02cd53d8-4f84-4bf2-a507-37d6fcbcd1ee" />
+
 
 <!-- Operator photo of the dongle face goes here. -->
 ![Dongle face — status LEDs and switches](images/dongle-face.jpg)
