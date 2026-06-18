@@ -10,25 +10,25 @@ https://backyard-hero.com/download/firmware/
 
 ## Latest releases
 
-### Receiver — **[v23](Firmware-Receiver-v23)**
+### Receiver — **[v25](Firmware-Receiver-v25)**
 
 | File | Purpose | Download |
 |------|---------|----------|
-| `os4_receiver_v23.bin` | App partition (~340 KB). Used for routine updates and OTA. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.bin) |
-| `os4_receiver_v23.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.bootloader.bin) |
-| `os4_receiver_v23.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.partitions.bin) |
-| `os4_receiver_v23.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v23.boot_app0.bin) |
+| `os4_receiver_v25.bin` | App partition (~340 KB). Used for routine updates and OTA. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v25.bin) |
+| `os4_receiver_v25.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v25.bootloader.bin) |
+| `os4_receiver_v25.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v25.partitions.bin) |
+| `os4_receiver_v25.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v25.boot_app0.bin) |
 
 See **[Receiver firmware releases](Firmware-Receiver)** for the full version index and per-version release notes.
 
-### Dongle — **[v16](Firmware-Dongle-v16)**
+### Dongle — **[v21](Firmware-Dongle-v21)**
 
 | File | Purpose | Download |
 |------|---------|----------|
-| `os4_dongle_v16.bin` | App partition. Used for routine updates. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.bin) |
-| `os4_dongle_v16.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.bootloader.bin) |
-| `os4_dongle_v16.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.partitions.bin) |
-| `os4_dongle_v16.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v16.boot_app0.bin) |
+| `os4_dongle_v21.bin` | App partition. Used for routine updates. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v21.bin) |
+| `os4_dongle_v21.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v21.bootloader.bin) |
+| `os4_dongle_v21.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v21.partitions.bin) |
+| `os4_dongle_v21.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v21.boot_app0.bin) |
 
 See **[Dongle firmware releases](Firmware-Dongle)** for the full version index and per-version release notes.
 
@@ -49,7 +49,7 @@ Receiver and dongle firmware evolve together. **Always run a compatible pair** �
 | `flash_recover` escalation (radio recovery) | v15 | v14 |
 | Receiver-side config query/set (`rxcfg`) | v22 | v16 |
 
-The current pair (**receiver v23 + dongle v16**) is the recommended baseline for any new install.
+The current pair (**receiver v25 + dongle v21**) is the recommended baseline for any new install.
 
 ## Flashing instructions
 
