@@ -113,7 +113,17 @@ devices\utils\build_receiver.sh                                     # bash; work
 python devices\utils\flash_receiver.py --full --node 146           # provision RX146
 ```
 
-`flash_receiver.py` is pure Python and runs natively on Windows. `build_receiver.sh` is a bash script — easiest to run under **Git Bash** (installed with Git for Windows) or **WSL**.
+`flash_receiver.py` and `set_node_id.py` are pure Python and run natively on Windows. They self-bootstrap a venv at `devices\utils\.venv` (creating `Scripts\python.exe` / `Scripts\pip.exe`) on first run, so you don't normally need to install anything by hand.
+
+> **If the auto-bootstrap can't build the venv** (e.g. corporate Python with restricted `venv`/`pip`), install the two dependencies into the Python on your PATH and re-run:
+> ```powershell
+> python -m pip install "pyserial>=3.5" "esptool>=4.9"
+> ```
+> The script detects an importable `pyserial` and skips the venv entirely. `esptool>=4.9` matters — older esptool hangs at "Connecting..." on the ESP32-S2's USB-CDC.
+
+`build_receiver.sh` is a bash script — easiest to run under **Git Bash** (installed with Git for Windows) or **WSL**.
+
+The flasher auto-detects the Arduino-bundled esptool under `%LOCALAPPDATA%\Arduino15` (the same one the Arduino IDE / arduino-cli uses); if that's not present it falls back to the venv's `esptool` or one on your PATH.
 
 Detailed flow on [Flashing a Receiver](Flashing-a-Receiver).
 

@@ -158,12 +158,21 @@ USB-CDC quirks. See [Step 3 above](#step-3--manual-rom-bootloader-entry-only-if-
 
 ### "esptool not found" or "pyserial not installed"
 
-`flash_receiver.py` self-bootstraps. If something's wrong with the venv:
+`flash_receiver.py` self-bootstraps a venv at `devices/utils/.venv` (POSIX `bin/`, Windows `Scripts\`). If something's wrong with it, delete it and re-run:
 
 ```bash
+# macOS / Linux:
 rm -rf devices/utils/.venv
 devices/utils/flash_receiver.py        # re-run; will rebuild the venv
 ```
+
+```powershell
+# Windows (PowerShell):
+Remove-Item -Recurse -Force devices\utils\.venv
+python devices\utils\flash_receiver.py
+```
+
+If the venv still won't build (locked-down Python), install the deps onto your PATH instead — the script will detect an importable `pyserial` and skip the venv: `python -m pip install "pyserial>=3.5" "esptool>=4.9"`.
 
 ### Receiver shows up as `RX???` in the boot banner
 

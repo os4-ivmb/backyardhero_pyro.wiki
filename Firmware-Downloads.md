@@ -21,14 +21,14 @@ https://backyard-hero.com/download/firmware/
 
 See **[Receiver firmware releases](Firmware-Receiver)** for the full version index and per-version release notes.
 
-### Dongle — **[v21](Firmware-Dongle-v21)**
+### Dongle — **[v28](Firmware-Dongle-v28)**
 
 | File | Purpose | Download |
 |------|---------|----------|
-| `os4_dongle_v21.bin` | App partition. Used for routine updates. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v21.bin) |
-| `os4_dongle_v21.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v21.bootloader.bin) |
-| `os4_dongle_v21.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v21.partitions.bin) |
-| `os4_dongle_v21.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v21.boot_app0.bin) |
+| `os4_dongle_v28.bin` | App partition. Used for routine updates. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v28.bin) |
+| `os4_dongle_v28.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v28.bootloader.bin) |
+| `os4_dongle_v28.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v28.partitions.bin) |
+| `os4_dongle_v28.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v28.boot_app0.bin) |
 
 See **[Dongle firmware releases](Firmware-Dongle)** for the full version index and per-version release notes.
 
@@ -49,7 +49,7 @@ Receiver and dongle firmware evolve together. **Always run a compatible pair** �
 | `flash_recover` escalation (radio recovery) | v15 | v14 |
 | Receiver-side config query/set (`rxcfg`) | v22 | v16 |
 
-The current pair (**receiver v25 + dongle v21**) is the recommended baseline for any new install.
+The current pair (**receiver v25 + dongle v28**) is the recommended baseline for any new install.
 
 ## Flashing instructions
 
