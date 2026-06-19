@@ -5,7 +5,7 @@ Welcome to the **Backyard Hero** wiki — comprehensive documentation for the op
 Backyard Hero is a complete, ground-up firework firing platform: a local web app, a Python firing daemon, custom 2.4 GHz receiver/dongle hardware, and an optional 433 MHz bridge for legacy Bilusocn one-way receivers. The whole system is designed to run on a laptop, a Raspberry Pi, or any small box that can host Docker.
 
 > **TL;DR for new operators**
-> 1. Read [Getting Started](Getting-Started) (pick the page for your OS). On macOS/Windows the fastest path is a [one-click desktop installer](Host-Installer-Downloads); on a Pi, use the [install script](Pi-Install-Script) or flash a [prebuilt SD image](Pi-Image-Downloads).
+> 1. Read [Getting Started](Getting-Started) (pick the page for your OS). On macOS/Windows the fastest path is a [one-click desktop installer](Host-Installer-Downloads); on a Pi, use the [install script](Pi-Install-Script).
 > 2. Plug a dongle in, flash a receiver, run `host/run/<platform>/start.sh` (or `start.bat`).
 > 3. Open `http://localhost:1776` (or `http://backyardhero/` on a Pi) and walk through the [End-to-End Show Example](Example-Show-End-to-End).
 
@@ -31,7 +31,6 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 - [Pi install script](Pi-Install-Script) — bare-OS-to-appliance one-shot installer
 - [WiFi access point](WiFi-Access-Point) — how the AP, NAT, and friendly URLs work
 - [Updating the Pi](Updating-the-Pi) — `update.sh` walkthrough
-- [Pi image downloads](Pi-Image-Downloads) — prebuilt SD-card images
 
 ### System overview
 
@@ -79,11 +78,6 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 **Installers**
 
 - [Host installer downloads](Host-Installer-Downloads) — one-click macOS/Windows desktop installers
-
-**Images**
-
-- [Latest Pi image release](Pi-Image-Downloads) — top-level page with the current SD-card image
-- [Pi image releases](Pi-Image) — index of every Pi image release with notes
 
 **Firmware**
 

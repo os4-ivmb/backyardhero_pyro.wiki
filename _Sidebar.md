@@ -18,7 +18,6 @@
 - [Pi install script](Pi-Install-Script)
 - [WiFi access point](WiFi-Access-Point)
 - [Updating the Pi](Updating-the-Pi)
-- [Pi image downloads](Pi-Image-Downloads)
 
 **System overview**
 
@@ -89,10 +88,6 @@
     - [v4](Firmware-Dongle-v4)
     - [v3](Firmware-Dongle-v3)
     - [v2](Firmware-Dongle-v2)
-- **Images**
-  - [Latest Pi releases](Pi-Image-Downloads)
-  - [All Pi image releases](Pi-Image)
-    - [v0.08 (current)](Pi-Image-v0.08)
 - **Installers**
   - [Host app — macOS & Windows](Host-Installer-Downloads)
 

@@ -2,7 +2,7 @@
 
 `host/run/pi/install.sh` is a one-shot installer that turns a bare Raspberry Pi (or generic Ubuntu/Debian box) into a turnkey Backyard Hero appliance — a self-contained firework controller that broadcasts its own WiFi network, auto-starts at boot, and is reachable from any phone at `http://backyardhero/`.
 
-Use this page if you want to install Backyard Hero **from source on your own Pi OS install**. If you'd rather flash a prebuilt SD card and skip the installer entirely, see [Pi image downloads](Pi-Image-Downloads).
+This is the recommended way to set up a Raspberry Pi as a Backyard Hero controller. Start from a fresh Raspberry Pi OS (64-bit) install, run the script, and you're done.
 
 > **What the installer is NOT.** It is not interactive in the "guide me through each step" sense — it accepts flags, picks defaults for everything else, and runs to completion. Re-running it is safe; it's fully idempotent.
 
@@ -314,5 +314,4 @@ The installer chowns the repo to the target user — but only **on install**. If
 * [Updating the Pi](Updating-the-Pi) — `update.sh` walkthrough.
 * [Flashing a Dongle](Flashing-a-Dongle) — including the UI-driven dongle flash flow.
 * [Connecting the dongle](Connecting-the-Dongle) — the `/dev/byh_dongle` symlink and serial-port discovery.
-* [Pi image downloads](Pi-Image-Downloads) — prebuilt SD-card image alternative.
 * [Production vs Development Mode](Production-vs-Development-Mode) — the two `start*.sh` flavors.
