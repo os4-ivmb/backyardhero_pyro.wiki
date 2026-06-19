@@ -33,7 +33,7 @@ After it is done, you will see the receiver restart, and the update process even
 
 ### Step 4 - Update Dongle to latest
 
-In the Dongle firmware update in that same page, simply click update to latest. This will update the dongle to the latest version.
+In the Dongle firmware update in that same page, simply click "Flash Latest". This will update the dongle to the latest version.
 <img width="2028" height="500" alt="image" src="https://github.com/user-attachments/assets/79178cdf-3a06-42a2-b127-f71bee8d25f6" />
 
 After the update, turn each receiver on/off, and then on the receivers page, hit "Reload" on each. You should see them connect. You're done!
