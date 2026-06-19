@@ -1,5 +1,7 @@
 # Backyard Hero Documentation
 
+** PEOPLE WITH HARDWARE SHIPPED MAY/JUNE 2026 - if having issues with dongle not connecting to receivers, see [this troubleshooting guide](https://github.com/os4-ivmb/backyardhero_pyro/wiki/06-2026-%E2%80%90-Receiver-wont-connect-to-dongle!)**
+
 Welcome to the **Backyard Hero** wiki — comprehensive documentation for the open-source DIY firework control system.
 
 Backyard Hero is a complete, ground-up firework firing platform: a local web app, a Python firing daemon, custom 2.4 GHz receiver/dongle hardware, and an optional 433 MHz bridge for legacy Bilusocn one-way receivers. The whole system is designed to run on a laptop, a Raspberry Pi, or any small box that can host Docker.
