@@ -5,7 +5,7 @@ Welcome to the **Backyard Hero** wiki — comprehensive documentation for the op
 Backyard Hero is a complete, ground-up firework firing platform: a local web app, a Python firing daemon, custom 2.4 GHz receiver/dongle hardware, and an optional 433 MHz bridge for legacy Bilusocn one-way receivers. The whole system is designed to run on a laptop, a Raspberry Pi, or any small box that can host Docker.
 
 > **TL;DR for new operators**
-> 1. Read [Getting Started](Getting-Started) (pick the page for your OS). On a Pi, use the [install script](Pi-Install-Script) or flash a [prebuilt SD image](Pi-Image-Downloads).
+> 1. Read [Getting Started](Getting-Started) (pick the page for your OS). On macOS/Windows the fastest path is a [one-click desktop installer](Host-Installer-Downloads); on a Pi, use the [install script](Pi-Install-Script) or flash a [prebuilt SD image](Pi-Image-Downloads).
 > 2. Plug a dongle in, flash a receiver, run `host/run/<platform>/start.sh` (or `start.bat`).
 > 3. Open `http://localhost:1776` (or `http://backyardhero/` on a Pi) and walk through the [End-to-End Show Example](Example-Show-End-to-End).
 
@@ -16,6 +16,7 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 ### Getting started
 
 - [Getting Started — overview](Getting-Started)
+- [Desktop installers (macOS / Windows)](Host-Installer-Downloads) — one-click, no Docker/Python
 - [Getting Started — macOS](Getting-Started-macOS)
 - [Getting Started — Linux](Getting-Started-Linux)
 - [Getting Started — Windows](Getting-Started-Windows)
@@ -73,12 +74,18 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 - [Wire protocol reference](Wire-Protocol-Reference)
 - [REST API reference](API-Reference)
 
-### Pi image downloads
+### Downloads
+
+**Installers**
+
+- [Host installer downloads](Host-Installer-Downloads) — one-click macOS/Windows desktop installers
+
+**Images**
 
 - [Latest Pi image release](Pi-Image-Downloads) — top-level page with the current SD-card image
 - [Pi image releases](Pi-Image) — index of every Pi image release with notes
 
-### Firmware downloads
+**Firmware**
 
 - [Latest releases](Firmware-Downloads) — top-level page with the current receiver and dongle binaries
 - [Receiver firmware releases](Firmware-Receiver) — index of every receiver FW with release notes

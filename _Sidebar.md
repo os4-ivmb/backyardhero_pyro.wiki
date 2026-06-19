@@ -3,6 +3,7 @@
 **Getting started**
 
 - [Overview](Getting-Started)
+- [Desktop installers (macOS / Windows)](Host-Installer-Downloads)
 - [macOS](Getting-Started-macOS)
 - [Linux](Getting-Started-Linux)
 - [Windows](Getting-Started-Windows)
@@ -59,40 +60,41 @@
 - [Wire protocol](Wire-Protocol-Reference)
 - [REST API](API-Reference)
 
-**Pi image downloads**
+**Downloads**
 
-- [Latest releases](Pi-Image-Downloads)
-- [All Pi image releases](Pi-Image)
-  - [v0.08 (current)](Pi-Image-v0.08)
-
-**Firmware downloads**
-
-- [Latest releases](Firmware-Downloads)
-- [Receiver releases](Firmware-Receiver)
-  - [v23 (current)](Firmware-Receiver-v23)
-  - [v22](Firmware-Receiver-v22)
-  - [v16](Firmware-Receiver-v16)
-  - [v15](Firmware-Receiver-v15)
-  - [v14](Firmware-Receiver-v14)
-  - [v13](Firmware-Receiver-v13)
-  - [v12](Firmware-Receiver-v12)
-  - [v11](Firmware-Receiver-v11)
-  - [v10](Firmware-Receiver-v10)
-  - [v9](Firmware-Receiver-v9)
-  - [v7](Firmware-Receiver-v7)
-  - [v6](Firmware-Receiver-v6)
-- [Dongle releases](Firmware-Dongle)
-  - [v16 (current)](Firmware-Dongle-v16)
-  - [v15](Firmware-Dongle-v15)
-  - [v14](Firmware-Dongle-v14)
-  - [v10](Firmware-Dongle-v10)
-  - [v9](Firmware-Dongle-v9)
-  - [v7](Firmware-Dongle-v7)
-  - [v6](Firmware-Dongle-v6)
-  - [v5](Firmware-Dongle-v5)
-  - [v4](Firmware-Dongle-v4)
-  - [v3](Firmware-Dongle-v3)
-  - [v2](Firmware-Dongle-v2)
+- **Firmware**
+  - [Latest releases](Firmware-Downloads)
+  - [Receiver releases](Firmware-Receiver)
+    - [v23 (current)](Firmware-Receiver-v23)
+    - [v22](Firmware-Receiver-v22)
+    - [v16](Firmware-Receiver-v16)
+    - [v15](Firmware-Receiver-v15)
+    - [v14](Firmware-Receiver-v14)
+    - [v13](Firmware-Receiver-v13)
+    - [v12](Firmware-Receiver-v12)
+    - [v11](Firmware-Receiver-v11)
+    - [v10](Firmware-Receiver-v10)
+    - [v9](Firmware-Receiver-v9)
+    - [v7](Firmware-Receiver-v7)
+    - [v6](Firmware-Receiver-v6)
+  - [Dongle releases](Firmware-Dongle)
+    - [v16 (current)](Firmware-Dongle-v16)
+    - [v15](Firmware-Dongle-v15)
+    - [v14](Firmware-Dongle-v14)
+    - [v10](Firmware-Dongle-v10)
+    - [v9](Firmware-Dongle-v9)
+    - [v7](Firmware-Dongle-v7)
+    - [v6](Firmware-Dongle-v6)
+    - [v5](Firmware-Dongle-v5)
+    - [v4](Firmware-Dongle-v4)
+    - [v3](Firmware-Dongle-v3)
+    - [v2](Firmware-Dongle-v2)
+- **Images**
+  - [Latest Pi releases](Pi-Image-Downloads)
+  - [All Pi image releases](Pi-Image)
+    - [v0.08 (current)](Pi-Image-v0.08)
+- **Installers**
+  - [Host app — macOS & Windows](Host-Installer-Downloads)
 
 **Module Build & User Guides**
 - **Cue**

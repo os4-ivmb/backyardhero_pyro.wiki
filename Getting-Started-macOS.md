@@ -2,6 +2,8 @@
 
 This page walks you from "freshly-imaged Mac" to "Backyard Hero web UI open at `http://localhost:1776`". Tested on macOS 13 Ventura and newer, on both Intel and Apple Silicon Macs.
 
+> **On an Apple Silicon Mac and just want to run shows?** You probably don't need this page. Grab the **one-click installer** instead — no Docker, no Python, no Homebrew. See [Host installer downloads](Host-Installer-Downloads). This from-source guide is for development or for **Intel Macs** (which have no desktop installer build).
+
 If you already have Docker Desktop and Python 3 installed, jump to [Step 3](#step-3--get-the-source-or-the-launcher).
 
 ---

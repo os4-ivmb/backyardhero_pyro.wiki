@@ -2,6 +2,8 @@
 
 This is the meta page that picks the right install path for you. Pick **your operating system** and **your install mode**, then jump to the matching page.
 
+> **On macOS or Windows and just want to run shows?** Skip the manual setup — grab a **one-click desktop installer**. No Docker, no Python, no WSL. See [Host installer downloads](Host-Installer-Downloads). The OS guides below are for development or unsupported setups (e.g. Intel Macs).
+
 > **Going Pi?** Two paths, both turnkey:
 >
 > * **Flash a prebuilt SD-card image.** Fastest. See [Pi image downloads](Pi-Image-Downloads).
@@ -13,10 +15,11 @@ This is the meta page that picks the right install path for you. Pick **your ope
 
 | If you're on… | Go here |
 |---------------|---------|
+| **macOS** (Apple Silicon) — easiest | [Host installer downloads](Host-Installer-Downloads) (one-click `.dmg`), or [Getting Started — macOS](Getting-Started-macOS) from source. |
+| **Windows 10/11** — easiest | [Host installer downloads](Host-Installer-Downloads) (one-click `.exe`), or [Getting Started — Windows](Getting-Started-Windows) from source. |
 | **Raspberry Pi (any 64-bit Pi)** | [Pi image downloads](Pi-Image-Downloads) or [Pi install script](Pi-Install-Script). |
-| **macOS** (Intel or Apple Silicon) | [Getting Started — macOS](Getting-Started-macOS) |
+| **Intel Mac** | [Getting Started — macOS](Getting-Started-macOS) (no desktop installer for Intel — use Docker). |
 | **Linux** (Ubuntu, Debian, …) | [Getting Started — Linux](Getting-Started-Linux) |
-| **Windows 10/11** | [Getting Started — Windows](Getting-Started-Windows) |
 
 ## 2. Pick your install mode
 
