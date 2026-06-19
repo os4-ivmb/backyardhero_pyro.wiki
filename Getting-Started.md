@@ -2,7 +2,7 @@
 
 This is the meta page that picks the right install path for you. Pick **your operating system** and **your install mode**, then jump to the matching page.
 
-> **On macOS or Windows and just want to run shows?** Skip the manual setup — grab a **one-click desktop installer**. No Docker, no Python, no WSL. See [Host installer downloads](Host-Installer-Downloads). The OS guides below are for development or unsupported setups (e.g. Intel Macs).
+> **On macOS or Windows?** If you just want to **run and use the system**, skip the manual setup — grab a **one-click desktop installer**. No Docker, no Python, no WSL. See [Host installer downloads](Host-Installer-Downloads). If you **intend to develop** Backyard Hero (or are on an unsupported setup like an Intel Mac), use the from-source build instructions in the OS guides below.
 
 > **Going Pi?** Two paths, both turnkey:
 >

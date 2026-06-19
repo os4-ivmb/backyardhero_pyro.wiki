@@ -2,7 +2,7 @@
 
 Tested on Windows 10 and 11 (x64). Everything below uses **PowerShell** unless noted otherwise.
 
-> **Just want to run shows?** You probably don't need this page. Grab the **one-click installer** instead — no Docker, no Python, no WSL. See [Host installer downloads](Host-Installer-Downloads). This from-source guide is for development or advanced setups.
+> **Just want to run and use the system?** You probably don't need this page. Grab the **one-click installer** instead — no Docker, no Python, no WSL. See [Host installer downloads](Host-Installer-Downloads). This from-source build guide is for when you **intend to develop** Backyard Hero, or for advanced setups.
 
 If you already have Docker Desktop and Python installed, jump to [Step 3](#step-3--get-the-source-or-the-launcher).
 
