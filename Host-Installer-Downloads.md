@@ -49,6 +49,12 @@ If you'd rather not bypass the warning, you can always build it yourself from so
 2. First launch: right-click the app → **Open** (or approve it under **System Settings → Privacy & Security**) the first time. macOS will say it's from an unidentified developer — see [the note above](#a-note-on-untrusted--unknown-developer-warnings).
 3. The app starts the host services and opens the UI. Plug in the dongle and head to [Connecting the dongle](Connecting-the-Dongle).
 
+> **If macOS says the app "is damaged and can't be opened":** this only affects older builds. macOS quarantined the download and the app wasn't ad-hoc signed. Clear the quarantine flag once, then open it normally:
+>
+> ```bash
+> xattr -dr com.apple.quarantine "/Applications/Backyard Hero.app"
+> ```
+
 ### Windows
 
 1. Download and run `Backyard Hero Setup <version>.exe`. It's a per-user install — **no admin prompt**.
