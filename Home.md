@@ -1,6 +1,6 @@
 # Backyard Hero Documentation
 
-** PEOPLE WITH HARDWARE SHIPPED MAY/JUNE 2026 - if having issues with dongle not connecting to receivers, see [this troubleshooting guide](https://github.com/os4-ivmb/backyardhero_pyro/wiki/06-2026-%E2%80%90-Receiver-wont-connect-to-dongle!)**
+**PEOPLE WITH HARDWARE SHIPPED MAY/JUNE 2026 - if having issues with dongle not connecting to receivers, see [this troubleshooting guide](https://github.com/os4-ivmb/backyardhero_pyro/wiki/06-2026-%E2%80%90-Receiver-wont-connect-to-dongle!)**
 
 Welcome to the **Backyard Hero** wiki — comprehensive documentation for the open-source DIY firework control system.
 
