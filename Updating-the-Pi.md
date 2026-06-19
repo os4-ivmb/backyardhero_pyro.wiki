@@ -209,7 +209,7 @@ sudo systemctl restart byh-host
 
 This rolls back host scripts but **doesn't** roll back the Docker image. Combine with option 1 if both need to revert together.
 
-**3. Reflash from a clean SD card.** Heavy-handed, but the surest. Back up `/opt/backyardhero/host/data/` and `/opt/backyardhero/host/config/systemcfg.json` first.
+**3. Reinstall from scratch on a clean Pi OS.** Heavy-handed, but the surest: flash a fresh Raspberry Pi OS (64-bit) card and re-run the [Pi install script](Pi-Install-Script). Back up `/opt/backyardhero/host/data/` and `/opt/backyardhero/host/config/systemcfg.json` first, then drop them back in after the reinstall.
 
 ---
 

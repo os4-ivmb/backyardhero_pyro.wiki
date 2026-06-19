@@ -4,12 +4,7 @@ This is the meta page that picks the right install path for you. Pick **your ope
 
 > **On macOS or Windows?** If you just want to **run and use the system**, skip the manual setup — grab a **one-click desktop installer**. No Docker, no Python, no WSL. See [Host installer downloads](Host-Installer-Downloads). If you **intend to develop** Backyard Hero (or are on an unsupported setup like an Intel Mac), use the from-source build instructions in the OS guides below.
 
-> **Going Pi?** Two paths, both turnkey:
->
-> * **Flash a prebuilt SD-card image.** Fastest. See [Pi image downloads](Pi-Image-Downloads).
-> * **Run the install script on your own Pi OS install.** Best when you already have a Pi running, or when you want a specific git branch / host_version. See [Pi install script](Pi-Install-Script).
->
-> Both set up the WiFi AP, NAT, mDNS, dongle udev rule, systemd auto-start, and pre-pull the Docker image. After either, plug in the dongle and open `http://backyardhero/`.
+> **Going Pi?** Start from a fresh Raspberry Pi OS (64-bit) install and run the **[Pi install script](Pi-Install-Script)**. One command sets up the WiFi AP, NAT, mDNS, dongle udev rule, systemd auto-start, and pre-pulls the Docker image. After it finishes, plug in the dongle and open `http://backyardhero/`.
 
 ## 1. Pick your operating system
 
@@ -17,7 +12,7 @@ This is the meta page that picks the right install path for you. Pick **your ope
 |---------------|---------|
 | **macOS** (Apple Silicon) — easiest | [Host installer downloads](Host-Installer-Downloads) (one-click `.dmg`), or [Getting Started — macOS](Getting-Started-macOS) from source. |
 | **Windows 10/11** — easiest | [Host installer downloads](Host-Installer-Downloads) (one-click `.exe`), or [Getting Started — Windows](Getting-Started-Windows) from source. |
-| **Raspberry Pi (any 64-bit Pi)** | [Pi image downloads](Pi-Image-Downloads) or [Pi install script](Pi-Install-Script). |
+| **Raspberry Pi (any 64-bit Pi)** | [Pi install script](Pi-Install-Script). |
 | **Intel Mac** | [Getting Started — macOS](Getting-Started-macOS) (no desktop installer for Intel — use Docker). |
 | **Linux** (Ubuntu, Debian, …) | [Getting Started — Linux](Getting-Started-Linux) |
 

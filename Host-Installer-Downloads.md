@@ -28,7 +28,7 @@ The machine-readable index for the latest release (used by the website and the i
 | **Apple Silicon Mac** (M1/M2/M3/M4) | the `.dmg` above | The supported macOS build. |
 | **Intel Mac** | *no installer* | Not currently built (the embedded audio stack has no Intel wheels). Use the [macOS from-source guide](Getting-Started-macOS) with Docker instead. |
 | **Windows 10/11 (x64)** | the `.exe` above | Per-user NSIS installer — no admin rights required. |
-| **Raspberry Pi** | *not here* | Use a [Pi image](Pi-Image-Downloads) or the [Pi install script](Pi-Install-Script). |
+| **Raspberry Pi** | *not here* | Use the [Pi install script](Pi-Install-Script). |
 | **Linux (desktop)** | *not here* | Follow the [Linux from-source guide](Getting-Started-Linux). |
 
 ## A note on "untrusted" / "unknown developer" warnings

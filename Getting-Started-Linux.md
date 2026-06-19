@@ -2,7 +2,7 @@
 
 Tested on Ubuntu 22.04 / 24.04, Debian 12, and Raspberry Pi OS Bookworm. Other distros work but you'll need to translate the package names.
 
-> **Running on a Raspberry Pi?** Use **[`host/run/pi/install.sh`](Pi-Install-Script)** instead of this manual guide. The script installs Docker, the Backyard Hero stack, the WiFi AP, NAT, mDNS, the dongle udev rule, and the systemd auto-start unit — all in one command. Even faster: flash the **[prebuilt SD image](Pi-Image-Downloads)** and skip the OS install too.
+> **Running on a Raspberry Pi?** Use **[`host/run/pi/install.sh`](Pi-Install-Script)** instead of this manual guide. The script installs Docker, the Backyard Hero stack, the WiFi AP, NAT, mDNS, the dongle udev rule, and the systemd auto-start unit — all in one command.
 >
 > Use this page when you want a manual install on a generic Linux box (x86_64 server, NAS, dev laptop, etc.) where the install script isn't the right shape — e.g. you don't want it touching your network config.
 
