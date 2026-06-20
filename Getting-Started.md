@@ -1,10 +1,19 @@
 # Getting Started
 
-This is the meta page that picks the right install path for you. Pick **your operating system** and **your install mode**, then jump to the matching page.
+## First, pick your path
 
-> **On macOS or Windows?** If you just want to **run and use the system**, skip the manual setup — grab a **one-click desktop installer**. No Docker, no Python, no WSL. See [Host installer downloads](Host-Installer-Downloads). If you **intend to develop** Backyard Hero (or are on an unsupported setup like an Intel Mac), use the from-source build instructions in the OS guides below.
+Before anything else, decide **why** you're here. There are two routes, and they barely overlap:
 
-> **Going Pi?** Start from a fresh Raspberry Pi OS (64-bit) install and run the **[Pi install script](Pi-Install-Script)**. One command sets up the WiFi AP, NAT, mDNS, dongle udev rule, systemd auto-start, and pre-pulls the Docker image. After it finishes, plug in the dongle and open `http://backyardhero/`.
+| Your goal | Route | What you do |
+|-----------|-------|-------------|
+| **I just want to use it** — run shows and fire cues, and I won't be touching the code. | **Installer** | Download the one-click desktop installer. No Docker, no Python, no WSL, no repo clone. See [Host installer downloads](Host-Installer-Downloads). |
+| **I want to get into the code** — modify the UI, daemon, or firmware (or I'm on an unsupported setup like an Intel Mac). | **Build from source** | Follow the from-source OS guide below: install Docker + Python, clone the repo, and run the launchers. |
+
+> **Just using it?** Stop here and go to **[Host installer downloads](Host-Installer-Downloads)** (macOS Apple Silicon + Windows). Everything below this point is the from-source/developer route — you don't need it.
+
+> **Getting into the code?** Keep reading. The rest of this page picks the right from-source guide for your OS and install mode.
+
+> **Going Pi?** A Raspberry Pi is its own thing — start from a fresh Raspberry Pi OS (64-bit) install and run the **[Pi install script](Pi-Install-Script)**. One command sets up the WiFi AP, NAT, mDNS, dongle udev rule, systemd auto-start, and pre-pulls the Docker image. After it finishes, plug in the dongle and open `http://backyardhero/`.
 
 ## 1. Pick your operating system
 
