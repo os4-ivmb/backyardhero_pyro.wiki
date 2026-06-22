@@ -58,6 +58,7 @@
 - [Daemon commands](Daemon-Command-Reference)
 - [Wire protocol](Wire-Protocol-Reference)
 - [REST API](API-Reference)
+- [Windows installer exit codes](Windows-Installer-Exit-Codes)
 
 **Downloads**
 
