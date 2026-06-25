@@ -17,6 +17,8 @@ There is no separate migration runner. Schema changes are made by editing `sqldb
 
 ## Tables
 
+> For the full DDL, every column, and a field-by-field breakdown of the JSON stored inside the `TEXT` blob columns (`display_payload`, `runtime_payload`, `cells`, `fuses`, `cues_data`, etc.), see **[Database schema](Database-Schema)**.
+
 ### `Show`
 
 The complete description of one firework show.

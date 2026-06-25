@@ -33,6 +33,7 @@
 - [WebSocket server](Subsystem-WS-Server)
 - [Serial bridge](Subsystem-TCP-Serial-Bridge)
 - [Database](Subsystem-Database)
+- [Database schema](Database-Schema)
 - [Configuration](Subsystem-Config)
 
 **Hardware**
