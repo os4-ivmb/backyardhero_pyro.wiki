@@ -164,7 +164,7 @@ Fetch one receiver.
 
 ### `PATCH /api/receivers/[id]`
 
-Update one receiver. Bumps `configuration_version`. Merges `config_data` (does not replace).
+Update one receiver. Bumps `configuration_version`. Only fields present in the body are written. **`config_data` is replaced as a whole** — to change one key, GET the row, merge, and PATCH the full object. Keys the daemon and UI use today include `fire_duration_ms` and `force_cues_available`.
 
 ### `DELETE /api/receivers/[id]`
 
@@ -194,25 +194,28 @@ Same but for one receiver.
 
 ### `GET /api/system/config`
 
-Returns `systemcfg.json` overlaid with the live `Receivers` SQL table:
+Returns the merged config: git-tracked `systemcfg.json` with `systemcfg.user.json` laid on top, plus the live `Receivers` SQL table, plus `host` and `caps`.
 
 ```json
 {
-  "host_version": 0.08,
+  "host_version": "0.30.18",
   "system": { "dongle_port": "...", "dongle_baud": 115200, "dongle_protocol": "BKYD_TS_HYBRID" },
   "protocols": { ... },
   "types": { ... },
+  "caps": { "profile": "local", "hardware": true, "db": "sqlite" },
   "receivers": { "RX146": { "label": "...", "type": "...", "cues": {...}, ... } }
 }
 ```
 
+`host_version` is a string. `caps.profile` is `local` on a firing host and a cloud profile on the hosted editor.
+
 ### `POST /api/system/config`
 
-Write back `systemcfg.json`. **Strips** any `receivers` field from the body before saving (the SQL table is the source of truth).
+Writes the operator-owned subset to **`systemcfg.user.json`**. The base `systemcfg.json` is not modified. The subset is `system`, `default_location`, and each protocol's `config` block. Receivers are not stored here; the SQL table is the source of truth.
 
 ### `POST /api/system/cmd_daemon`
 
-Drop a JSON file in `/tmp/d_cmd/` for the daemon. The body is the command. See [Daemon command reference](Daemon-Command-Reference) for the full list.
+Drop a JSON file in `$BYH_RUN_DIR/d_cmd/` (default `/tmp/d_cmd`) for the daemon. The body must be an allowlisted command; unknown types return 400 and `db_query` returns 403. See [Daemon command reference](Daemon-Command-Reference) for the full list. A 200 means the file was written. Pass `cmd_id` if you want to match `state.last_command_ack`.
 
 ```bash
 curl -X POST http://localhost:1776/api/system/cmd_daemon \
@@ -240,7 +243,7 @@ Body:
 ```json
 {
   "ident": "RX146",
-  "filename": "os4_receiver_v23.bin",
+  "filename": "os4_receiver_v25.bin",
   "image_b64": "...",
   "rate": 2
 }
@@ -273,3 +276,20 @@ Spawn `crawl_catalog.py` in the background (no-op if already running).
 ### `GET /api/hello`
 
 Default Next.js sample route. Useful as a "is the API up" smoke test.
+
+## Routes added since the first cut of this page
+
+| Route | What it does |
+|-------|----------------|
+| `GET/POST /api/system/data` | Export or import the SQLite database (Settings → Data). |
+| `GET /api/system/audio_devices` | List host audio outputs, including Bluetooth sinks on Linux (`bluealsa-aplay`). |
+| `POST /api/system/audio_test` | Play a test tone on a chosen output. |
+| `GET/POST /api/system/host_update` | Desktop-app updater status and commands. |
+| `POST /api/system/dongle_flash` | Stage a dongle `.bin` set and queue `dongle_flash_*`. |
+| `GET /api/system/firmware_latest`, `POST /api/system/flash_latest` | What the UI's Flash Latest button downloads. Follows the hosted `latest.json`, not the in-repo `FW_VERSION`. |
+| `POST /api/support/bug_report` | Diagnostics bundle for a support ticket. |
+| `GET /api/whoami` | Local vs cloud identity. |
+| `/api/sync/login`, `logout`, `push`, `status` | Cloud sync of inventory, receivers, and shows. |
+| `GET /api/inventory/firing-profiles` | All firing profiles. |
+| `POST /api/inventory/upload-image`, `GET /api/inventory/image/[filename]` | Item images. |
+| `GET /api/shows/audio/[filename]` | Show audio bytes. |

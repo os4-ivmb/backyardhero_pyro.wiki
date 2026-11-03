@@ -36,8 +36,8 @@ Sequence:
 3. The daemon issues a **`flash_begin`** command to the dongle: `flash_begin <ident> <total_size> <total_chunks> <crc32_hex> <rate>`.
 4. The dongle relays an `OTA_BEGIN` frame to the target receiver over nRF24. The receiver allocates an `Update.begin()` write region, switches to the requested data rate, and replies `begin_ok` via ACK payload.
 5. For each 29-byte chunk: `flash_data <idx> <hex>` → dongle relays `OTA_DATA` → receiver writes to its OTA partition → ACK payload reports state. **Strict ACK gating** — chunk N+1 isn't sent until chunk N is acked.
-6. After the last chunk: `flash_end` → receiver does `Update.end(true)` and reboots into the new image.
-7. The dongle pings the receiver until it sees a `RECEIVER_STATUS` from the new firmware (rejoin window, 30 s timeout).
+6. After the last chunk: `flash_end` → on receiver **v24+** the receiver checks its running CRC32 against the host CRC and aborts with `OTA_ERR_CRC` (8) on mismatch, otherwise `Update.end(true)` and reboot. A duplicate or already-written chunk is re-acked; a gap is declined without tearing the transfer down, so the host can resume at `lastChunk + 1`.
+7. The dongle pings the receiver until it sees a `RECEIVER_STATUS` from the new firmware (rejoin window, 30 s timeout). After a healthy boot, v24+ calls `esp_ota_mark_app_valid_cancel_rollback()` so a rollback-enabled bootloader keeps the new image.
 
 If a chunk nacks, the driver retries up to 12 times with backoff. After 3, 6, and 9 failures, it escalates `flash_recover` (REPLAY → SOFT → FULL) to recover the radio link.
 

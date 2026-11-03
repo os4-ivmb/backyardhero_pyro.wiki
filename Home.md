@@ -56,6 +56,7 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 
 - [Receiver firmware](Receiver-Firmware)
 - [Dongle firmware](Dongle-Firmware)
+- [BYH Omni](BYH-Omni)
 - [RF protocol details](RF-Protocol-Details)
 
 ### UI walkthrough
@@ -100,16 +101,17 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 | `host/pythings/inv_crawl/` | Catalog crawler for the inventory library. |
 | `host/pythings/fp_gen/` | YouTube audio analyzer that generates firing profiles. |
 | `host/tcp_serial_bridge/` | Native Python TCP↔serial bridge plus the host-side flash server for UI-driven dongle updates (runs outside Docker so it can hold the USB serial port). |
-| `host/config/` | `systemcfg.json` and example configs. |
+| `host/config/` | Git-tracked `systemcfg.json` plus operator overrides in `systemcfg.user.json`. |
 | `host/data/` | Runtime data (SQLite DB, state files, catalog cache, AP request/status files). |
 | `host/run/pi/` | Raspberry Pi launchers + `install.sh` + `update.sh` + `update_dongle.sh` + AP / NAT systemd integration. |
 | `host/run/osx/` | macOS launchers + compose files + Docker Hub push script. |
 | `host/run/windows/` | Windows launchers (`start.bat`) + compose files. |
 | `devices/` | Firmware sources, CAD enclosures, helper flashing scripts. |
-| `devices/os4_receiver/` | Receiver firmware (`os4_receiver.ino`) and `bin/` artifacts. |
-| `devices/os4_dongle/` | Dongle firmware (`os4_dongle.ino`) and `bin/` artifacts. |
+| `devices/os4_receiver/` | Receiver firmware (`os4_receiver.ino`, source `FW_VERSION` 30) and `bin/` artifacts. |
+| `devices/os4_dongle/` | Dongle firmware (`os4_dongle.ino`, source `FW_VERSION` 30) and `bin/` artifacts. |
+| `devices/byh_omni/` | Omni module firmware (`byh_omni.ino`, `FW_VERSION` 1). See [BYH Omni](BYH-Omni). |
 | `devices/os4_cuemodule/` | 8-cue module hardware design. |
-| `devices/utils/` | `build_receiver.sh`, `flash_receiver.py`, `set_node_id.py`, `build_dongle.sh`, `flash_dongle.py`. |
+| `devices/utils/` | `build_receiver.sh`, `flash_receiver.py`, `set_node_id.py`, `build_dongle.sh`, `flash_dongle.py`, `build_omni.sh`, `flash_omni.py`. |
 
 ## What this system does, in 60 seconds
 

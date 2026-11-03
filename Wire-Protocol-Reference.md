@@ -86,7 +86,7 @@ Fields:
   "timestamp": 1715680000123,
   "q": 12,
   "qmax": 128,
-  "fw": 16,
+  "fw": 30,
   "ch": 76,
   "csim": 2000,
   "l": 4,
@@ -96,11 +96,13 @@ Fields:
       "l": 1, "r": 1, "t": 1715680000050,
       "x": 4, "sp": 99.5,
       "c": [18446744073709551615, 0],
-      "fw": 23, "bv": 9, "nb": 1, "nbd": false, "ca": 8, "fd": 1000
+      "fw": 30, "bv": 9, "nb": 1, "nbd": false, "ca": 8, "fd": 1000
     }
   ]
 }
 ```
+
+`n` is the receiver id. On dongle/receiver v30 it can be 1–65535; the extra high byte rides on the ACK and the old low-byte field is unchanged. `bv` is the receiver board version from NVS (`board_ver`), default 9.
 
 #### Top-level keys
 
@@ -167,7 +169,7 @@ After `scan <passes> <ch_start> <ch_end>`:
 ```json
 {
   "type": "scan_result",
-  "fw": 16,
+  "fw": 30,
   "passes": 10,
   "ch_start": 0,
   "ch_end": 125,

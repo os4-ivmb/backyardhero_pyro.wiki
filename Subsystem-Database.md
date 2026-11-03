@@ -48,7 +48,7 @@ Each pyro product known to the system. Cakes, single shells, fountains, fuses, e
 |--------|------|---------|
 | `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` | |
 | `name` | `TEXT NOT NULL` | |
-| `type` | `TEXT NOT NULL` | E.g. `CAKE_200G`, `CAKE_500G`, `CAKE_FOUNTAIN`, `SHELL`, `FUSE`, etc. (No CHECK constraint; new types can be added without migration.) |
+| `type` | `TEXT NOT NULL` | E.g. `CAKE_200G`, `CAKE_500G`, `CAKE_FOUNTAIN`, `AERIAL_SHELL`, `FUSE`. (No CHECK constraint; new types can be added without migration.) |
 | `duration` | `REAL` | Visible burst length in seconds. |
 | `fuse_delay` | `REAL` | Fuse burn time (seconds). |
 | `lift_delay` | `REAL` | Time between cue fire and shell breaking (for aerial shells). |

@@ -10,6 +10,7 @@ You see a **Show Picker**:
 
 - A search box that filters the list of shows by name.
 - A scrollable list of every show in the database. Each row has the show's name, duration, and a Stage / Delete button.
+- **Import Show** — Finale3D `.fin`, Finale3D BRP CSV, or COBRA script CSV (`src/util/showImport/registry.js`). The wizard resolves receivers and matches cues to inventory. Imported shows still get an arm code (`authorization_code`).
 - Clicking **Stage** writes `stagedShowId` to localStorage and re-renders the page with the staged show.
 - Clicking **Delete** confirms then DELETEs the show from SQLite (this is irreversible — there's no trash).
 
@@ -27,7 +28,7 @@ The big action area. The primary action button changes label and color depending
 |-------|----------------|---------------|
 | Not loaded, no errors | **Load show** | Unstage, Audio offset ± |
 | Not loaded, missing/disabled receivers | **Resolve receivers** (greyed out) | — |
-| Loading | (spinner) | Cancel |
+| Loading | (spinner) | Cancel — sends `{ "type": "abort_show_load" }` |
 | Loaded, not armed | **Arm** (just an instruction) | Unload |
 | Loaded, armed | **Launch** | Unload, Pause |
 | Delegate wait | **Launch** (live styling) | — |
@@ -47,11 +48,11 @@ See [Show lifecycle](Show-Lifecycle) for the whole flow.
 
 A compact row showing each receiver's online state, battery level, and any continuity warnings. Clicking a receiver opens a tooltip with detail; clicking through goes to the Receivers page filtered to that receiver.
 
-### 3. Timeline (read-only)
+### 3. Timeline
 
-A scrollable, zoomable view of every item in the staged show. During Preview Play (a non-firing playback for reviewing the timeline against music), the cursor sweeps through and items light up at their start times. During a real show run, the cursor is driven by `fw_cursor` from the daemon and items light up as they actually fire.
+A scrollable, zoomable view of every item in the staged show (`common/Timeline.jsx`, shared with the editor). During Preview Play (a non-firing playback for reviewing the timeline against music), the cursor sweeps through and items light up at their start times. During a real show run, the cursor is driven by `fw_cursor` from the daemon and items light up as they actually fire.
 
-You cannot edit items here. To change anything, go to the Editor.
+Before the show is live you can scrub the cursor. Scrubbing seeks the preview audio to the same time so you can rehearse a section without firing. You cannot edit items here. To change anything, go to the Editor.
 
 ### 4. Show details (`ShowDetails`)
 

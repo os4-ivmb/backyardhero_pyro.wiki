@@ -115,7 +115,7 @@ devices/utils/build_receiver.sh                       # one-time, requires ardui
 devices/utils/flash_receiver.py --full --node 146     # provision a brand-new receiver as RX146
 ```
 
-Repeat for each receiver, picking a unique `NODE_ID` (1–254) for each one. The full reference is on [Flashing a Receiver](Flashing-a-Receiver). You'll add each receiver to the web UI in Step 7.
+Repeat for each receiver, picking a unique `NODE_ID` (1–65535 on firmware v30; 1–254 on older firmware) for each one. The full reference is on [Flashing a Receiver](Flashing-a-Receiver). You'll add each receiver to the web UI in Step 7.
 
 ---
 

@@ -36,14 +36,18 @@ There is **no broadcast**. Every command is unicast to one receiver's address. C
 Each receiver listens on a unique 64-bit address derived as:
 
 ```
-receiver_address = ((rfSystemId << 32) | RECEIVER_BASE) + NODE_ID
+receiver_address = RF_ADDR_ENTROPY_MASK ^ (((rfSystemId << 32) + RECEIVER_BASE) + NODE_ID)
 ```
 
-With `rfSystemId = 0` (default), `RECEIVER_BASE = 1`, and `NODE_ID = 146` → address `0x000000093` (147 in low 32 bits).
+`RF_ADDR_ENTROPY_MASK` is `0xA3C5E1B400`. The low byte is `0x00`, so each `NODE_ID` still maps to a unique address; the mask only scatters the otherwise near-zero high bytes. Receiver firmware **v24+**, dongle firmware **v20+** (normal builds), and [Omni](BYH-Omni) v1 all apply it. Rescue dongles v25 and v27 set the mask to 0 so they can still reach receiver v23 and older. Those two populations do not interoperate. See [Firmware downloads → pairing](Firmware-Downloads#pairing-matrix).
 
-The dongle has the inverse: `receiverAddress(N)` returns the same value. Because the address is deterministic from `NODE_ID`, the dongle doesn't need a pairing handshake — it just writes to the address corresponding to whichever receiver it wants to reach. The receiver finds the dongle's master address baked into its writing pipe (set up similarly).
+With `rfSystemId = 0`, `RECEIVER_BASE = 1`, and `NODE_ID = 146`, the pre-mask address is `147`. The masked address XORs that sum with `0xA3C5E1B400`.
 
-`rfSystemId` is the only knob that distinguishes two independent firing systems on the same channel. Today it's always 0; future use cases (multiple shows in close geographic proximity) would assign different system IDs.
+`NODE_ID` is a `uint16` on receiver/dongle **v30** (1–65535). Omni v1 and older receivers are still `uint8` (1–254). The address formula takes the id as a 64-bit addend either way.
+
+The dongle has the inverse: `receiverAddress(N)` returns the same value. Because the address is deterministic from `NODE_ID`, the dongle doesn't need a pairing handshake — it writes to the address for whichever receiver it wants to reach.
+
+`rfSystemId` is the only knob that distinguishes two independent firing systems on the same channel. Today it's always 0.
 
 ## ACK payloads — why we use them
 

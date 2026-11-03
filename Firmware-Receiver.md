@@ -4,7 +4,14 @@ All historical receiver firmware releases. The latest is at the top.
 
 | Version | Date | Highlights | Pairs with dongle |
 |---------|------|------------|-------------------|
-| **[v23](Firmware-Receiver-v23)** *(current)* | 2026-05 | Current baseline. | v16+ |
+| **[v30](Firmware-Receiver-v30)** *(current in source)* | 2026-08 | 16-bit `NODE_ID` (1–65535). Low byte stays in the old field; high byte is appended. NVS `node_id16`, legacy `node_id` mirrored for IDs ≤ 255. | v30 (mask-on) |
+| [v29](Firmware-Receiver-v29) | 2026-08 | Removes the v26 once-per-second battery serial print. | mask-on v20+ |
+| [v28](Firmware-Receiver-v28) | 2026-08 | Board-v10 battery divider when NVS board version ≥ 10. | mask-on v20+ |
+| [v27](Firmware-Receiver-v27) | 2026-08 | Board version in NVS. `GETBOARD` / `SETBOARD`. Optional board version on `SETID`. | mask-on v20+ |
+| [v26](Firmware-Receiver-v26) | 2026-08 | Battery ADC printed to serial once a second. | mask-on v20+ |
+| **[v25](Firmware-Receiver-v25)** *(hosted latest)* | 2026-06 | Published binary the UI's Flash Latest serves. Sketch history records no separate change ("25 why not"). | mask-on; hosted pair is dongle v29 |
+| [v24](Firmware-Receiver-v24) | 2026-06 | Breaking RF address mask. OTA CRC32, rollback confirm, tolerant chunk resume. | v20+ mask-on. Not rescue v25/v27. |
+| [v23](Firmware-Receiver-v23) | 2026-05 | Maintenance on top of v22. No wire change. **Pre-mask** — needs a rescue dongle (v25 or v27) to OTA forward. | v16+ unmasked |
 | [v22](Firmware-Receiver-v22) | 2026-05 | Receiver-side configuration query/set protocol. Persisted `fire_duration_ms` in NVS. | v16+ |
 | [v16](Firmware-Receiver-v16) | 2026-05 | Boot-time status-LED sequence encodes `FW_VERSION` and `NODE_ID` as 3-digit decimal. | v10+ |
 | [v15](Firmware-Receiver-v15) | 2026-05 | OTA flash mode. New `OTA_BEGIN/DATA/END/ABORT` message types. NVS-preserving in-place updates. | v10+ |
@@ -40,5 +47,5 @@ Already-deployed receivers can be upgraded **over the air** from the UI — see 
 
 1. Build and publish the firmware with `ownerutils/deploy_receiver_firmware`.
 2. Confirm the four `.bin` files are available under `https://backyard-hero.com/download/firmware/receiver/`.
-3. Add a row at the top of the table above and create a `Firmware-Receiver-v<N>.md` page modeled after [v23](Firmware-Receiver-v23) with the new release notes.
+3. Add a row at the top of the table above and create a `Firmware-Receiver-v<N>.md` page modeled after [v30](Firmware-Receiver-v30) with the new release notes. If the binary is not published yet, say so and point at `devices/utils/build_receiver.sh` instead of a download URL.
 4. Update the **Latest releases** section of [Firmware downloads](Firmware-Downloads).

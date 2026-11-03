@@ -28,7 +28,7 @@ The Editor needs at least one inventory item to drop on the timeline. Open **Inv
 1. Click **Add item**.
 2. Fill in:
    - **Name:** `Test 3" Red Peony`
-   - **Type:** `SHELL`
+   - **Type:** `AERIAL_SHELL`
    - **Duration:** `0.6` (seconds — how long the visible burst lasts)
    - **Lift delay:** `1.5` (the delay between the launch tube charge and the burst above ground)
    - **Color:** `red`

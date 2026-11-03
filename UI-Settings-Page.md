@@ -6,11 +6,13 @@ System knobs. Organized into top-level sub-tabs along the underline-style tab st
 
 | Tab | Pi-only? | What lives here |
 |-----|----------|------------------|
-| [**Dongle**](#tab-1--dongle) | no | Physical-box knobs: LEDs, retransmit count, serial connection, debug-mode toggle. |
+| [**Dongle**](#tab-1--dongle) | no | LEDs, retransmit count, serial connection, reboot, GPIO switch overrides. |
 | [**Receivers**](#tab-2--receivers) | no | Fleet-wide receiver runtime config (broadcast fire-pulse width, etc.). |
 | [**Network**](#tab-3--network-pi-only) | **yes** | WiFi access point + UI-driven system update. |
+| **Data** | no | Export or import the SQLite database (`/api/system/data`) to move a host to another machine. |
+| **Cloud** | no | Push inventory, receivers, and shows to the cloud editor (`/api/sync/*`). |
 | [**Debug**](#tab-4--debug) | no | RF spectrum scan, daemon timing, OTA flash, dongle firmware update. |
-| [**Show config**](#tab-5--show-config) | no | Pre-fire safety checks + default show location. |
+| [**Show config**](#tab-5--show-config) | no | Host audio output, pre-fire safety checks, default map location. |
 
 The Network tab is gated on `host.is_raspberry_pi` reported in `/api/system/config`. On a dev laptop or non-Pi server the tab is hidden entirely so the operator doesn't dead-end into a "this needs the host-side `byh-ap-apply` systemd service" empty pane.
 
@@ -30,13 +32,21 @@ How many times each `433fire` command is bit-banged on the 433 MHz line. Default
 
 ### TX config (serial)
 
-- **Serial port** — same as `system.dongle_port` in `systemcfg.json`. Edit and save → daemon writes the config back, posts `select_serial` to itself, the bridge reconfigures. On a Pi install the default is `/dev/byh_dongle` (the install-script udev symlink); on macOS something like `/dev/tty.usbmodem01`; on Windows `COM5` (varies).
+- **Serial port** — `system.dongle_port`, stored in `systemcfg.user.json` (the git-tracked base file is not rewritten). Edit and save → the API writes the user file and posts `select_serial`. On a Pi install the default is `/dev/byh_dongle` (the install-script udev symlink); on macOS something like `/dev/tty.usbmodem01`; on Windows `COM5` (varies).
 - **Baud** — fixed at 115200.
 - **Protocol** — currently only `BKYD_TS_HYBRID`.
 
 ### Debug mode toggle
 
 When on, both the daemon and dongle emit verbose logs. The dongle prints every received frame; the daemon echoes every serial line. **Useful for diagnosing problems; expensive to leave on in production** because it generates a lot of log volume.
+
+### Reboot
+
+`RebootDonglePanel` posts `{ "type": "reboot_dongle" }`. The firmware restarts the ESP32-S2 and the daemon reopens the serial bridge. Use this when the dongle has gone silent after a laptop sleep.
+
+### GPIO overrides
+
+`GpioOverridePanel` posts `{ "type": "set_gpio_override", "key": "arm"|"switch"|"manfire", "active": true, "on": true }`. It forces a switch in software for bench work. The status bar shows a strip while any override is active. Clear it before a real show — the physical switches are the interlock.
 
 ---
 
@@ -141,11 +151,15 @@ For each protocol (currently only `BKYD_TS_HYBRID`):
 - **Min battery to fire (%)** — the daemon's precheck rejects any cue whose target receiver has battery below this. Default 30%. Bump to 50%+ for important shows.
 - **Require continuity** — when on, every cue's continuity bit must be set or precheck fails. Most operators leave this off and watch the UI's continuity colors instead — false negatives on continuity (e.g. high-resistance bridges in cold weather) shouldn't block a show.
 
-These changes write to `protocols.BKYD_TS_HYBRID.config` in `systemcfg.json` and are re-read on every `run_precheck`.
+These changes write the protocol `config` block into `systemcfg.user.json` and are re-read on every `run_precheck`. The base file ships `require_continuity: true` and `show_end_grace_seconds: 5`.
+
+### Host audio
+
+`HostAudioSettings` lists the machine's playback devices (`GET /api/system/audio_devices`). On Linux that includes connected Bluetooth sinks via `bluealsa-aplay`. Each row has a test-tone button (`POST /api/system/audio_test`). This is the output used for show audio on this host, separate from the per-show audio offset on the Console.
 
 ### Default show location
 
-Sets the default lat/lng + zoom that the spatial layout map opens to for new shows. Useful if you always launch from the same site — saves you from panning across the world every time. The value is stored under `show.default_location` in `systemcfg.json`.
+Sets the default lat/lng + zoom that the spatial layout map opens to for new shows. Useful if you always launch from the same site. Stored as top-level `default_location` in `systemcfg.user.json`.
 
 ---
 
@@ -153,7 +167,7 @@ Sets the default lat/lng + zoom that the spatial layout map opens to for new sho
 
 ```text
 src/components/settings/
-├── SettingsPanel.jsx              # top-level tabs (dongle, receivers, network, debug, show)
+├── SettingsPanel.jsx              # tabs: dongle, receivers, network, data, cloud, debug, show
 ├── BrightnessSlider.jsx
 ├── DebugModeToggle.jsx
 ├── TransmitRepetitionCount.jsx

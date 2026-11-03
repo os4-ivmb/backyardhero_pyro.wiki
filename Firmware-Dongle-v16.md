@@ -1,9 +1,9 @@
-# Dongle firmware v16 (current)
+# Dongle firmware v16
 
 | | |
 |---|---|
 | **Released** | 2026-05 |
-| **Status** | Current — recommended baseline |
+| **Status** | Superseded by [v29](Firmware-Dongle-v29) (hosted) and [v30](Firmware-Dongle-v30) (source). Pre-mask: talks to receiver v23 and older, not to v24+. |
 | **Pairs with receiver** | v22+ |
 | **Predecessor** | [v15](Firmware-Dongle-v15) |
 

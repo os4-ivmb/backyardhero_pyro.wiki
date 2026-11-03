@@ -69,7 +69,9 @@ The desktop app keeps mutable state (shows, inventory, the receivers DB, audio u
 | | macOS | Windows |
 |---|-------|---------|
 | Data | `~/Library/Application Support/Backyard Hero/data` | `%APPDATA%\Backyard Hero\data` |
-| Config | `…/Backyard Hero/config/systemcfg.json` | `…\Backyard Hero\config\systemcfg.json` |
+| Config | `…/Backyard Hero/config/systemcfg.json` and `systemcfg.user.json` | `…\Backyard Hero\config\systemcfg.json` and `systemcfg.user.json` |
+
+The UI writes operator changes (dongle port, safety knobs, default location) to `systemcfg.user.json`. Reinstalling does not wipe that directory.
 
 ## Verifying the download
 

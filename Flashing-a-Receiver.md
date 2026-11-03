@@ -4,7 +4,7 @@ This is the manual (USB-cable) flashing procedure. If your receiver is already p
 
 ## Background — why this is harder than `arduino-cli upload`
 
-Each receiver needs to know its **`NODE_ID`** (1–254, e.g. `146`) and its **`RECEIVER_IDENT`** (e.g. `RX146`). These two values get combined into the receiver's nRF24 listening address — that's how the dongle finds it without a pairing handshake.
+Each receiver needs to know its **`NODE_ID`** (1–65535 since firmware v30; 1–254 on older firmware) and its **`RECEIVER_IDENT`** (e.g. `RX146`). These two values, plus the RF address mask, determine the receiver's nRF24 listening address — that's how the dongle finds it without a pairing handshake. Since v27 the hardware **board version** is stored in NVS too (`board_ver`), so one binary covers more than one PCB revision.
 
 In firmware versions before v14, every receiver needed its own custom build with its `NODE_ID` baked in as a `#define`. From v14 forward, identity lives in the chip's NVS (non-volatile storage) instead. One firmware binary serves the entire fleet, and each receiver gets provisioned (assigned its `NODE_ID` / ident) over USB serial after flashing. **Routine firmware updates preserve NVS, so a receiver keeps its identity through every future update.**
 
@@ -29,6 +29,9 @@ devices/utils/flash_receiver.py
 
 # Re-number a receiver in the field (no flash, just update its identity):
 devices/utils/set_node_id.py --node 200 --ident RX200
+
+# Set the hardware board version without reflashing:
+devices/utils/flash_receiver.py --set-board --board-version 10
 ```
 
 That's the whole interface. The rest of this page explains what's actually happening.
@@ -40,7 +43,7 @@ devices/utils/build_receiver.sh
 ```
 
 This script:
-- Reads the current `FW_VERSION` from `devices/os4_receiver/os4_receiver.ino` (currently `23` at time of writing).
+- Reads the current `FW_VERSION` from `devices/os4_receiver/os4_receiver.ino` (currently `30`). The website's Flash Latest still serves [v25](Firmware-Receiver-v25) until a newer binary is published.
 - Runs `arduino-cli compile --fqbn esp32:esp32:lolin_s2_mini`.
 - Copies four `.bin` files into `devices/os4_receiver/bin/`:
   - `os4_receiver_v<N>.bin` — the app partition (~340 KB), flashed at `0x10000`.
@@ -80,7 +83,7 @@ Full flash: bootloader + partition table + boot_app0 + app, in one esptool invoc
 - For recovery after a corrupt partition table.
 - Whenever the partition layout itself changes.
 
-After the flash completes, the script prompts for a `NODE_ID` (1–254) and sends `SETID <node_id> RX<node_id>` over serial. The default ident is `RX<node_id>`; pass `--ident MYNAME` to override.
+After the flash completes, the script prompts for a `NODE_ID` (1–65535) and a board version, then sends `SETID <node_id> RX<node_id> [board_version]` over serial. The default ident is `RX<node_id>`; pass `--ident MYNAME` to override. `--board-version N` skips the board prompt. `--set-board` writes only the board version and does not flash.
 
 ### `flash_receiver.py --set-id`
 
@@ -179,7 +182,7 @@ If the venv still won't build (locked-down Python), install the deps onto your P
 It's UNPROVISIONED. Run:
 
 ```bash
-devices/utils/set_node_id.py --node <pick a number 1-254>
+devices/utils/set_node_id.py --node <pick a number 1-65535>
 ```
 
 ### Receiver flashed fine but never appears online in the UI
@@ -195,14 +198,14 @@ After a successful build:
 
 ```
 devices/os4_receiver/bin/
-├── os4_receiver_v23.bin
-├── os4_receiver_v23.bootloader.bin
-├── os4_receiver_v23.partitions.bin
-├── os4_receiver_v23.boot_app0.bin
-├── latest.bin               -> os4_receiver_v23.bin
-├── latest.bootloader.bin    -> os4_receiver_v23.bootloader.bin
-├── latest.partitions.bin    -> os4_receiver_v23.partitions.bin
-└── latest.boot_app0.bin     -> os4_receiver_v23.boot_app0.bin
+├── os4_receiver_v30.bin
+├── os4_receiver_v30.bootloader.bin
+├── os4_receiver_v30.partitions.bin
+├── os4_receiver_v30.boot_app0.bin
+├── latest.bin               -> os4_receiver_v30.bin
+├── latest.bootloader.bin    -> os4_receiver_v30.bootloader.bin
+├── latest.partitions.bin    -> os4_receiver_v30.partitions.bin
+└── latest.boot_app0.bin     -> os4_receiver_v30.boot_app0.bin
 ```
 
 `flash_receiver.py` always picks the highest-versioned matching bin. To force a specific binary, use `--bin`. Older versions are kept on disk so you can roll back.

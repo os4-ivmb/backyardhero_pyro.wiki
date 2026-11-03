@@ -1,6 +1,6 @@
 # Daemon command reference
 
-The daemon receives commands by polling **`/tmp/d_cmd/*.json`** at 2 Hz. Each file is one command — a single JSON object. The web app's `/api/system/cmd_daemon` route is the standard way to drop these.
+The daemon receives commands by polling **`$BYH_RUN_DIR/d_cmd/*.json`** (default `/tmp/d_cmd`) every **50 ms**. Each file is one command — a single JSON object. The web app's `/api/system/cmd_daemon` route is the standard way to drop these. That route allowlists `type` and checks the body; it does not write arbitrary JSON. `db_query` is rejected with 403. The file name is `<epoch-ms>-<uuid>.json` so two commands in the same millisecond do not overwrite each other. A 200 means the file was written. If the body includes `cmd_id`, the daemon echoes it on `state.last_command_ack` once it has consumed the file.
 
 ```bash
 echo '{"type":"reload_receivers"}' > /tmp/d_cmd/$(date +%s%N).json
@@ -61,18 +61,29 @@ Pause the running schedule. In delegate mode also sets `waiting_for_client_start
 { "type": "pause_show" }
 ```
 
-### `manual_fire`
+### `abort_show_load`
 
-Fire one cue immediately (with arm + start + manual fire interlocks).
+Cancel a load that is waiting on receivers to report `loadComplete`. Ignored if nothing is loading.
 
 ```json
-{ "type": "manual_fire", "data": { "zone": "RX146", "target": 1 } }
+{ "type": "abort_show_load" }
+```
+
+The Console's Cancel button during load sends this.
+
+### `manual_fire`
+
+Fire one cue immediately. The daemon still requires the arm switch, the start switch, and the manual-fire switch.
+
+```json
+{ "type": "manual_fire", "data": { "zone": "RX146", "target": 1, "kind": "native" } }
 ```
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `data.zone` | string | Receiver ident. |
+| `data.zone` | string | Receiver ident, or a Bilusocn zone number as a string. |
 | `data.target` | int | 1-based cue number. |
+| `data.kind` | string, optional | `native` or `bilusocn`. Selects which daemon path fires the cue. |
 
 ### `delegate_launch`
 
@@ -145,7 +156,7 @@ Begin OTA flash for one receiver.
 {
   "type": "ota_flash_start",
   "ident": "RX146",
-  "image_path": "/tmp/ota_staging/os4_receiver_v23.bin",
+  "image_path": "/tmp/ota_staging/os4_receiver_v25.bin",
   "rate": 2
 }
 ```
@@ -295,15 +306,33 @@ Send a raw serial line to the dongle. Mostly for low-level debugging.
 { "type": "serial", "data": "scan 10 0 125" }
 ```
 
-### `db_query`
+### `reboot_dongle`
 
-Run a raw SQL query against the SQLite database. Mostly for low-level debugging.
+Ask the dongle firmware to `esp_restart()`, then force the serial bridge to reopen the port.
 
 ```json
-{ "type": "db_query", "query": "SELECT id, name FROM Show LIMIT 5" }
+{ "type": "reboot_dongle" }
 ```
 
-Results are printed to the daemon's stdout, not returned anywhere.
+### `set_gpio_override`
+
+Force one physical switch in software. `key` is `arm`, `switch` (start/stop), or `manfire`. `active: false` clears the override and returns that input to the real switch.
+
+```json
+{ "type": "set_gpio_override", "key": "arm", "active": true, "on": true }
+```
+
+The status bar shows an override strip while any override is active. This is a bench/service control.
+
+### `dongle_flash_start` / `dongle_flash_continue` / `dongle_flash_abort`
+
+Drive a USB flash of the dongle from the Debug tab. `mode` is `app` or `full`. `files` maps a flash offset to a path the bridge can read (staged by `/api/system/dongle_flash`). Refused while a show is loaded, the system is armed, or a receiver OTA is in flight.
+
+```json
+{ "type": "dongle_flash_start", "mode": "app", "files": { "65536": "/tmp/ota_staging/job/os4_dongle_v29.bin" } }
+```
+
+`db_query` used to run raw SQL from this drop box. It is gone. `/api/system/cmd_daemon` returns 403 if a client still sends it.
 
 ## State the daemon publishes (not commands)
 

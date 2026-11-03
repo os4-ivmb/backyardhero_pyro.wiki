@@ -51,7 +51,7 @@ After boot, the main loop runs at full ESP32 speed and does:
 - Refresh the ACK payload with the latest `RECEIVER_STATUS` (so the next inbound command's ACK is accurate).
 - `runPlayLoop` — if a show is loaded and `isPlaying`, walk the schedule.
 - `handleInputMode` (every 100 ms) — sample the input shift register for continuity, update LEDs.
-- `handleSerial` — accept `SETID` / `GETID` / `WIPEID` over USB-CDC at any time.
+- `handleSerial` — accept `SETID` / `GETID` / `GETBOARD` / `SETBOARD` / `WIPEID` over USB-CDC at any time.
 - `serviceOtaLoopIteration` — if OTA is active, drive the chunk receive state machine.
 - Adaptive disconnect detection (see below).
 
@@ -62,10 +62,12 @@ After boot, the main loop runs at full ESP32 speed and does:
 There's no over-the-air pairing handshake. Each receiver listens on a 64-bit address derived deterministically from its `NODE_ID` and a global `rfSystemId`:
 
 ```cpp
-receiverReadAddress() = ((uint64_t)rfSystemId << 32) + RECEIVER_BASE + NODE_ID
+receiverReadAddress() = RF_ADDR_ENTROPY_MASK ^ (systemSalt() + RECEIVER_BASE + (uint64_t)NODE_ID)
 ```
 
-`RECEIVER_BASE = 1`. `rfSystemId = 0` by default. So with system ID 0, receiver `RX146` listens on address `1 + 146 = 147` (in the low 32 bits).
+`RECEIVER_BASE = 1`. `systemSalt()` is `rfSystemId << 32` (0 by default). `RF_ADDR_ENTROPY_MASK` is `0xA3C5E1B400` since **v24**. Pre-v24 firmware omits the XOR. The dongle must use the same formula — see [RF protocol details](RF-Protocol-Details#addressing).
+
+`NODE_ID` is a `uint16_t` since **v30** (1–65535). Older firmware stored it as `uint8_t` (1–254).
 
 The dongle has the inverse `receiverAddress(nodeID)` and will write to that address whenever it has a command for `RX146`. The dongle learns about each receiver from its host-side poll list (which the daemon populates from the `Receivers` SQL table).
 
@@ -107,7 +109,7 @@ Every command from the dongle gets an auto-ACK. The receiver loads its uplink st
 | Field | Size | Meaning |
 |-------|------|---------|
 | `type` | u8 | 10 |
-| `nodeID` | u8 | This receiver's NODE_ID |
+| `nodeID` | u8 | Low byte of `NODE_ID`. v30 appends `nodeIDHigh` so the struct stays 32 bytes. |
 | `batteryLevel` | u8 | Scaled 5..253 |
 | `showState` | u16 | Lower 14 bits = currentShowId; bit 14 = `loadComplete`; bit 15 = `startReady` |
 | `ident` | char[10] | First 10 chars of `RECEIVER_IDENT` |
@@ -120,13 +122,13 @@ Every command from the dongle gets an auto-ACK. The receiver loads its uplink st
 |-------|------|---------|
 | `type` | u8 | 19 |
 | `nodeID` | u8 | |
-| `fwVersion` | u8 | Currently 23 |
-| `boardVersion` | u8 | Currently 9 |
+| `fwVersion` | u8 | `FW_VERSION`. 30 in current source. |
+| `boardVersion` | u8 | From NVS `board_ver` since v27. Default 9 when unset. |
 | `numBoards` | u8 | Detected from analog ladder |
 | `noBoardsDetected` | u8 | 1 if ladder reads ~0 |
 | `cuesAvailable` | u16 | `numBoards * 8` |
 | `fireDurationMs` | u16 | Active fire duration |
-| `reserved[8]` | u8[8] | For future use |
+| `reserved[8]` | u8[8] | v30 stores the `NODE_ID` high byte in `reserved[0]`. |
 
 The dongle pulls these out of `radio.read()` after a successful TX with ACK and forwards them up to the host as `rxupd` / `rxcfg` JSON lines.
 
@@ -209,8 +211,8 @@ When the threshold is exceeded:
 ## OTA receive flow
 
 1. **`OTA_BEGIN`**: validate size/chunks, `Update.begin(totalSize)`, allocate the OTA partition, transition to `OTA_STATE_READY`. After ACK, change RF data rate to the rate the host requested (1 Mbps or 2 Mbps for speed).
-2. **`OTA_DATA`**: enforce strict `chunkIdx` ordering (duplicate of last chunk is tolerated; out-of-order is rejected). `Update.write(chunk)`. ACK with state in payload.
-3. **`OTA_END`**: ensure `bytesReceived == totalSize`; `Update.end(true)` (commits and switches the boot partition pointer); reboot.
+2. **`OTA_DATA`**: since v24, `chunkIdx <= otaLastChunk` is re-acked without rewriting, and a gap is declined without tearing the transfer down so the host can resume at `lastChunk + 1`. Older firmware rejected anything that was not exactly the next chunk. `Update.write(chunk)` runs only for a new chunk. ACK carries state.
+3. **`OTA_END`**: v24 checks the running CRC32 against the host CRC before `Update.end(true)` and fails with `OTA_ERR_CRC` (8) on mismatch. Then it commits and reboots. After a healthy boot, `setup()` calls `esp_ota_mark_app_valid_cancel_rollback()` so a rollback-enabled bootloader keeps the new image.
 4. **`OTA_ABORT`** or **30 s of inactivity**: `Update.abort()`, return to 250 kbps, return to `OTA_STATE_IDLE`.
 
 While OTA is active, `runPlayLoop` does **not** execute — the firmware can't safely do both at once.
@@ -218,19 +220,23 @@ While OTA is active, `runPlayLoop` does **not** execute — the firmware can't s
 ## Persistent state (NVS)
 
 Namespace `byh_rx`. Keys:
-- `node_id` — `uint8_t` 1..254. 0 is the unprovisioned sentinel.
-- `ident` — string, up to 15 chars. Default "RX???".
+- `node_id` — legacy `uint8_t`. Still written for IDs ≤ 255 so a firmware rollback keeps the identity. 0 is the unprovisioned sentinel.
+- `node_id16` — `uint16_t`, 1–65535, since v30. Read first; `node_id` is the fallback.
+- `ident` — string, up to 15 chars. Default `RX???`.
+- `board_ver` — `uint8_t` hardware board revision, since v27. Default 9. Selects the battery divider table (v28 uses the v10 table when this is ≥ 10).
 - `fire_dur` — `uint16_t` ms, range 50–5000.
 
 Provisioning commands accepted at any time over USB-CDC serial:
 
 ```
-SETID <node_id> <ident>     # write both, then reboot
-GETID                        # read current values
-WIPEID                       # clear NVS, reboot back to UNPROVISIONED
+SETID <1-65535> <ident> [board_version]   # write identity, optional board, then reboot
+GETID                                      # identity + BOARD_VERSION=
+GETBOARD                                   # BOARD_VERSION=<n>
+SETBOARD <1-255>                           # write board version and reboot
+WIPEID                                     # clear identity, reboot unprovisioned
 ```
 
-`SETID` validates `node_id` is in 1..254 and ident is at most 15 chars. `WIPEID` is a one-way ticket — you'll need to `SETID` again before the receiver will join the network.
+`WIPEID` clears identity. You'll need to `SETID` again before the receiver joins the network. `devices/utils/flash_receiver.py` and `set_node_id.py` send these lines; `--set-board` / `--board-version` cover the board key without a full reflash.
 
 ## Watchdog
 
@@ -240,6 +246,6 @@ This is deliberate: the receiver's main loop touches several blocking peripheral
 
 ## Versioning
 
-`#define FW_VERSION 23` at the top of the .ino. Encoded into the boot sequence's status LED display, the `RECEIVER_CONFIG_RESPONSE.fwVersion` field, and the build artifact filename (`os4_receiver_v23.bin`). Bump when shipping any change you want to be able to reference.
+`#define FW_VERSION 30` at the top of the .ino. Encoded into the boot sequence's status LED display, the `RECEIVER_CONFIG_RESPONSE.fwVersion` field, and the build artifact filename (`os4_receiver_v30.bin`). The hosted download set is still [v25](Firmware-Receiver-v25) until a newer binary is published.
 
-`#define BOARD_VERISON 9` [sic, typo preserved] separately encodes the PCB hardware revision. Affects pin maps and PA level.
+Board revision is no longer a `#define`. Since v27 it is NVS key `board_ver` (`DEFAULT_BOARD_VERSION` 9 when empty) and it selects pin-adjacent calibration, including the battery divider. `GETBOARD` / `SETBOARD` change it without a new firmware build.

@@ -65,8 +65,10 @@ Star: one master (the dongle), N slaves (the receivers). The dongle writes to ea
 
 ```cpp
 masterReadAddress() = MASTER_READ_BASE | systemSalt()
-receiverAddress(N) = RECEIVER_BASE + N + systemSalt()
+receiverAddress(N)  = RF_ADDR_ENTROPY_MASK ^ (systemSalt() + RECEIVER_BASE + (uint64_t)N)
 ```
+
+`N` is `uint16_t` since v30. `RF_ADDR_ENTROPY_MASK` is `0xA3C5E1B400` on normal builds (v20–v22, v26, v28+). Rescue builds v25 and v27 set it to 0. See [RF protocol details](RF-Protocol-Details#addressing).
 
 ### MAC parameters
 
@@ -262,6 +264,6 @@ A solid red on pixel 5 during boot indicates the radio failed to initialize.
 
 ## Versioning
 
-`#define FW_VERSION 16` at the top of the .ino. Reported in the aggregate `status` frame as the top-level `fw` key. Bump when shipping changes you want to reference.
+`#define FW_VERSION 30` at the top of the .ino. Reported in the aggregate `status` frame as the top-level `fw` key. The hosted download is still [v29](Firmware-Dongle-v29). `#define BOARD_VERSION 2` marks the V2 dongle board; that value is compile-time, unlike the receiver's NVS board version.
 
-The dongle and receiver firmware versions are independent — they don't have to match exactly. Receiver FW 23 talks fine to dongle FW 16. The wire format is forward/backward compatible within the constraints documented in [Wire protocol reference](Wire-Protocol-Reference).
+Dongle and receiver versions do not have to be the same number, but the **address mask has to match**. A mask-on dongle talks to receiver v24+ (and Omni). A pre-mask dongle, or rescue v25/v27, talks to receiver v23 and older. v30 on both ends is what adds 16-bit ids; older dongles still parse a v30 status frame as long as they ignore the extra trailing high byte, and command payloads did not change. The full matrix is on [Firmware downloads](Firmware-Downloads#pairing-matrix).

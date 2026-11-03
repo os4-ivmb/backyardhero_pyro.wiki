@@ -4,7 +4,7 @@ If something in the docs or UI doesn't make sense, look here first.
 
 ## Hardware
 
-**Receiver** — a battery-powered, RF-attached box that takes fire commands from the host and switches power to the cue modules attached to it. In Backyard Hero, "receiver" almost always means a custom 2.4 GHz BYH receiver (`BKYD_TS_24_1`); legacy 433 MHz receivers (`BILUSOCN_433_TX_ONLY`) are also supported and are explicitly called Bilusocn / "433" when context matters.
+**Receiver** — a battery-powered, RF-attached box that takes fire commands from the host and switches power to the cue modules attached to it. In Backyard Hero, "receiver" almost always means a custom 2.4 GHz BYH receiver (`BKYD_TS_24_1`) or an [Omni](BYH-Omni) running as a cue receiver. Legacy 433 MHz receivers (`BILUSOCN_433_TX_ONLY`) are also supported and are explicitly called Bilusocn / "433" when context matters. `NODE_ID` is 1–65535 on receiver firmware v30 and 1–254 on older firmware and on Omni v1.
 
 **Dongle** — the USB-attached RF master. Holds both a 2.4 GHz nRF24L01+ for talking to BYH receivers and a 433 MHz transmitter for one-way Bilusocn-style fire commands. Provides the three operator switches (start/stop, arm, manual fire). One per system.
 
@@ -18,7 +18,9 @@ If something in the docs or UI doesn't make sense, look here first.
 
 **Show** — a row in the SQL `Show` table. Contains a `display_payload` (the timeline as the editor sees it), a `runtime_payload` (the firing array the daemon actually fires), per-show receiver list, audio tracks, racks, optional spatial layout, and an `authorization_code` (a small password the operator types to load the show — a "did you really mean to load THIS show" check).
 
-**Show item / timeline item** — one entry on the timeline. Has a type (`SHELL`, `CAKE_FOUNTAIN`, `RACK_SHELLS`, `FUSED_LINE`, etc.), a `startTime` (seconds from show start), a `duration`, a `delay` (e.g. fuse delay subtracted from the visible startTime to compute the actual fire time), a `zone`, and a `target`.
+**Show item / timeline item** — one entry on the timeline. Has a type (`AERIAL_SHELL`, `CAKE_FOUNTAIN`, `RACK_SHELLS`, `FUSED_LINE`, `FUSED_SHELL_LINE`, …), a `startTime` (seconds from show start), a `duration`, a `delay` (e.g. fuse delay subtracted from the visible startTime to compute the actual fire time), a `zone`, and a `target`.
+
+**Arm code** — the label the editor uses for `authorization_code`. Set when a show is created. Required again to load that show on the Console.
 
 **Zone** — the receiver identifier the cue belongs to, e.g. `RX146`. (For Bilusocn it's a numeric station.) Coming from the legacy Bilusocn world, where one transmitter serves multiple "zones" of slaved receivers.
 

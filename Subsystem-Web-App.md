@@ -76,8 +76,8 @@ All under `src/pages/api/`. Each one is a thin wrapper around either SQLite (via
 
 Highlights:
 
-- **`/api/system/cmd_daemon`** — the universal back-channel to the daemon. Any JSON object you POST is written verbatim to `/tmp/d_cmd/<timestamp>.json`. The daemon polls that directory at 2 Hz, reads the file, deletes it, and routes by `type`.
-- **`/api/system/config`** — `GET` returns `systemcfg.json` overlaid with the live `Receivers` table from SQLite (so the UI always sees the canonical receivers). `POST` writes back the JSON, **stripping** any `receivers` block (so the SQL table stays authoritative).
+- **`/api/system/cmd_daemon`** — the back-channel to the daemon. The body must be an allowlisted command (see [Daemon command reference](Daemon-Command-Reference)). A valid POST is written to `$BYH_RUN_DIR/d_cmd/<ms>-<uuid>.json` (default `/tmp/d_cmd`). The daemon polls that directory every 50 ms, reads the file, deletes it, and routes by `type`.
+- **`/api/system/config`** — `GET` returns base `systemcfg.json` merged with `systemcfg.user.json`, plus the live `Receivers` table, `host`, and `caps`. `POST` writes only the operator subset (`system`, `default_location`, per-protocol `config`) to `systemcfg.user.json`. The git-tracked base file is left alone.
 - **`/api/system/ota_flash`** — `POST` accepts a base64-encoded firmware blob, writes it to `/tmp/ota_staging/<filename>`, drops `{ "type": "ota_flash_start", "ident": ..., "image_path": ..., "rate": ... }` for the daemon. `DELETE` drops `{ "type": "ota_flash_abort" }`.
 - **`/api/inventory/[id]/reprocess-profile`** — spawns `process_firing_profiles.py` for one inventory item.
 - **`/api/catalog/refresh`** — spawns `crawl_catalog.py`.

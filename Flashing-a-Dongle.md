@@ -176,14 +176,14 @@ After a successful build:
 
 ```text
 devices/os4_dongle/bin/
-├── os4_dongle_v16.bin
-├── os4_dongle_v16.bootloader.bin
-├── os4_dongle_v16.partitions.bin
-├── os4_dongle_v16.boot_app0.bin
-├── latest.bin               -> os4_dongle_v16.bin
-├── latest.bootloader.bin    -> os4_dongle_v16.bootloader.bin
-├── latest.partitions.bin    -> os4_dongle_v16.partitions.bin
-└── latest.boot_app0.bin     -> os4_dongle_v16.boot_app0.bin
+├── os4_dongle_v30.bin
+├── os4_dongle_v30.bootloader.bin
+├── os4_dongle_v30.partitions.bin
+├── os4_dongle_v30.boot_app0.bin
+├── latest.bin               -> os4_dongle_v30.bin
+├── latest.bootloader.bin    -> os4_dongle_v30.bootloader.bin
+├── latest.partitions.bin    -> os4_dongle_v30.partitions.bin
+└── latest.boot_app0.bin     -> os4_dongle_v30.boot_app0.bin
 ```
 
 `flash_dongle.py` always picks the highest-versioned matching `.bin`. To force a specific binary use `--bin`. Older versions are kept on disk so you can roll back.
@@ -231,16 +231,16 @@ You should see, in the first few lines:
 
 ```text
 Initializing Radio...
-M+ (RF24 Master Hub Online v16: ACK-payloads)
+M+ (RF24 Master Hub Online v4: ACK-payloads)
 ```
 
 Then, once a second:
 
 ```text
-{"timestamp":12345,"q":0,"qmax":128,"fw":16,"ch":85,...}
+{"timestamp":12345,"q":0,"qmax":128,"fw":30,"ch":85,...}
 ```
 
-`fw` is the firmware version that just got flashed. If it matches the `os4_dongle_v<N>.bin` you built, you're good.
+The `M+` banner text is a fixed string in the sketch (`v4: ACK-payloads`). It does not track `FW_VERSION`. `fw` in the status JSON is the firmware version that just got flashed. If it matches the `os4_dongle_v<N>.bin` you built, you're good. Source is currently 30; the hosted Flash Latest binary is [v29](Firmware-Dongle-v29).
 
 Quit `screen` with **Ctrl-A then `k`**. (Or you may need to release the port if `byh-host` is supposed to use it next — `sudo systemctl restart byh-host` does that cleanly.)
 

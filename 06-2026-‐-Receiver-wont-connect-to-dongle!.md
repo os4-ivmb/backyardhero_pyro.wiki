@@ -1,8 +1,8 @@
-With some test hardware shipped in May/June, if the receivers have not been updated, there is a condition where the dongle will update with a new firmware (>= v21) that is not compatible with receivers (<= v23). Because receivers are most easily updated via the UI over the wireless link, this forces users to manually flash receivers over USB which is difficult. There is, however a workaround using the UI. That will be described here. 
+With some hardware shipped in May/June 2026, a dongle that has the RF address entropy mask turned on (dongle **v20 and later normal builds**: v21, v26, v28, v29, and source v30) cannot hear a receiver that predates the mask (**v23 and older**). The mask landed in dongle v20 / receiver v24. Dongle v21 is the `startload` parser fix on top of that mask; it is not a separate radio change. Because receivers are most easily updated over the air, a dongle that has already moved to a mask-on build cannot reach them to do that update. The workaround is a **rescue dongle** with the mask compiled out ([v25](Firmware-Dongle-v25) or [v27](Firmware-Dongle-v27)), described below.
 
 
 **Note!**
-If you already have dongle v21 installed, DO NOT AUTO UPDATE IT! You can click the Auto-update button in Settings -> Debug -> OTA firmware flash. Simply select each receiver, and apply the most recent firmware. This will automatically download the firmware from the internet and send it over the RF link to the receiver to update. But you're likely here because it auto updated so: 
+If the dongle is already on a mask-on build, do not Flash Latest on the dongle again until the receivers have been OTA'd. Flash Latest on a receiver downloads the hosted receiver binary ([v25](Firmware-Receiver-v25) today). You are likely here because the dongle already updated, so: 
 
 ### Step 1 - Download the 'fix' dongle firmware
 There is a special version that is compatible with the old receivers, download it from [here](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v27.bin) and note it's location. 

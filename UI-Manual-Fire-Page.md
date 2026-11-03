@@ -9,30 +9,32 @@ For firing individual cues without loading a show. Useful for:
 
 ## How it gates
 
-Manual fire **requires three things to be true simultaneously**:
+The firing surface stays hidden until the system can actually fire. `ManualFirePanel` shows one gate card, in this order:
 
-1. **Manual fire switch** on the dongle is engaged.
-2. **Arming switch** is in ARMED.
-3. **Start switch** is in START.
+1. The WebSocket and daemon are up. Stale telemetry hides the grid.
+2. No show is loaded. Unload on the Console first.
+3. A firing protocol is active.
+4. The **manual-fire key** on the box is turned.
+5. The **ARM switch** is on.
 
-If any of those is wrong, the fire button shows the failing condition (e.g. "Arming switch is off") and refuses to act.
+The daemon's `handle_manual_fire` also requires the **start switch** to be in START, on top of arm and manual-fire. A click that gets past the UI still fails in the daemon if the start switch is off.
 
-The daemon's `handle_manual_fire` enforces all three on the back end too — even if the UI is somehow tricked, the daemon refuses.
+There is no tap-and-hold. A cue fires on click.
 
 ## Layout
 
-For each receiver in the global `Receivers` table, a card with:
-- The receiver ident and label.
-- A grid of cue buttons (1..`cuesAvailable`).
-- For Bilusocn receivers: cue buttons grouped by zone.
+Two tabs, split by transport:
 
-Click a cue button to fire it. The action posts `{ "type": "manual_fire", "data": { "zone": "<ident>", "target": <cueNum> } }` to `/api/system/cmd_daemon`.
+- **Native** — every enabled receiver is on one firing field, cues and all. Drag a receiver to where that rack sits (left / center / right). Positions persist in the browser. Cues do not fire while "Move receivers" is on. Continuity colors the cue buttons.
+- **Bilusocn** — one-way 433 MHz. Type a dipswitch zone from 1 to 128 (the TX encoder is not safe above that) and a fixed cue grid appears. There is no polled receiver row for these zones.
 
-## Safety affordances
+A click posts:
 
-- The whole page has a **red border / heavy "MANUAL FIRE ACTIVE" banner** when the manual fire switch is engaged.
-- Cue buttons show their continuity color (red / green / blue) so you can see what you're about to fire.
-- A small confirmation tap-and-hold pattern is used on the buttons by default (configurable in Settings → Show config).
+```json
+{ "type": "manual_fire", "data": { "zone": "<ident or zone>", "target": 1, "kind": "native" } }
+```
+
+`kind` is `native` or `bilusocn`. The component lives at `src/components/manualFire/ManualFirePanel.jsx` (and `mobile/panels/MobileManualFiring.jsx` on a phone).
 
 ## What it doesn't do
 

@@ -118,7 +118,7 @@ Tables: `Show`, `inventory`, `inventoryFiringProfile`, `racks`, `Receivers`. Cre
 
 ### Configuration files
 
-`host/config/systemcfg.json`, mounted at `/config/`. Holds the active dongle port + baud, the active protocol, and protocol/type metadata. See [Subsystem: Config](Subsystem-Config).
+`host/config/systemcfg.json` plus `systemcfg.user.json`, mounted at `/config/`. The base file holds protocol and type metadata. The user file holds the dongle port, baud, safety knobs, and default map location. See [Subsystem: Config](Subsystem-Config).
 
 ### Catalog crawl + firing-profile generator
 
@@ -131,7 +131,7 @@ Tables: `Show`, `inventory`, `inventoryFiringProfile`, `racks`, `Receivers`. Cre
 1. Operator clicks **Launch** in the Console.
 2. Browser POSTs `{ "type": "start_show" }` to `/api/system/cmd_daemon`.
 3. The Next.js handler writes that JSON to `/tmp/d_cmd/<timestamp>.json`.
-4. The daemon's `poll_command_dir` thread reads the file (~500 ms), deletes it, and routes it to `BYHProtocolHandler.run_show`.
+4. The daemon's `poll_command_dir` thread reads the file (every 50 ms), deletes it, and routes it to `BYHProtocolHandler.run_show`.
 5. The handler runs the precheck, picks `show_start_time = now_ms + 25 s`, sends `showstart RX146 <epoch_ms> 0 <showId> 6` to the dongle for every preloaded receiver.
 6. The dongle queues a CLOCK_SYNC + SHOW_START packet for each receiver, transmitting on its scheduled poll slot.
 7. Each receiver records `showStartTime`, sets `startReady=true`, returns the new state in its next ACK payload.
@@ -149,7 +149,7 @@ That's the entire control loop.
 | `/app/pythings/pc_daemon/` | Daemon source |
 | `/app/pythings/websock_server/` | WS server source |
 | `/data/` | Persistent volume (`./data` on host): SQLite DB, state file, log files, OTA staging |
-| `/config/` | Config volume (`./config` on host): `systemcfg.json` |
+| `/config/` | Config volume (`./config` on host): `systemcfg.json` and `systemcfg.user.json` |
 | `/tmp/d_cmd/` | Drop-box for command files from the API |
 | `/tmp/fw_cursor`, `/tmp/fw_firing` | Show playback markers |
 | `/tmp/byh_state.sock` | Unix datagram socket for daemon → WS push |

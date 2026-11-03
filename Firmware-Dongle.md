@@ -4,7 +4,18 @@ All historical dongle firmware releases. The latest is at the top.
 
 | Version | Date | Highlights | Pairs with receiver |
 |---------|------|------------|---------------------|
-| **[v16](Firmware-Dongle-v16)** *(current)* | 2026-05 | Receiver-side configuration query/set (`rxcfg`). Per-receiver `fw` / `bv` / `nb` / `nbd` / `ca` / `fd` in status JSON. | v22+ |
+| **[v30](Firmware-Dongle-v30)** *(current in source)* | 2026-08 | 16-bit receiver IDs in the poll table and RF address. ACK high byte is optional. Command payloads unchanged. Mask on. | v30 (talks to any v24+) |
+| **[v29](Firmware-Dongle-v29)** *(hosted latest)* | 2026-06 | Re-query receiver config after ~4 missed polls (8 s floor), not only on registration. Mask on. | v24+ |
+| [v28](Firmware-Dongle-v28) | 2026-06 | Restores the address mask after the v27 rescue. Same bits as v26. | v24+ |
+| [v27](Firmware-Dongle-v27) | 2026-06 | Rescue. Mask off, so stranded v23 units can be OTA'd. Cannot talk to v24+. | ≤ v23 |
+| [v26](Firmware-Dongle-v26) | 2026-06 | Restores the address mask after the v25 rescue. | v24+ |
+| [v25](Firmware-Dongle-v25) | 2026-06 | Rescue. Mask off. No v23/v24 dongle was cut. | ≤ v23 |
+| [v21](Firmware-Dongle-v21) | 2026-06 | `startload` no longer treats show id 1–10 as a repeat count. Not an RF change. Mask on. | v24+ |
+| [v20](Firmware-Dongle-v20) | 2026-06 | Breaking RF address entropy mask (`0xA3C5E1B400`). Not published as its own bin. | v24+ |
+| v19 | 2026-05 | Marked in source as the V2 board build. `BOARD_VERSION` is 2. | v22+ |
+| v18 | 2026-05 | Command priority. No further note in the sketch. | v22+ |
+| v17 | 2026-05 | `flash_begin` clears a half-open OTA session before starting a new one. | v15+ |
+| [v16](Firmware-Dongle-v16) | 2026-05 | Receiver-side configuration query/set (`rxcfg`). Per-receiver `fw` / `bv` / `nb` / `nbd` / `ca` / `fd` in status JSON. Pre-mask. | v22+ |
 | [v15](Firmware-Dongle-v15) | 2026-05 | Non-blocking OTA serial writes + faster WDT recovery. | v15+ |
 | [v14](Firmware-Dongle-v14) | 2026-05 | OTA dongle lockup recovery + `flash_recover` escalation + `flash_ping` liveness command. | v15+ |
 | [v10](Firmware-Dongle-v10) | 2026-05 | OTA flash mode. New `flash_begin` / `flash_data` / `flash_end` / `flash_abort` serial commands. | v15+ |
@@ -38,5 +49,5 @@ See [Flashing a dongle](Flashing-a-Dongle). The host won't talk to a dongle runn
 
 1. Build and publish the firmware with `ownerutils/deploy_dongle_firmware`.
 2. Confirm the four `.bin` files are available under `https://backyard-hero.com/download/firmware/dongle/`.
-3. Add a row at the top of the table above and create a `Firmware-Dongle-v<N>.md` page modeled after [v16](Firmware-Dongle-v16) with the new release notes.
+3. Add a row at the top of the table above and create a `Firmware-Dongle-v<N>.md` page modeled after [v30](Firmware-Dongle-v30) with the new release notes. If the binary is not published yet, say so and point at `devices/utils/build_dongle.sh` instead of a download URL.
 4. Update the **Latest releases** section of [Firmware downloads](Firmware-Downloads).

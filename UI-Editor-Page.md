@@ -19,13 +19,14 @@ Where you create / pick / rename / save the show.
 
 Controls:
 
-- **+ New show** — opens a modal. Fill in name and authorization code. Returns a new show row in SQLite.
+- **+ New show** — full-page setup (`ShowSetupScreen`) for the name and arm code (`authorization_code`) before the editor opens. Returns a new show row in SQLite.
 - **Show selector** — dropdown of every saved show. Pick one to load it into the editor.
 - **Show name** — editable inline. Saved with the next Save.
-- **Authorization code** — editable inline. The Console requires this to load the show; the Editor requires it (the original one, before edits) to save.
+- **Arm code** (`authorization_code`) — editable inline, with reveal. The Console requires it to load the show; the Editor requires the current code to save.
 - **Stats panel** — duration, item count, max simultaneous concurrency, total cost (sum of `inventory.unit_cost` × references).
 - **Save** — pushes a PATCH to `/api/shows/[id]`. Will prompt for the auth code on first save in this session. Subsequent saves are silent. Auto-save kicks in after the first manual save: every 2 s of inactivity triggers a debounced PATCH if there are unsaved changes.
 - **Clear** — wipes the timeline (with confirmation).
+- **Undo / redo** — ⌘/Ctrl+Z and ⌘/Ctrl+Shift+Z (or Ctrl+Y). `HistoryPanel` lists the session's edits. History is for this editing session, not a server-side revision log.
 
 > 📷 *Screenshot placeholder: the show state header with stats.*
 
@@ -46,7 +47,9 @@ The waveform is the primary alignment surface — drag items below it to align c
 
 ## 3. Timeline
 
-A horizontal time-axis (in seconds) with **rows** for each receiver/zone in the show. Items are placed onto rows; their horizontal position = `startTime`, their length = `duration`.
+A horizontal time-axis (in seconds) with **rows** for each receiver/zone in the show (`common/Timeline.jsx`). Items are placed onto rows; their horizontal position = `startTime`, their length = `duration`.
+
+Drag a rectangle on empty timeline to marquee-select. Right-click a selection for chain timing, lock movement, clear selection, or delete. Click empty space to clear the selection. ⌘/Ctrl+A selects every unlocked cue.
 
 > 📷 *Screenshot placeholder: timeline with several items spread across two zone rows.*
 
@@ -70,7 +73,7 @@ The major timeline item types:
 
 | Type | What it represents | Special editing |
 |------|---------------------|-----------------|
-| `SHELL` | Single aerial shell. | Just cue + visual time. |
+| `AERIAL_SHELL` | Single aerial shell. | Just cue + visual time. Inventory type is `AERIAL_SHELL`, not `SHELL`. |
 | `CAKE_FOUNTAIN` / `CAKE_200G` / `CAKE_500G` | Multi-shot cake. | Pulls shot timestamps from the cake's firing profile (if any). |
 | `FUSED_LINE` | A chain of items on the same cue, fired in sequence by physical fuse. | Built in `FusedItemLineBuilderModal` — pick items, their delays, their relative times. |
 | `FUSED_SHELL_LINE` | A chain of shells on the same cue, fused. | `FusedLineBuilderModal` — pick shells, lead-in inches, inter-shell delays. |
@@ -85,7 +88,7 @@ Each item ends up in `Show.display_payload` as an object with this shape (compre
 ```json
 {
   "id": "uuid",
-  "type": "SHELL",
+  "type": "AERIAL_SHELL",
   "startTime": 12.5,
   "duration": 0.6,
   "delay": 1.5,

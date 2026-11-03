@@ -15,7 +15,7 @@ It runs under supervisord inside the container as the `firework-daemon` program.
 
 | Thread | What it does |
 |--------|---------------|
-| `poll_command_dir` | Polls `/tmp/d_cmd/` at 2 Hz for JSON command files dropped by the API. Reads, deletes, dispatches via `handle_command(cmd)`. |
+| `poll_command_dir` | Polls `$BYH_RUN_DIR/d_cmd/` (default `/tmp/d_cmd`) every 50 ms for JSON command files dropped by the API. Reads, deletes, dispatches via `handle_command(cmd)`. |
 | `read_from_tcp` | Reads bytes from the TCP socket to the serial bridge. Splits on `\n`, dispatches each line to the protocol handler. |
 | `monitor_switch` | At 10 Hz, reads the latest GPIO state (start/stop, arm, manual fire) from `gpio_handler` (which is fed by `gpio_status` JSON from the dongle), enforces interlocks. |
 | `state_flusher` | Coalesces state-dirty signals into snapshot writes (file + Unix-socket push). Debounces ~10 ms; emits at most every ~10 ms during bursts, plus a 1 s heartbeat. |
@@ -28,8 +28,7 @@ It runs under supervisord inside the container as the `firework-daemon` program.
 | Type | Body | Effect |
 |------|------|--------|
 | `serial` | `{ data: "..." }` | Pass `data` straight to the dongle (debug). |
-| `manual_fire` | `{ data: { zone, target } }` | Manually fire one cue (with arm + start + manual-fire interlock checks). |
-| `db_query` | `{ query: "..." }` | Run a raw SQL query (debug). |
+| `manual_fire` | `{ data: { zone, target, kind? } }` | Manually fire one cue (arm + start + manual-fire interlocks). `kind` is `native` or `bilusocn`. |
 | `delegate_launch` | `{ do_it: bool }` | Toggle the `delegate_start_to_client` flag. |
 | `start_show` | (none) | Start the loaded schedule (delegate-aware). |
 | `stop_show` | (none) | Stop the schedule. |
@@ -37,7 +36,10 @@ It runs under supervisord inside the container as the `firework-daemon` program.
 | `schedule` | `{ schedule: [...] }` | Override the current schedule (rare; debug). |
 | `stop_schedule` | (none) | Same as `stop_show`. |
 | `load_show` | `{ id: <showId> }` | Load show from SQLite onto the receivers. |
+| `abort_show_load` | (none) | Cancel an in-progress load that is waiting on `loadComplete`. |
 | `unload_show` | (none) | Send `reset` to all receivers; clear local state. |
+| `reboot_dongle` | (none) | Soft-reboot the dongle, then reopen the serial bridge. |
+| `set_gpio_override` | `{ key, active, on }` | Software override for `arm`, `switch`, or `manfire`. |
 | `select_serial` | `{ device, baud }` | Reconfigure the bridge to talk to a different port. |
 | `set_brightness` | `{ brightness }` | Set the LED brightness on the dongle. |
 | `set_receiver_timeout` | `{ timeout_ms }` | Set the dongle's "how long without RX = offline" threshold. |
@@ -52,6 +54,11 @@ It runs under supervisord inside the container as the `firework-daemon` program.
 | `ota_flash_start` | `{ ident, image_path, rate }` | Begin OTA flash. |
 | `ota_flash_abort` | (none) | Abort in-flight OTA. |
 | `scan_radio` | `{ passes, ch_start, ch_end }` | Start an RF spectrum scan. |
+| `dongle_flash_start` | `{ mode, files }` | Begin a USB dongle flash. `mode` is `app` or `full`. |
+| `dongle_flash_continue` | (none) | Advance a multi-step dongle flash. |
+| `dongle_flash_abort` | (none) | Abort an in-flight dongle flash. |
+
+`db_query` is not a command anymore. The API rejects it.
 
 See [Daemon command reference](Daemon-Command-Reference) for the exact JSON shapes of each.
 

@@ -8,9 +8,18 @@ https://backyard-hero.com/download/firmware/
 
 > **OTA-flashing receivers in the field?** You only need the `os4_receiver_v<N>.bin` (app partition). See [OTA Flashing](OTA-Flashing) — the daemon will pick up any `.bin` you stage. The bootloader / partitions / boot_app0 files are only needed for the first wired flash on a fresh board (or for full recovery).
 
-## Latest releases
+## What "latest" means
 
-### Receiver — **[v25](Firmware-Receiver-v25)**
+Two numbers are easy to mix up:
+
+| | Receiver | Dongle | Omni |
+|--|----------|--------|------|
+| **In the repo** (`#define FW_VERSION`) | **[v30](Firmware-Receiver-v30)** | **[v30](Firmware-Dongle-v30)** | **[v1](BYH-Omni)** |
+| **Hosted here / in-app Flash Latest** (`latest.json`) | **[v25](Firmware-Receiver-v25)** | **[v29](Firmware-Dongle-v29)** | not published |
+
+v26–v30 exist in source and are not in the download tree yet. Build them with `devices/utils/build_receiver.sh` and `devices/utils/build_dongle.sh`. The UI's Flash Latest button follows `latest.json`, so it still installs receiver v25 and dongle v29.
+
+### Hosted receiver — **[v25](Firmware-Receiver-v25)**
 
 | File | Purpose | Download |
 |------|---------|----------|
@@ -19,9 +28,7 @@ https://backyard-hero.com/download/firmware/
 | `os4_receiver_v25.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v25.partitions.bin) |
 | `os4_receiver_v25.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v25.boot_app0.bin) |
 
-See **[Receiver firmware releases](Firmware-Receiver)** for the full version index and per-version release notes.
-
-### Dongle — **[v29](Firmware-Dongle-v29)**
+### Hosted dongle — **[v29](Firmware-Dongle-v29)**
 
 | File | Purpose | Download |
 |------|---------|----------|
@@ -30,11 +37,11 @@ See **[Receiver firmware releases](Firmware-Receiver)** for the full version ind
 | `os4_dongle_v29.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v29.partitions.bin) |
 | `os4_dongle_v29.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v29.boot_app0.bin) |
 
-See **[Dongle firmware releases](Firmware-Dongle)** for the full version index and per-version release notes.
+See **[Receiver firmware releases](Firmware-Receiver)** and **[Dongle firmware releases](Firmware-Dongle)** for the full index. Omni is documented on **[BYH Omni](BYH-Omni)**.
 
 ## Pairing matrix
 
-Receiver and dongle firmware evolve together. **Always run a compatible pair** — protocol overhauls at receiver v9 / dongle v4, OTA at receiver v15 / dongle v10, and config-query at receiver v22 / dongle v16 are all wire-protocol-breaking.
+Receiver and dongle firmware evolve together. **Always run a compatible pair.** The ACK-payload cut (receiver v9 / dongle v4), OTA (receiver v15 / dongle v10), config-query (receiver v22 / dongle v16), and the RF address mask (receiver v24 / dongle v20) are wire-breaking.
 
 | Capability | Min receiver FW | Min dongle FW |
 |------------|-----------------|---------------|
@@ -48,8 +55,16 @@ Receiver and dongle firmware evolve together. **Always run a compatible pair** �
 | OTA flash | v15 | v10 |
 | `flash_recover` escalation (radio recovery) | v15 | v14 |
 | Receiver-side config query/set (`rxcfg`) | v22 | v16 |
+| RF address entropy mask (breaking) | v24 | v20, and **not** the rescue builds |
+| OTA CRC32, rollback confirm, chunk resume | v24 | v20 |
+| Config re-query after a short dropout | any v22+ | v29 |
+| 16-bit `NODE_ID` (1–65535) | v30 | v30 |
 
-The current pair (**receiver v25 + dongle v29**) is the recommended baseline for any new install.
+**Mask on** (normal): dongle v20–v22, v26, v28, v29, v30. These talk to receiver v24+ and to [Omni](BYH-Omni) v1. They do not talk to receiver v23 and older.
+
+**Mask off** (rescue only): dongle [v25](Firmware-Dongle-v25) and [v27](Firmware-Dongle-v27). These talk to pre-v24 receivers so you can OTA them forward. They do not talk to v24+ or to Omni. Procedure: [June 2026: receiver won't connect](06-2026-‐-Receiver-wont-connect-to-dongle!).
+
+The hosted pair to install today is **receiver v25 + dongle v29**. The pair in source, once you build it, is **receiver v30 + dongle v30**.
 
 ## Flashing instructions
 

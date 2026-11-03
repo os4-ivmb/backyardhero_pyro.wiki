@@ -11,6 +11,7 @@
 - [Connecting the dongle](Connecting-the-Dongle)
 - [Flash a receiver](Flashing-a-Receiver)
 - [Flash a dongle](Flashing-a-Dongle)
+- [Flash an Omni](Flashing-an-Omni)
 - [OTA flashing](OTA-Flashing)
 
 **Raspberry Pi**
@@ -40,6 +41,7 @@
 
 - [Receiver firmware](Receiver-Firmware)
 - [Dongle firmware](Dongle-Firmware)
+- [BYH Omni](BYH-Omni)
 - [RF protocol](RF-Protocol-Details)
 - [Contributor Portal](https://cloud.backyard-hero.com) — BOMs, schematics, and board resources
 
@@ -66,7 +68,10 @@
 - **Firmware**
   - [Latest releases](Firmware-Downloads)
   - [Receiver releases](Firmware-Receiver)
-    - [v23 (current)](Firmware-Receiver-v23)
+    - [v30 (source)](Firmware-Receiver-v30)
+    - [v25 (hosted)](Firmware-Receiver-v25)
+    - [v24](Firmware-Receiver-v24)
+    - [v23](Firmware-Receiver-v23)
     - [v22](Firmware-Receiver-v22)
     - [v16](Firmware-Receiver-v16)
     - [v15](Firmware-Receiver-v15)
@@ -79,7 +84,10 @@
     - [v7](Firmware-Receiver-v7)
     - [v6](Firmware-Receiver-v6)
   - [Dongle releases](Firmware-Dongle)
-    - [v16 (current)](Firmware-Dongle-v16)
+    - [v30 (source)](Firmware-Dongle-v30)
+    - [v29 (hosted)](Firmware-Dongle-v29)
+    - [v27 (rescue)](Firmware-Dongle-v27)
+    - [v16](Firmware-Dongle-v16)
     - [v15](Firmware-Dongle-v15)
     - [v14](Firmware-Dongle-v14)
     - [v10](Firmware-Dongle-v10)
@@ -90,6 +98,9 @@
     - [v4](Firmware-Dongle-v4)
     - [v3](Firmware-Dongle-v3)
     - [v2](Firmware-Dongle-v2)
+- **Omni**
+  - [BYH Omni](BYH-Omni)
+  - [Flashing an Omni](Flashing-an-Omni)
 - **Installers**
   - [Host app — macOS & Windows](Host-Installer-Downloads)
 

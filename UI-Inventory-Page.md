@@ -16,15 +16,14 @@ The `type` field is a free-form string, but the UI's create/edit forms understan
 
 | Type | What it is | Notable fields |
 |------|-----------|-----------------|
-| `SHELL` | Single aerial shell. | `duration`, `lift_delay`, `color`. |
+| `AERIAL_SHELL` | Aerial shell, including a shell pack edited in the Shell Pack Editor. | `duration`, `lift_delay`, `fuse_delay`. Pack contents live in `metadata.pack_shell_data.shells[]`. |
 | `CAKE_FOUNTAIN` | Ground fountain. | `duration`. Often has a YouTube link for shot-timing analysis. |
-| `CAKE_200G` | 200-gram cake (multiple aerial shots from one tube assembly). | `duration`, `metadata.shells[]` for individual shot info. |
-| `CAKE_500G` | 500-gram cake. | Same. |
+| `CAKE_200G` / `CAKE_350G` / `CAKE_500G` | Cake by cake size. | `duration`. |
+| `COMPOUND_CAKE` | Compound cake. | `duration`. |
 | `FUSE` | Fuse cord (reference inventory used by racks). | `burn_rate` (seconds per foot). |
-| `SHELL_PACK` | Pack of multiple shells of the same type. | `metadata.shells[]` lists each shell. |
-| (anything else) | Custom types are stored verbatim. | Free-form. |
+| `GENERIC` | Placeholder. | Free-form. |
 
-The `metadata` JSON column is where type-specific fields live (e.g. `shells: [{ size, count, color }]` for packs and cakes).
+`SHELL` and `SHELL_PACK` are not types the current UI writes. The `metadata` JSON column is empty for cakes and fountains. The Shell Pack Editor writes `pack_shell_data` on an `AERIAL_SHELL` row. See [Database schema](Database-Schema#inventory_metadata).
 
 ## Adding items
 
@@ -77,7 +76,7 @@ Deleting an item:
 
 ## Shell packs
 
-A shell pack is one inventory row with `type = SHELL_PACK` and `metadata.shells = [{...}, {...}]`. The `ShellPackEditor` provides a small grid for editing each shell within the pack (size, color, effect, count).
+A shell pack is one `AERIAL_SHELL` row whose `metadata.pack_shell_data.shells` lists each break. The Shell Pack Editor edits that array (description, colors, effects).
 
 In the show editor, when you place a shell pack, you reference `(packId, shellIndex)` rather than just an inventory id, so the timeline can color each individual shell correctly.
 
