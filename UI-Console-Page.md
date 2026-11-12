@@ -48,6 +48,10 @@ See [Show lifecycle](Show-Lifecycle) for the whole flow.
 
 A compact row showing each receiver's online state, battery level, and any continuity warnings. Clicking a receiver opens a tooltip with detail; clicking through goes to the Receivers page filtered to that receiver.
 
+**Export to app** on this strip downloads the staged show as `<name>.byh.json` (`format: byh-app-show`). That is the file the [mobile hub app](Mobile-Hub-App) imports. The export has cues, times, and — for a manual sequence — the steps. It does not include audio.
+
+On a manual sequence the same strip shows **Bind hardware button**. With the arm switch open, the next press of host-module inputs 5–8 is stored in this browser and later fires the current step. The buttons themselves are on the [Omni host module](Omni-Host-Dongle#binding-inputs-58). The phone has the same control and keeps its own binding.
+
 ### 3. Timeline
 
 A scrollable, zoomable view of every item in the staged show (`common/Timeline.jsx`, shared with the editor). During Preview Play (a non-firing playback for reviewing the timeline against music), the cursor sweeps through and items light up at their start times. During a real show run, the cursor is driven by `fw_cursor` from the daemon and items light up as they actually fire.

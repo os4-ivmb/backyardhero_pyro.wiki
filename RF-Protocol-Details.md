@@ -39,11 +39,11 @@ Each receiver listens on a unique 64-bit address derived as:
 receiver_address = RF_ADDR_ENTROPY_MASK ^ (((rfSystemId << 32) + RECEIVER_BASE) + NODE_ID)
 ```
 
-`RF_ADDR_ENTROPY_MASK` is `0xA3C5E1B400`. The low byte is `0x00`, so each `NODE_ID` still maps to a unique address; the mask only scatters the otherwise near-zero high bytes. Receiver firmware **v24+**, dongle firmware **v20+** (normal builds), and [Omni](BYH-Omni) v1 all apply it. Rescue dongles v25 and v27 set the mask to 0 so they can still reach receiver v23 and older. Those two populations do not interoperate. See [Firmware downloads → pairing](Firmware-Downloads#pairing-matrix).
+`RF_ADDR_ENTROPY_MASK` is `0xA3C5E1B400`. The low byte is `0x00`, so each `NODE_ID` still maps to a unique address; the mask only scatters the otherwise near-zero high bytes. Receiver firmware **v24+**, dongle firmware **v20+** (normal builds), and the [Omni](BYH-Omni) firmware all apply it. Rescue dongles v25 and v27 set the mask to 0 so they can still reach receiver v23 and older. Those two populations do not interoperate. See [Firmware downloads → pairing](Firmware-Downloads#pairing-matrix).
 
 With `rfSystemId = 0`, `RECEIVER_BASE = 1`, and `NODE_ID = 146`, the pre-mask address is `147`. The masked address XORs that sum with `0xA3C5E1B400`.
 
-`NODE_ID` is a `uint16` on receiver/dongle **v30** (1–65535). Omni v1 and older receivers are still `uint8` (1–254). The address formula takes the id as a 64-bit addend either way.
+`NODE_ID` is a `uint16` on receiver/dongle **v30** and on current Omni firmware (1–65535). Older receivers are still `uint8` (1–254). The address formula takes the id as a 64-bit addend either way.
 
 The dongle has the inverse: `receiverAddress(N)` returns the same value. Because the address is deterministic from `NODE_ID`, the dongle doesn't need a pairing handshake — it writes to the address for whichever receiver it wants to reach.
 

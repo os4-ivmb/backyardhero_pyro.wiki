@@ -2,6 +2,8 @@
 
 The dongle firmware lives at `devices/os4_dongle/os4_dongle.ino`. It's the host's gateway to the rest of the system: it talks USB-CDC serial to the daemon and 2.4 GHz nRF24 + 433 MHz to the receivers.
 
+An [Omni](BYH-Omni) with the host module plugged in runs a port of this same protocol (`omni_dongle.cpp`) and can serve it over USB or over its own Wi-Fi AP. Switches, buttons, and that hub are documented in [Omni host dongle](Omni-Host-Dongle). This page is the clip-on `os4_dongle` board.
+
 For build/flash see [Flashing a dongle](Flashing-a-Dongle).
 
 ## Hardware target

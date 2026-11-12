@@ -30,11 +30,17 @@ Sets the LED brightness on the dongle (0–100). Saved persistently — survives
 
 How many times each `433fire` command is bit-banged on the 433 MHz line. Default 6. Higher = more reliable on noisy channels but adds latency. Doesn't affect 2.4 GHz BYH receivers (those use auto-ACK with retries).
 
-### TX config (serial)
+### TX config (USB or hub Wi-Fi)
 
-- **Serial port** — `system.dongle_port`, stored in `systemcfg.user.json` (the git-tracked base file is not rewritten). Edit and save → the API writes the user file and posts `select_serial`. On a Pi install the default is `/dev/byh_dongle` (the install-script udev symlink); on macOS something like `/dev/tty.usbmodem01`; on Windows `COM5` (varies).
-- **Baud** — fixed at 115200.
+- **Link** — `usb` or `wireless`, stored as `system.dongle_link` in `systemcfg.user.json`.
+  - **USB** is the hard-wired serial port (a clip-on dongle, or an [Omni host dongle](Omni-Host-Dongle) that booted with the hub switch open).
+  - **Wireless** is an Omni hub. The laptop has to be joined to that AP. The bridge opens `ws://<hub>/ws` instead of a serial port. Stock address `192.17.76.1`. Receiver OTA is refused while this link is selected.
+- **Serial port** — `system.dongle_port`. Kept even in wireless mode so switching back does not forget it. On a Pi install the default is `/dev/byh_dongle` (the install-script udev symlink); on macOS something like `/dev/tty.usbmodem01`; on Windows `COM5` (varies).
+- **Hub address** — `system.dongle_hub_host`, shown when the link is wireless. An IPv4 address or a hostname, no scheme and no port.
+- **Baud** — fixed at 115200 for USB.
 - **Protocol** — currently only `BKYD_TS_HYBRID`.
+
+Saving posts `select_serial` with `link` and, for wireless, `host`. See [Connecting the dongle](Connecting-the-Dongle#an-omni-hub-instead-of-usb).
 
 ### Debug mode toggle
 

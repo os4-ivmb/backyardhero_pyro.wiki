@@ -141,6 +141,12 @@ Tables: `Show`, `inventory`, `inventoryFiringProfile`, `racks`, `Receivers`. Cre
 
 That's the entire control loop.
 
+## Field hub (Omni, no laptop required)
+
+The same firing loop can run with the phone as the host. An [Omni](BYH-Omni) that boots with the host module fitted and the hub switch closed becomes a Wi-Fi access point (`192.17.76.1`) and serves the dongle line protocol on a WebSocket. The [mobile hub app](Mobile-Hub-App) joins that AP, and from then on it sends the commands the daemon would have sent (`msync`, `sync`, `startload`, `showloadn`, `showstart`, `fire`, `433fire`). Native cues still preload onto the receivers and fire from the receivers' clocks. 433 MHz cues are still timed by whoever is holding the WebSocket — here, the phone.
+
+The laptop stack can use that same socket. Settings → Dongle → Wireless points `tcp_serial_bridge` at `ws://192.17.76.1/ws` instead of a serial device; the daemon is unchanged above the bridge. Receiver OTA stays on the USB link. Switches, the hub switch, and the bindable buttons are in [Omni host dongle](Omni-Host-Dongle).
+
 ## File system layout (inside the container)
 
 | Path | Meaning |

@@ -2,11 +2,12 @@
 
 ## First, pick your path
 
-Before anything else, decide **why** you're here. There are two routes, and they barely overlap:
+Before anything else, decide **why** you're here. The routes barely overlap:
 
 | Your goal | Route | What you do |
 |-----------|-------|-------------|
 | **I just want to use it** — run shows and fire cues, and I won't be touching the code. | **Installer** | Download the one-click desktop installer. No Docker, no Python, no WSL, no repo clone. See [Host installer downloads](Host-Installer-Downloads). |
+| **I have an Omni with the host module and a phone.** | **Hub** | Close the hub switch, power the Omni, and run the show from the [mobile hub app](Mobile-Hub-App). The laptop installer is optional; use it when you want the full editor, and export the show to the phone. |
 | **I want to get into the code** — modify the UI, daemon, or firmware (or I'm on an unsupported setup like an Intel Mac). | **Build from source** | Follow the from-source OS guide below: install Docker + Python, clone the repo, and run the launchers. |
 
 > **Just using it?** Stop here and go to **[Host installer downloads](Host-Installer-Downloads)** (macOS Apple Silicon + Windows). Everything below this point is the from-source/developer route — you don't need it.
@@ -52,9 +53,9 @@ There is **no** cloud account, license server, or external service. Everything r
 
 Before you can fire a cue, you'll need:
 
-- [x] One **dongle** (custom 2.4 GHz + optional 433 MHz, USB-C to host).
-- [x] One or more **receivers** (custom 2.4 GHz, USB-C charged, with one or more 8-cue modules attached).
-- [x] A **host computer** with at least one free USB port. A laptop, a Mac mini, or a Raspberry Pi 4/5 all work.
+- [x] One **dongle** — either the clip-on USB dongle, or an [Omni with the host module](Omni-Host-Dongle) (USB, or the Wi-Fi hub for the [phone app](Mobile-Hub-App)).
+- [x] One or more **receivers** (custom 2.4 GHz, USB-C charged, with one or more 8-cue modules attached). An Omni with cue modules on the header is a receiver.
+- [x] A **host computer** with at least one free USB port, unless the Omni hub and the phone are the whole system. A laptop, a Mac mini, or a Raspberry Pi 4/5 all work for the full app.
 - [x] **Docker Desktop** (macOS / Windows) or Docker Engine (Linux).
 - [x] **Python 3.9+** for the host-native serial bridge.
 

@@ -108,7 +108,7 @@ Set `dongle_port: "/dev/byh_dongle"` in `systemcfg.json` and you'll be immune to
 
 ## The three physical switches
 
-These are read by the dongle firmware, encoded into a JSON `gpio_status` message every state change, and sent up to the daemon. The daemon then enforces interlocks (you can't load a show with the start switch up; you can't fire manually without arm + start + manual fire all engaged).
+These are read by the dongle firmware, encoded into a JSON `gpio_status` message every state change, and sent up to the daemon. The daemon then enforces interlocks (you can't load a show while the start switch is in the START position — turn it to STOP first; you can't fire manually without arm + start + manual fire all engaged).
 
 | Switch | UP / open (HIGH) | DOWN / closed (LOW) |
 |--------|------------------|---------------------|
@@ -125,3 +125,21 @@ Two options:
 2. **From the UI:** click the **Restart** button next to "Dongle" in the status bar — this re-sends the `select_serial` configuration command to the bridge, which closes and reopens the port.
 
 You should not need to do this routinely. The dongle is intended to stay up across days.
+
+## An Omni hub instead of USB
+
+An [Omni](BYH-Omni) with the host module fitted is a dongle too. With the hub switch (input 4) **open** at power-up it enumerates as USB-CDC and everything above applies, including the bridge and `dongle_port`. With the hub switch **closed** at power-up it starts a Wi-Fi AP and the bridge opens a WebSocket instead of a serial port:
+
+```
+[ Daemon (in Docker) ]
+   │  TCP to host.docker.internal:9000
+   ▼
+[ tcp_serial_bridge ]
+   │  WebSocket, one protocol line per frame
+   ▼
+[ Omni hub   ws://192.17.76.1/ws ]
+```
+
+Join the laptop to `BYH-Hub-XXXX` (stock password `backyardhero`) and in Settings → Dongle set the link to **Wireless** and the address to `192.17.76.1`. The three physical switches are the host module's inputs 1–3 and mean the same thing as the table above. Inputs 5–8 are momentary buttons a manual sequence can bind. Receiver OTA is refused on the wireless link.
+
+The full wiring, LED patterns, Wi-Fi commands, and the phone app that can run the show with no laptop are in [Omni host dongle](Omni-Host-Dongle) and [Mobile hub app](Mobile-Hub-App).

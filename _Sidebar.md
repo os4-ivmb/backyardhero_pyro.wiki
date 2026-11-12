@@ -9,6 +9,8 @@
 - [Windows](Getting-Started-Windows)
 - [Production vs Development](Production-vs-Development-Mode)
 - [Connecting the dongle](Connecting-the-Dongle)
+- [Omni host dongle](Omni-Host-Dongle)
+- [Mobile hub app](Mobile-Hub-App)
 - [Flash a receiver](Flashing-a-Receiver)
 - [Flash a dongle](Flashing-a-Dongle)
 - [Flash an Omni](Flashing-an-Omni)
@@ -42,6 +44,8 @@
 - [Receiver firmware](Receiver-Firmware)
 - [Dongle firmware](Dongle-Firmware)
 - [BYH Omni](BYH-Omni)
+- [Omni host dongle](Omni-Host-Dongle)
+- [Mobile hub app](Mobile-Hub-App)
 - [RF protocol](RF-Protocol-Details)
 - [Contributor Portal](https://cloud.backyard-hero.com) — BOMs, schematics, and board resources
 
@@ -100,6 +104,8 @@
     - [v2](Firmware-Dongle-v2)
 - **Omni**
   - [BYH Omni](BYH-Omni)
+  - [Omni host dongle](Omni-Host-Dongle)
+  - [Mobile hub app](Mobile-Hub-App)
   - [Flashing an Omni](Flashing-an-Omni)
 - **Installers**
   - [Host app — macOS & Windows](Host-Installer-Downloads)

@@ -24,6 +24,8 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 - [Getting Started — Windows](Getting-Started-Windows)
 - [Production vs. Development mode](Production-vs-Development-Mode)
 - [Connecting the dongle](Connecting-the-Dongle)
+- [Omni host dongle](Omni-Host-Dongle) — the v10 board as a USB dongle or a Wi-Fi hub
+- [Mobile hub app](Mobile-Hub-App) — fire a show from a phone joined to that hub
 - [Flashing a receiver](Flashing-a-Receiver)
 - [Flashing a dongle](Flashing-a-Dongle)
 - [OTA flashing receivers in the field](OTA-Flashing)
@@ -57,6 +59,8 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 - [Receiver firmware](Receiver-Firmware)
 - [Dongle firmware](Dongle-Firmware)
 - [BYH Omni](BYH-Omni)
+- [Omni host dongle](Omni-Host-Dongle)
+- [Mobile hub app](Mobile-Hub-App)
 - [RF protocol details](RF-Protocol-Details)
 
 ### UI walkthrough
@@ -109,7 +113,8 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 | `devices/` | Firmware sources, CAD enclosures, helper flashing scripts. |
 | `devices/os4_receiver/` | Receiver firmware (`os4_receiver.ino`, source `FW_VERSION` 30) and `bin/` artifacts. |
 | `devices/os4_dongle/` | Dongle firmware (`os4_dongle.ino`, source `FW_VERSION` 30) and `bin/` artifacts. |
-| `devices/byh_omni/` | Omni module firmware (`byh_omni.ino`, `FW_VERSION` 1). See [BYH Omni](BYH-Omni). |
+| `devices/byh_omni/` | Omni firmware (`byh_omni.ino`). One binary: receiver, USB dongle, or Wi-Fi hub, depending on the host module. See [BYH Omni](BYH-Omni) and [Omni host dongle](Omni-Host-Dongle). |
+| `mobile/android/` | Android hub app. Joins an Omni hub and fires a show without the laptop stack. See [Mobile hub app](Mobile-Hub-App). |
 | `devices/os4_cuemodule/` | 8-cue module hardware design. |
 | `devices/utils/` | `build_receiver.sh`, `flash_receiver.py`, `set_node_id.py`, `build_dongle.sh`, `flash_dongle.py`, `build_omni.sh`, `flash_omni.py`. |
 
@@ -120,5 +125,7 @@ Backyard Hero is a complete, ground-up firework firing platform: a local web app
 3. The **daemon** preloads the entire show schedule onto every nRF24 receiver over the air. Each receiver stores its own copy of "what to fire when".
 4. You hit **Launch**. The daemon picks a synchronized start time about 25 seconds in the future, broadcasts it to every receiver, and at T-0 the **receivers run the show autonomously** — even if the host loses RF for a few seconds, every cue still fires on time. (Legacy 433 MHz Bilusocn cues are timed by the host and bit-banged on the dongle's 433 MHz frontend.)
 5. Throughout the show, telemetry — battery, continuity, latency, success percentage — streams back from each receiver via ACK payloads. Flipping the dongle's start/stop switch (or the abort button in the UI) immediately broadcasts a stop.
+
+The same Omni board can skip the laptop. Fit the host module, close the hub switch, and the [mobile hub app](Mobile-Hub-App) joins the Omni's Wi-Fi and runs the show. The laptop app can use that same hub over Wi-Fi instead of USB. See [Omni host dongle](Omni-Host-Dongle).
 
 If that sounds interesting, start with [Getting Started](Getting-Started).

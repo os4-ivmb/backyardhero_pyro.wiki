@@ -4,9 +4,15 @@ If something in the docs or UI doesn't make sense, look here first.
 
 ## Hardware
 
-**Receiver** — a battery-powered, RF-attached box that takes fire commands from the host and switches power to the cue modules attached to it. In Backyard Hero, "receiver" almost always means a custom 2.4 GHz BYH receiver (`BKYD_TS_24_1`) or an [Omni](BYH-Omni) running as a cue receiver. Legacy 433 MHz receivers (`BILUSOCN_433_TX_ONLY`) are also supported and are explicitly called Bilusocn / "433" when context matters. `NODE_ID` is 1–65535 on receiver firmware v30 and 1–254 on older firmware and on Omni v1.
+**Receiver** — a battery-powered, RF-attached box that takes fire commands from the host and switches power to the cue modules attached to it. In Backyard Hero, "receiver" almost always means a custom 2.4 GHz BYH receiver (`BKYD_TS_24_1`) or an [Omni](BYH-Omni) running as a cue receiver. Legacy 433 MHz receivers (`BILUSOCN_433_TX_ONLY`) are also supported and are explicitly called Bilusocn / "433" when context matters. `NODE_ID` is 1–65535 on receiver firmware v30 and on current Omni firmware, and 1–254 on older receiver firmware.
 
-**Dongle** — the USB-attached RF master. Holds both a 2.4 GHz nRF24L01+ for talking to BYH receivers and a 433 MHz transmitter for one-way Bilusocn-style fire commands. Provides the three operator switches (start/stop, arm, manual fire). One per system.
+**Dongle** — the RF master. Holds both a 2.4 GHz nRF24L01+ for talking to BYH receivers and a 433 MHz transmitter for one-way Bilusocn-style fire commands. Provides the three operator switches (start/stop, arm, manual fire). One per system. The clip-on board is USB-only ([dongle firmware](Dongle-Firmware)). An [Omni with the host module](Omni-Host-Dongle) does the same job over USB, or over its own Wi-Fi when the hub switch is closed at power-up.
+
+**Omni** — the v10 receiver PCB running `devices/byh_omni/byh_omni.ino`. Cue modules on the output header make it a receiver. The host module makes it a dongle. See [BYH Omni](BYH-Omni).
+
+**Host module** — the board that plugs into an Omni's output header and turns it into a dongle: arm, start, and manual switches, a hub switch that selects the Wi-Fi AP at power-up, four momentary buttons (inputs 5–8) that can be bound to sequence step-fire, a 433 MHz keying output, and seven status pixels.
+
+**Hub dongle** — an Omni that booted with the host module fitted and the hub switch closed. It runs a Wi-Fi AP (`BYH-Hub-XXXX`, `192.17.76.1`) and serves the dongle line protocol on `ws://192.17.76.1/ws`. The [mobile hub app](Mobile-Hub-App) or the laptop host app (Settings → Dongle → Wireless) is the controller.
 
 **Cue module / 8-cue module** — the chained PCB that physically drives e-matches. Each module has 8 cues (FET-driven outputs). Up to 16 modules can be chained per receiver, for a maximum of 128 cues per receiver. Most installs use 1–4 modules per receiver.
 
@@ -98,8 +104,10 @@ If something in the docs or UI doesn't make sense, look here first.
 
 ## Operator hardware terms
 
-**Start / stop switch** — the master "go" switch on the dongle. UP = STOP (everything paused, nothing fires). DOWN = START (show schedule runs).
+**Start / stop switch** — the master "go" switch on the dongle (clip-on GPIO, or host-module input 2). UP / open = STOP (everything paused, nothing fires). DOWN / closed = START (show schedule running).
 
-**Arm switch** — the safety arming switch. UP = DISARMED (fire commands rejected). DOWN = ARMED. Both arm and start need to be in the right position before anything fires.
+**Arm switch** — the safety arming switch (host-module input 1). UP / open = DISARMED (fire commands rejected). DOWN / closed = ARMED. Both arm and start need to be in the right position before anything fires.
 
-**Manual fire switch** — when ON, the system enters Manual Fire mode: the show schedule is suspended and the operator can fire individual cues from the **Manual** page in the UI. When OFF, manual fire is rejected and the show schedule resumes (if loaded).
+**Manual fire switch** — host-module input 3, or the matching switch on a clip-on dongle. When ON, the operator can fire individual cues from the **Manual** page (and sequence steps). When OFF, manual fire is rejected. Closing it during a live timeline show stops that show.
+
+**Hub switch** — host-module input 4. Read once at power-up. Closed selects the Wi-Fi hub; open selects the USB dongle. See [Omni host dongle](Omni-Host-Dongle).

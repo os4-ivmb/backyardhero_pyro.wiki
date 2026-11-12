@@ -14,10 +14,10 @@ Two numbers are easy to mix up:
 
 | | Receiver | Dongle | Omni |
 |--|----------|--------|------|
-| **In the repo** (`#define FW_VERSION`) | **[v30](Firmware-Receiver-v30)** | **[v30](Firmware-Dongle-v30)** | **[v1](BYH-Omni)** |
+| **In the repo** (`#define FW_VERSION`) | **[v30](Firmware-Receiver-v30)** | **[v30](Firmware-Dongle-v30)** | **[v34](BYH-Omni)** |
 | **Hosted here / in-app Flash Latest** (`latest.json`) | **[v25](Firmware-Receiver-v25)** | **[v29](Firmware-Dongle-v29)** | not published |
 
-v26–v30 exist in source and are not in the download tree yet. Build them with `devices/utils/build_receiver.sh` and `devices/utils/build_dongle.sh`. The UI's Flash Latest button follows `latest.json`, so it still installs receiver v25 and dongle v29.
+v26–v30 exist in source and are not in the download tree yet. Build them with `devices/utils/build_receiver.sh` and `devices/utils/build_dongle.sh`. Omni source is **v34** (`devices/utils/build_omni.sh`); it is not in the download tree either. The UI's Flash Latest button follows `latest.json`, so it still installs receiver v25 and dongle v29.
 
 ### Hosted receiver — **[v25](Firmware-Receiver-v25)**
 
@@ -60,9 +60,9 @@ Receiver and dongle firmware evolve together. **Always run a compatible pair.** 
 | Config re-query after a short dropout | any v22+ | v29 |
 | 16-bit `NODE_ID` (1–65535) | v30 | v30 |
 
-**Mask on** (normal): dongle v20–v22, v26, v28, v29, v30. These talk to receiver v24+ and to [Omni](BYH-Omni) v1. They do not talk to receiver v23 and older.
+**Mask on** (normal): dongle v20–v22, v26, v28, v29, v30. These talk to receiver v24+ and to an [Omni](BYH-Omni) in receiver role. They do not talk to receiver v23 and older.
 
-**Mask off** (rescue only): dongle [v25](Firmware-Dongle-v25) and [v27](Firmware-Dongle-v27). These talk to pre-v24 receivers so you can OTA them forward. They do not talk to v24+ or to Omni. Procedure: [June 2026: receiver won't connect](06-2026-‐-Receiver-wont-connect-to-dongle!).
+**Mask off** (rescue only): dongle [v25](Firmware-Dongle-v25) and [v27](Firmware-Dongle-v27). These talk to pre-v24 receivers so you can OTA them forward. They do not talk to v24+ or to an Omni. Procedure: [June 2026: receiver won't connect](06-2026-‐-Receiver-wont-connect-to-dongle!).
 
 The hosted pair to install today is **receiver v25 + dongle v29**. The pair in source, once you build it, is **receiver v30 + dongle v30**.
 
