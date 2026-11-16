@@ -12,12 +12,12 @@ https://backyard-hero.com/download/desktop/
 
 ## Latest release
 
-### **v0.30.27** — current
+### **v0.30.28** — current
 
 | Platform | File | Download |
 |----------|------|----------|
-| **macOS** (Apple Silicon, M1+) | `Backyard Hero-0.30.27-arm64.dmg` | [Download](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.30.27-arm64.dmg) |
-| **Windows 10/11** (x64) | `Backyard Hero Setup 0.30.27.exe` | [Download](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.30.27.exe) |
+| **macOS** (Apple Silicon, M1+) | `Backyard Hero-0.30.28-arm64.dmg` | [Download](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.30.28-arm64.dmg) |
+| **Windows 10/11** (x64) | `Backyard Hero Setup 0.30.28.exe` | [Download](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.30.28.exe) |
 
 The machine-readable index for the latest release (used by the website and the in-app update check) lives at [`download/desktop/manifest.json`](https://backyard-hero.com/download/desktop/manifest.json).
 
@@ -71,7 +71,27 @@ The desktop app keeps mutable state (shows, inventory, the receivers DB, audio u
 | Data | `~/Library/Application Support/Backyard Hero/data` | `%APPDATA%\Backyard Hero\data` |
 | Config | `…/Backyard Hero/config/systemcfg.json` and `systemcfg.user.json` | `…\Backyard Hero\config\systemcfg.json` and `systemcfg.user.json` |
 
-The UI writes operator changes (dongle port, safety knobs, default location) to `systemcfg.user.json`. Reinstalling does not wipe that directory.
+| Logs | `…/Backyard Hero/data/log/{app,ws,daemon,bridge}.log` (previous run kept as `.log.1`) | `…\Backyard Hero\data\log\…` |
+| Uploads | `…/Backyard Hero/data/uploads/{audio,images}` | `…\Backyard Hero\data\uploads\…` |
+
+The UI writes operator changes (dongle port and link, safety knobs, host audio, default location) to `systemcfg.user.json`. Reinstalling doesn't wipe that directory. **Settings → Data → Export** downloads the database to move to another machine. Uploads are not included in the export.
+
+## What runs inside the app
+
+The Electron main process supervises four services and restarts any that crash, with a capped backoff:
+
+| Service | What | Port |
+|---------|------|------|
+| `app` | Next.js UI (standalone build on Electron's Node) | 1776 |
+| `ws` | WebSocket server | 8090 |
+| `daemon` | Firing daemon | — |
+| `bridge` | Serial bridge + dongle flash server (direct USB) | 9000 / 9001 (loopback) |
+
+At launch it auto-detects the dongle's serial port. There's no Docker and no host audio player; show audio plays in the app window. See [System architecture → Ways to run the host](System-Architecture#ways-to-run-the-host).
+
+## Updates
+
+The app updates itself. It checks the feed at `https://backyard-hero.com/download/desktop/` 15 s after launch and then every 6 hours, and downloads new versions in the background. The Settings **version footer** shows *checking*, *downloading* or *update ready*, and has **Check for updates** and **Restart & install**. A downloaded update also installs the next time you quit. (On macOS the updater needs a signed build.)
 
 ## Verifying the download
 
