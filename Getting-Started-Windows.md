@@ -4,7 +4,7 @@ Tested on Windows 10 and 11 (x64). Everything below uses **PowerShell** unless n
 
 > **Just want to run and use the system?** You probably don't need this page. Grab the **one-click installer** instead — no Docker, no Python, no WSL. See [Host installer downloads](Host-Installer-Downloads). This from-source build guide is for when you **intend to develop** Backyard Hero, or for advanced setups.
 
-If you already have Docker Desktop and Python installed, jump to [Step 3](#step-3--get-the-source-or-the-launcher).
+If you already have Docker Desktop and Python installed, jump to [Step 3](#step-3--get-the-source).
 
 ---
 
@@ -84,20 +84,19 @@ cd byh
 
 Plug the dongle into a USB port. Open **Device Manager** → **Ports (COM & LPT)** and look for an entry like `USB Serial Device (COM5)` or `Silicon Labs CP210x USB to UART Bridge (COM7)`. Note the **COMn** number.
 
-Edit `host\config\systemcfg.json` (open in Notepad, VS Code, or whatever you have):
+Set the port **after** the stack is up (Step 6), in **Settings → Base → Connection**: link **USB**, serial port `COM5`. Saving writes it to `host\config\systemcfg.user.json` and switches the bridge immediately. You don't need to edit the git-tracked `systemcfg.json`. To set it before first start, create `host\config\systemcfg.user.json`:
 
 ```json
 {
-  "host_version": 0.08,
   "system": {
-    "dongle_port": "COM5",
-    "dongle_baud": 115200,
-    "dongle_protocol": "BKYD_TS_HYBRID"
+    "dongle_port": "COM5"
   }
 }
 ```
 
-**Important:** on Windows, `dongle_port` is a `COMn` string. The bridge translates this for the daemon, which sees it as a Linux-style path inside the container. You don't need to do that translation manually — the bridge handles it.
+The bridge reads this file at startup. If the port is wrong or changes, it also looks for the dongle by USB vendor ID.
+
+**Note:** on Windows, `dongle_port` is a `COMn` string. Only the host-native bridge opens it; the container never sees the port.
 
 > If `COMn` numbers shift between unplug/replug, see the troubleshooting section below.
 
@@ -169,11 +168,11 @@ Add your receivers from the **Receivers** tab. Same flow as macOS — see [Getti
 
 - **"Docker daemon not running"** — Docker Desktop must be open. The whale icon in the system tray should be steady (not animating).
 - **`docker compose` is unrecognized** — Docker Desktop ships the `docker compose` plugin. Make sure your install is up to date; older `docker-compose.exe` standalone installs are deprecated.
-- **The bridge window crashes immediately** — usually a wrong COM port. Double-check Device Manager and update `dongle_port` in `host\config\systemcfg.json`.
+- **The bridge window crashes immediately** — usually a wrong COM port. Double-check Device Manager and update the port in Settings → Base (or `dongle_port` in `host\config\systemcfg.user.json`).
 - **COM port number changes after replug** — Windows assigns COM numbers per USB serial number. If you have several similar dongles, the order can vary. Either always plug into the same physical USB port, or use a USB hub with stable port numbering.
 - **Antivirus quarantines `flash_receiver.py`** — it talks to a USB serial device with `pyserial` and shells out to `esptool.py`, which some AVs misclassify. Add the `devices\utils\` folder to your AV exclusions.
 - **Firewall popup the first time you run `start.bat`** — Windows Defender Firewall prompts to allow `python.exe` to listen on TCP 9000 (the bridge) and 8090 (websocket server). Allow on private networks.
-- **Browser refuses to connect to localhost:1776** — confirm the docker container is actually up: `docker ps` should show `firework-system`. If not, scroll the main window for the failure (usually a bad serial port string in `systemcfg.json`).
+- **Browser refuses to connect to localhost:1776** — confirm the docker container is actually up: `docker ps` should show `firework-system`. If not, scroll the main window for the failure (usually a bad serial port string in `systemcfg.user.json`).
 
 ---
 

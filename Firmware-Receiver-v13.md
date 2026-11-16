@@ -32,4 +32,4 @@ This is a tuning-only change on top of [v12](Firmware-Receiver-v12)'s adaptive d
 
 ## How to flash
 
-* OTA available if v15+ is already on the board (it isn't on v13). Wired only via **[Flashing a receiver](Flashing-a-Receiver#routine-flash)**.
+* OTA available if v15+ is already on the board (it isn't on v13). Wired only via **[Flashing a receiver](Flashing-a-Receiver#step-2--flash-with-flash_receiverpy)**.

@@ -4,7 +4,7 @@ This page walks you from "freshly-imaged Mac" to "Backyard Hero web UI open at `
 
 > **On an Apple Silicon Mac and just want to run and use the system?** You probably don't need this page. Grab the **one-click installer** instead — no Docker, no Python, no Homebrew. See [Host installer downloads](Host-Installer-Downloads). This from-source build guide is for when you **intend to develop** Backyard Hero, or for **Intel Macs** (which have no desktop installer build).
 
-If you already have Docker Desktop and Python 3 installed, jump to [Step 3](#step-3--get-the-source-or-the-launcher).
+If you already have Docker Desktop and Python 3 installed, jump to [Step 3](#step-3--get-the-source).
 
 ---
 
@@ -88,18 +88,17 @@ ls /dev/tty.usbmodem*
 
 If you see nothing, the dongle's firmware might be missing — flash it (see [Flashing a Dongle](Flashing-a-Dongle)).
 
-Edit `host/config/systemcfg.json` and set the `dongle_port` to the value you saw:
+Set the port **after** the stack is up (Step 6), in **Settings → Base → Connection**: link **USB**, serial port `/dev/tty.usbmodem01`. Saving writes it to `host/config/systemcfg.user.json` and switches the bridge immediately. You don't need to edit the git-tracked `systemcfg.json`. To set it before first start, create `host/config/systemcfg.user.json`:
 
 ```json
 {
-  "host_version": 0.08,
   "system": {
-    "dongle_port": "/dev/tty.usbmodem01",
-    "dongle_baud": 115200,
-    "dongle_protocol": "BKYD_TS_HYBRID"
+    "dongle_port": "/dev/tty.usbmodem01"
   }
 }
 ```
+
+The bridge reads this file at startup. If the port is wrong or changes, it also looks for the dongle by USB vendor ID.
 
 If your port is different (e.g. `/dev/tty.usbmodem1101`), use that string verbatim. See [Connecting the dongle](Connecting-the-Dongle) if the port number changes between unplug/replug.
 
@@ -150,11 +149,11 @@ To stop everything cleanly: `Ctrl-C` in the terminal — the script will tear do
 Open <http://localhost:1776> in your browser. You'll see the dark Backyard Hero shell with the **Console** tab selected.
 
 1. Click **Receivers** in the top nav. You'll see an empty fleet.
-2. Click **Add receiver** and fill in:
-   - **Identifier:** the same string you flashed (e.g. `RX146`).
-   - **Type:** `BKYD_TS_24_1`.
-   - **Cues:** click the cue grid to mark which cues this receiver controls (typically `1..8` for one cue module, `1..16` for two, …).
-3. Save. Within a few seconds the receiver should turn **green** ("Online") in the list. Telemetry — battery, signal, success percentage — will start populating.
+2. Click the **lock** to enter edit mode, then **Add receiver**, and fill in:
+   - **ID:** `RX` + the number you flashed (e.g. `RX146`).
+   - **Label:** optional; defaults to the ID.
+   - **Type:** *BYH Receiver* (`BKYD_TS_24_1`).
+3. Save. Within a few seconds the receiver should turn **green** in the list. Battery, latency and success rate start filling in. The cue count comes from the receiver itself: use **Fetch config** on the card if it isn't shown yet. You don't type it in.
 4. If it never goes online, see the troubleshooting section in [Flashing a Receiver](Flashing-a-Receiver#troubleshooting).
 
 ---
@@ -165,7 +164,7 @@ Now hop to [End-to-end show example](Example-Show-End-to-End) for a complete wal
 
 1. **Inventory** tab → add at least one shell.
 2. **Editor** tab → create a show, drop the shell on the timeline, point it at a real cue.
-3. **Console** tab → stage the show, click **Load show**, type the auth code from the editor, then physically arm the dongle (start switch to STOP, arming switch to ARMED). When the receivers report `loadComplete`, click **Launch**, then flip the dongle's start switch to **START**. The countdown begins; the receiver fires.
+3. **Console** tab → stage the show. Turn the **ARM key** on with the **start switch** off, click **Load show**, and type the auth code from the editor. When the receivers confirm, turn the **start switch** on. The button becomes **Launch**; click it. The 25 s countdown begins, then the receiver fires.
 
 Don't actually wire up real pyro until you've done a blind dry-run with no e-matches connected.
 
@@ -173,7 +172,7 @@ Don't actually wire up real pyro until you've done a blind dry-run with no e-mat
 
 ## Common problems on macOS
 
-- **"docker compose: command not found"** — the modern Docker Desktop uses `docker compose` (a plugin) instead of the standalone `docker-compose` binary. The launcher scripts auto-detect both.
+- **"docker compose: command not found"**: the launchers use the `docker compose` plugin that ships with current Docker Desktop. They don't fall back to the old standalone `docker-compose`, so update Docker Desktop.
 - **Permission denied on /dev/tty.usbmodem01** — macOS doesn't usually require special permissions for USB-CDC. If you see this, close any other terminal/Arduino IDE that might be holding the port.
 - **Bridge keeps logging "auto-reconnect attempt N failed"** — the dongle isn't enumerating. Try a different USB-C cable (some "charging only" cables don't carry data) and a different port.
 - **macOS Gatekeeper blocks the launcher script** — `chmod +x host/run/osx/start.sh` and `xattr -d com.apple.quarantine host/run/osx/start.sh` if needed.

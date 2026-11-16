@@ -12,7 +12,7 @@ If something in the docs or UI doesn't make sense, look here first.
 
 **Host module** — the board that plugs into an Omni's output header and turns it into a dongle: arm, start, and manual switches, a hub switch that selects the Wi-Fi AP at power-up, four momentary buttons (inputs 5–8) that can be bound to sequence step-fire, a 433 MHz keying output, and seven status pixels.
 
-**Hub dongle** — an Omni that booted with the host module fitted and the hub switch closed. It runs a Wi-Fi AP (`BYH-Hub-XXXX`, `192.17.76.1`) and serves the dongle line protocol on `ws://192.17.76.1/ws`. The [mobile hub app](Mobile-Hub-App) or the laptop host app (Settings → Dongle → Wireless) is the controller.
+**Hub dongle** — an Omni that booted with the host module fitted and the hub switch closed. It runs a Wi-Fi AP (`BYH-Hub-XXXX`, `192.17.76.1`) and serves the dongle line protocol on `ws://192.17.76.1/ws`. The [mobile hub app](Mobile-Hub-App) or the laptop host app (Settings → Base → Wireless) is the controller.
 
 **Cue module / 8-cue module** — the chained PCB that physically drives e-matches. Each module has 8 cues (FET-driven outputs). Up to 16 modules can be chained per receiver, for a maximum of 128 cues per receiver. Most installs use 1–4 modules per receiver.
 
@@ -31,6 +31,10 @@ If something in the docs or UI doesn't make sense, look here first.
 **Zone** — the receiver identifier the cue belongs to, e.g. `RX146`. (For Bilusocn it's a numeric station.) Coming from the legacy Bilusocn world, where one transmitter serves multiple "zones" of slaved receivers.
 
 **Target** — the cue number within the zone. 1-indexed in the UI; converted to 0-indexed when sent over the wire (`fire RX146 0` for cue 1).
+
+**Show type**: `show_config.showType`. A **timeline** show (the default) is preloaded onto receivers and runs on a synchronized clock. A **manual sequence** (labeled *Stepped* in the editor) is a list of steps. Each press of the show's **fire key**, or a bound Omni step button, fires the next step's cues through manual fire, either all at once or staggered by `intervalMs`. There is no preload and no countdown.
+
+**Archived show**: a show with `archived_at` set. It is hidden from the Console's active list, and archiving can optionally deduct its inventory use from stock. It can be un-archived.
 
 **Show receivers** — the list of receivers a particular show uses, with their cue counts. Stored on the show row (column `show_receivers`). Distinct from the global `Receivers` table — a show "owns" its target grid so renaming or removing a global receiver doesn't silently break old shows.
 
@@ -82,17 +86,29 @@ If something in the docs or UI doesn't make sense, look here first.
 
 ## Daemon state
 
-**Mode** — a single-word badge derived from daemon state and shown in the top bar. One of: `Disconnected`, `Design`, `Ready`, `Loaded`, `Armed`, `Live`, `Manual fire`, `Pre-check`, `Countdown`, `Stopped`. Derivation lives in `useAppMode.js`.
+**Mode**: a one-word badge in the top bar, computed from daemon state only. It is one of `Disconnected`, `LIVE`, `ARMED`, `Manual Fire`, `Ready`, `Standby`, `Design`. The rules are in `src/design/useAppMode.js`; see [Status bar and modes](UI-Status-Bar-and-Modes). Finer states (loading, countdown, finished) appear on the Console's main button.
 
-**Delegate to client (DSTC)** — a daemon flag (default ON). When enabled, **clicking Launch in the UI does not actually start the show** — it puts the daemon into `DELEGATE_WAIT` and waits for a follow-up `start_show` command (typically driven by the operator flipping the **start** switch on the dongle). This matches how big-pyrotechnic firing systems work: the operator's hand on the box is the "really start now" signal, separate from the operator's mouse on the laptop.
+**Delegate to client (DSTC)** — a daemon flag (default ON). When enabled, **turning the start switch on does not start the show by itself**. It puts the daemon into `DELEGATE_WAIT`, and the Console's **Launch** button (`start_show`) actually starts it. Both have to agree: the hand on the box, then the operator at the laptop. The same applies to resuming after a pause. With DSTC off, the start switch starts the show directly.
 
 **Pre-fire check** — a battery + continuity + serial-link sanity gate run by `BYHProtocolHandler.run_precheck` before the show actually starts. Fails fast if any receiver's battery is below `min_battery_to_fire_pct` (configurable per protocol; default 30%) or if `require_continuity` is set and any active cue's continuity bit isn't set.
 
 **Fire check failures** — the list of human-readable error strings the daemon publishes on the state file (`fire_check_failures`). The Console UI surfaces them as red banners and refuses to let you load/start the show until they're fixed.
 
+## Software
+
+**Base**: the UI's name for the host-side RF master, meaning the dongle or an Omni host dongle. Settings → **Base** and the status bar's **Base** indicator both refer to it.
+
+**Desktop app**: the Electron installer for macOS and Windows. It runs the Next.js app, WS server, daemon and bridge natively with an embedded Python, with no Docker. See [Host installer downloads](Host-Installer-Downloads).
+
+**Cloud Builder / Cloud Sync**: the hosted show editor at `cloud.backyard-hero.com/builder`. It is the same app built with `BYH_PROFILE=cloud`, on Supabase, with no hardware. Cloud Sync (Settings → Cloud) pushes local inventory, receivers and shows up to it.
+
+**Slow lane**: the daemon's one-at-a-time queue for long commands (load, unload, reload receivers, flash starts), so stop, abort and manual fire never wait behind them.
+
+**Command window**: windowed, acknowledged sending to the dongle (`#<seq>` prefix → `K <seq> <result> <depth>`). Up to 16 commands in flight. See [PC daemon](Subsystem-PC-Daemon#command-window).
+
 ## Wire-level
 
-**Status frame** — the dongle's per-second JSON line on USB containing aggregate telemetry for all receivers, current RF channel, command-queue depth, and the firmware-clamped `clock_sync_interval_ms`. See [Wire protocol reference](Wire-Protocol-Reference#dongle-status-frame).
+**Status frame** — the dongle's per-second JSON line on USB containing aggregate telemetry for all receivers, current RF channel, command-queue depth, and the firmware-clamped `clock_sync_interval_ms`. See [Wire protocol reference](Wire-Protocol-Reference#aggregate-status-every-1-s).
 
 **`rxupd`** — a JSON line the dongle emits whenever a single receiver's state changes (faster path than waiting for the next status frame). Same key set as one element of the `receivers[]` array in `status`.
 

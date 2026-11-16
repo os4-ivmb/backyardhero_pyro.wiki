@@ -34,5 +34,5 @@
 
 ## How to flash
 
-* First time getting v15 onto a board: wired only — **[Flashing a receiver → routine flash](Flashing-a-Receiver#routine-flash)**.
+* First time getting v15 onto a board: wired only — **[Flashing a receiver → routine flash](Flashing-a-Receiver#step-2--flash-with-flash_receiverpy)**.
 * After v15 is running, future updates can use **[OTA flashing](OTA-Flashing)**.

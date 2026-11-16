@@ -1,163 +1,164 @@
 # Subsystem: Web app (Next.js)
 
-The browser-side and server-side both live in `host/byh_app/backyardhero/`. It's a standard Next.js 14 app using the Pages Router. SSR is unused — the app renders client-side after a quick HTML shell.
+The UI and its server-side API routes live in `host/byh_app/backyardhero/`. It is a Next.js 16 / React 19 app using the Pages Router. SSR is effectively unused: the page renders a shell and the heavy tabs are client-only `dynamic()` imports.
 
 ## Process model
 
-| Process | Where | Purpose |
-|---------|-------|---------|
-| `npm run start` (production) or `npm run dev` (dev) | inside the container, supervisord program `byh-app` | Serves HTML + JS + the `/api/*` REST routes on port 1776. |
+| Install | How it runs | Port |
+|---------|-------------|------|
+| Docker (macOS / Windows / Pi) | supervisord program `byh-app`: `npm run start` in prod, `npm run dev` in dev | 1776 |
+| Desktop app | `app` service: the Next **standalone** build (`BYH_BUILD_STANDALONE=1`) run on Electron's bundled Node | 1776 |
 
-The Next.js server is the only HTTP-facing process. It does not hold any long-lived state — every request is independent. Persistent state lives in SQLite (`/data/backyardhero.db`) and the daemon's state file (`/data/state`).
+The Next.js server is the only HTTP-facing process and keeps no long-lived state. Data lives in SQLite (`$BYH_DATA_DIR/backyardhero.db`). Live state comes from the daemon through the [WS server](Subsystem-WS-Server).
 
-## Routing — single-page operator console
+## Deploy profiles
 
-The app has effectively **one** Next.js route: `/` (`src/pages/index.js`). Everything else is rendered inside `MainNav.jsx` as in-memory tabs. URLs do not encode tab; deep-linking goes to whatever tab was last selected.
+The same source builds two ways, controlled by `BYH_PROFILE` (`src/util/profile.js`):
 
-The seven user-facing tabs:
+| | `local` (default) | `cloud` |
+|-|-------------------|---------|
+| Used by | Pi, laptop Docker, desktop app | Hosted Cloud Builder at `cloud.backyard-hero.com/builder` |
+| Data | SQLite (`src/data/sqlite`) | Supabase Postgres + RLS (`src/data/supabase`) |
+| Audio | Local filesystem | Supabase Storage |
+| Hardware (daemon, WS, flashing) | Yes | Hidden; hardware routes return **501** |
+| Auth | Single implicit operator | Supabase session |
 
-| Key | Component | Page |
-|-----|-----------|------|
-| `main` | `ConsolePanel` | [Console](UI-Console-Page) |
-| `receivers` | `ReceiverDisplay` | [Receivers](UI-Receivers-Page) |
-| `editor` | `ShowBuilder` | [Editor](UI-Editor-Page) |
-| `loadout` | `ShowLoadout` | [Loadout](UI-Loadout-Page) |
-| `inventory` | `InventoryManager` | [Inventory](UI-Inventory-Page) |
-| `manual` | `ManualFiring` | [Manual fire](UI-Manual-Fire-Page) |
-| `setting` | `SettingsPanel` | [Settings](UI-Settings-Page) |
+API routes never touch SQLite directly. They call `getRepo(req)` (`src/data/index.js`), which returns `repo.shows`, `repo.inventory`, `repo.racks`, `repo.receivers` and `repo.firingProfiles` for the active adapter. `ensureHardware(res)` and `ensureLocalDb(res)` in `src/util/apiGuards.js` guard hardware-only and SQLite-only routes.
 
-Two are gated:
-- **Loadout** is hidden until a show is staged.
-- **Receivers** shows a red error badge if `useShowReceiverVerification()` reports problems with the staged show.
+On the client, `src/util/clientEnv.js` exposes `PROFILE`, `HARDWARE` and `BASE_PATH` (`/builder` in cloud), and `apiUrl()` prefixes raw `fetch`/`axios` calls with the base path. The rest of this wiki describes the **local** profile.
+
+## Routing: single-page operator console
+
+There is one Next.js page, `/` (`src/pages/index.js`). Every "page" is a tab inside `components/MainNav.jsx`, and the URL does not encode the tab.
+
+| Key | Component | Page | Notes |
+|-----|-----------|------|-------|
+| `main` | `ConsolePanel` | [Console](UI-Console-Page) | Hardware only |
+| `shows` | `ShowPicker` | — | Cloud only |
+| `receivers` | `ReceiverDisplay` | [Receivers](UI-Receivers-Page) | Hardware only. Red badge when `useShowReceiverVerification()` finds problems with the staged show |
+| `editor` | `ShowBuilder` | [Editor](UI-Editor-Page) | |
+| `loadout` | `ShowLoadout` | [Loadout](UI-Loadout-Page) | Hidden until a show is staged |
+| `inventory` | `InventoryManager` | [Inventory](UI-Inventory-Page) | |
+| `manual` | `ManualFiring` | [Manual fire](UI-Manual-Fire-Page) | Hardware only |
+| `setting` | `SettingsPanel` | [Settings](UI-Settings-Page) | Hardware only |
+
+The header also has **Report a problem**, which opens `SupportTicketModal` and posts to `/api/support/bug_report`.
+
+### Mobile layout
+
+Below 768 px (`useIsMobile`), `MainNav` renders `MobileMainNav` instead. That is `MobileShell` with a compact top bar, a bottom tab bar with a "more" sheet, and a swipe-up status sheet (`MobileStatusBar`). Mobile panels live in `components/mobile/panels/`: console, receivers, loadout, inventory, manual fire, settings. The editor shows a placeholder, because building shows needs a desktop-width screen. The layout follows the viewport width, not the device type.
 
 ## State stores
 
-Two Zustand stores:
+Two Zustand stores.
 
 ### `useAppStore.js`
 
-The "app data" store. Mirrors most SQLite tables and handles all CRUD against the `/api/*` REST routes.
+App data and CRUD against `/api/*`:
 
-Holds:
-- **Shows** (`shows`, `stagedShow`, `stagedShowId` — the last is persisted to localStorage so a page reload restores your stage). Methods: `fetchShows`, `createShow`, `updateShow`, `deleteShow`, `setStagedShow`, `hydrateStagedShowFromId`.
-- **Inventory** (`inventory`). Methods: `fetchInventory`, CRUD, `setItemFiringProfile`.
-- **System config** (`systemConfig`). Methods: `fetchSystemConfig`, `saveSystemConfig`.
-- **Receivers** (mirror of SQL `Receivers` table). Methods: `fetchReceivers`, `createReceiver`, `updateReceiver`, `reloadReceiversOnDaemon`, `retryReceiver`, `fetchReceiverConfig`.
-
-`stagedShow` rehydration is intentional: rather than persisting the full show object to localStorage (which goes stale fast — inventory edits, audio re-uploads, etc.), the store persists only `stagedShowId` and re-fetches the full row from `/api/shows` on page load. This avoids the entire class of "I edited the show but the Console still shows the old timeline" bugs.
+- **Shows**: `fetchShows`, `createShow`, `updateShow`, `deleteShow`, `archiveShow`, `unarchiveShow`, `setStagedShow`, `hydrateStagedShowFromId`, `setLoadedShow`. Only `stagedShowId` is persisted to localStorage. The full row is fetched again on load, so a reload never shows a stale timeline.
+- **Inventory**: `fetchInventory`, `createInventoryItem`, `updateInventoryItem`, `deleteInventoryItem`.
+- **System config**: `fetchSystemConfig`, `saveSystemConfig`, `setSystemConfig`.
+- **Receivers** (the SQL `Receivers` table): `fetchReceivers`, `createReceiver`, `updateReceiver`, `deleteReceiver`, `reloadReceiversOnDaemon`, `retryReceiver`, `fetchReceiverConfig`.
+- **Firmware**: `fetchLatestFirmware` (from `/api/system/firmware_latest`), which drives the "update available" hints.
 
 ### `useStateAppStore.js`
 
-The "live daemon state" store. Holds one big `stateData` object that's a parsed copy of the WS payload (which is a parsed copy of `/data/state`). All consumers — `useAppMode`, `StatusBar`, `ReceiverDisplay`, `ShowControl` — read from here.
+Live daemon state: one `stateData` object built from WS frames. `handleSocketMessage(payload)` routes each frame:
 
-The store has two setters:
-- `setStateData(payload)` — replace the whole state (used for a fresh WS message).
-- `patchStateData(partial)` — merge a partial (used for the WS server's heartbeat that only carries `fw_last_update`).
+- `_rcfg` → saves the receiver config and joins it into the cached state.
+- `_hb` → `patchStateData` with `fw_last_update`, `daemon_active`, `daemon_lup` and `fw_system`.
+- anything else → `setStateData(payload)`, joined with the receiver config.
 
-## How the WebSocket loop works
+It also tracks client receive time and an estimated server clock offset (`serverElapsedMs`) for countdowns. `useAppMode`, `StatusBar`, `ReceiverDisplay`, `ShowControl` and the rest read from here.
 
-`StatusBar.jsx` opens the WebSocket on mount:
+## WebSocket loop
+
+`components/shell/StatusBar.jsx` (or `MobileStatusBar.jsx` on mobile) opens:
 
 ```javascript
-const socket = new WebSocket(`ws://${window.location.host.split(':')[0]}:8090`);
+new WebSocket(`ws://${window.location.host.split(':')[0]}:8090`);
 ```
 
-(Port 8090 is hard-coded — that's the WS server. The hostname is derived from `window.location` so it works whether you're on `localhost`, a Pi at `192.168.1.50`, etc.)
-
-On each message:
-- If the payload is `{ "_hb": true, "fw_last_update": 1715680000123 }`, only the `fw_last_update` is patched in (heartbeat — used to drive the freshness indicators in the status bar).
-- Otherwise, the entire `stateData` is replaced.
-
-On disconnect, `StatusBar` does an exponential backoff reconnect.
+It reconnects with exponential backoff, and is skipped entirely when `HARDWARE` is false. The status bar also turns `fire_check_failures`, `proto_handler_errors`, `fw_error` and `fw_d_error` into toasts. See [WS server](Subsystem-WS-Server).
 
 ## API routes
 
-All under `src/pages/api/`. Each one is a thin wrapper around either SQLite (via `src/util/sqldb.js`) or the daemon command drop-box (`/tmp/d_cmd/`). See [API reference](API-Reference) for the full list.
+All under `src/pages/api/`. Full list in [API reference](API-Reference). Highlights:
 
-Highlights:
+- **`/api/system/cmd_daemon`**: the channel to the daemon. Allowlisted, schema-checked commands are written atomically to `$BYH_RUN_DIR/d_cmd/<ms>-<uuid>.json` with a `cmd_id`. See [Daemon command reference](Daemon-Command-Reference).
+- **`/api/system/config`**: `GET` merges `systemcfg.json` + `systemcfg.user.json` and adds the live `Receivers` table, `host` and `caps`. `POST` writes only the operator subset to `systemcfg.user.json`.
+- **`/api/system/ota_flash`** and **`/api/system/dongle_flash`**: stage firmware under `$BYH_RUN_DIR/ota_staging/` and queue the daemon command. **`/api/system/flash_latest`** fetches the current release from the firmware manifest first.
+- **`/api/system/host_update`** (desktop) / **`/api/system/update`** (Pi): host update status and triggers.
+- **`/api/sync/*`**: [Cloud Sync](#cloud-sync).
+- **`/api/inventory/[id]/reprocess-profile`**: runs `process_firing_profiles.py` for one item.
+- **`/api/catalog/refresh`**: runs `crawl_catalog.py`.
+- **`/api/inventory/parse-shell-descriptions`**: sends pasted shell descriptions to OpenAI (`OPENAI_API_KEY`) and gets structured shell rows back.
 
-- **`/api/system/cmd_daemon`** — the back-channel to the daemon. The body must be an allowlisted command (see [Daemon command reference](Daemon-Command-Reference)). A valid POST is written to `$BYH_RUN_DIR/d_cmd/<ms>-<uuid>.json` (default `/tmp/d_cmd`). The daemon polls that directory every 50 ms, reads the file, deletes it, and routes by `type`.
-- **`/api/system/config`** — `GET` returns base `systemcfg.json` merged with `systemcfg.user.json`, plus the live `Receivers` table, `host`, and `caps`. `POST` writes only the operator subset (`system`, `default_location`, per-protocol `config`) to `systemcfg.user.json`. The git-tracked base file is left alone.
-- **`/api/system/ota_flash`** — `POST` accepts a base64-encoded firmware blob, writes it to `/tmp/ota_staging/<filename>`, drops `{ "type": "ota_flash_start", "ident": ..., "image_path": ..., "rate": ... }` for the daemon. `DELETE` drops `{ "type": "ota_flash_abort" }`.
-- **`/api/inventory/[id]/reprocess-profile`** — spawns `process_firing_profiles.py` for one inventory item.
-- **`/api/catalog/refresh`** — spawns `crawl_catalog.py`.
-- **`/api/inventory/parse-shell-descriptions`** — calls OpenAI via `OPENAI_API_KEY` to parse a paste of shell description text into structured shell rows.
+## Cloud Sync
+
+`src/util/cloudSync/` pushes local data **to** the Cloud Builder account (device → cloud, last-write-wins, idempotent). The order is inventory → firing profiles → receivers → shows (inventory refs remapped, audio uploaded to Storage) → racks. Cloud IDs and content hashes are kept in a local `sync_state` table, so unchanged rows are skipped. Settings → **Cloud** drives it through `/api/sync/login`, `status`, `push` and `logout`.
+
+## Show import
+
+`src/util/showImport/` turns third-party shows into Backyard Hero shows. There is one converter per format, registered in `registry.js`:
+
+| Converter | Input |
+|-----------|-------|
+| `CobraCsvConverter` | COBRA script CSV |
+| `Finale3DBrpCsvConverter` | Finale 3D BRP CSV export |
+| `Finale3DFinConverter` | Finale 3D `.fin` |
+
+`itemMatch.js` and `catalog.js` match imported items to inventory or the catalog. The UI is `components/console/import/ImportShowModal.jsx`, a stepper: select source → resolve receivers → match items → finalize. See [Console → Importing a show](UI-Console-Page).
 
 ## Component layout
 
-A simplified file tree of the components directory:
-
 ```
 src/components/
-├── MainNav.jsx                  -- top-level tab router
-├── shell/
-│   ├── AppShell.jsx             -- 3-row grid (header / main / footer), armed rail
-│   ├── TopBar.jsx               -- header with logo, mode badge, tab list
-│   ├── StatusBar.jsx            -- footer; WebSocket consumer; system health
-│   ├── useAppMode.js            -- single mode badge derivation
-│   └── ModeBadge.jsx
-├── console/
-│   └── ShowControl.jsx          -- the load/launch/abort flow
-├── builder/
-│   ├── ShowBuilder.jsx          -- the editor itself (very large)
-│   ├── ShowStateHeader.jsx
-│   ├── Timeline.jsx             -- main timeline (used in editor and console)
-│   ├── AudioWaveform.jsx        -- WaveSurfer-based waveform
-│   ├── AddItemModal.jsx
-│   ├── ChainTimingModal.jsx
-│   ├── CopyItemModal.jsx
-│   ├── RacksTab.jsx             -- sub-tab in the editor
-│   ├── RackGrid.jsx             -- 2D rack editor
-│   ├── RackResizeModal.jsx
-│   ├── RackShellsSelector.jsx
-│   ├── FuseModal.jsx
-│   ├── FusedLineBuilderModal.jsx
-│   ├── FusedItemLineBuilderModal.jsx
-│   ├── CellShellSelector.jsx
-│   ├── ShowTargetGrid.jsx       -- per-show receiver target grid editor
-│   ├── ShowReceiverModal.jsx
-│   ├── SpatialLayoutMap.jsx     -- Leaflet satellite map
-│   ├── SatelliteMap.jsx
-│   ├── AddressSearch.jsx        -- Nominatim geocoding
-│   └── ItemPreview.jsx
-├── receivers/
-│   ├── ReceiverDisplay.jsx      -- fleet status grid
-│   └── ShowLoadout.jsx          -- packing list / spatial PDF
-├── inventory/
-│   ├── InventoryManager.jsx
-│   ├── InventoryList.jsx
-│   ├── ImportCatalogModal.jsx
-│   ├── ShellPackEditor.jsx
-│   └── ShotProfileModal.jsx     -- firing profile editor (YouTube)
-├── settings/
-│   ├── SettingsPanel.jsx        -- top-level tabs
-│   ├── BrightnessSlider.jsx
-│   ├── DebugModeToggle.jsx
-│   ├── TxConfig.jsx
-│   ├── ReceiverConfigSettings.jsx
-│   ├── DaemonSettings.jsx
-│   ├── RFScanPanel.jsx
-│   ├── OtaFlashPanel.jsx
-│   ├── ProtocolConfig.jsx
-│   └── DefaultLocationSettings.jsx
-├── manual/
-│   ├── ManualFiring.jsx
-│   └── ManualFirePanel.jsx
-└── debug/                       -- internal/dev-only diagnostics
+├── MainNav.jsx                    tab router (desktop) / MobileMainNav switch
+├── shell/                         AppShell, TopBar, StatusBar, ModeBadge, GpioOverrideBar
+├── mobile/                        MobileShell, MobileTopBar, MobileBottomNav, MobileStatusBar, MobileMainNav
+│   └── panels/                    Mobile{Console,ReceiverDisplay,ShowLoadout,InventoryManager,
+│                                  ManualFiring,SettingsPanel,ShowBuilderPlaceholder}
+├── common/                        Timeline (editor + console), AsyncPrompt, Toast, VideoPreviewPopup
+├── console/                       ConsolePanel, ShowControl, ShowDetails, ShowHealthStrip, ShowPicker,
+│   │                              ManualSequenceConsole, HardwareStepButton
+│   └── import/                    ImportShowModal + Step1..3, ResolveItemsModal, CueListModal,
+│                                  CatalogSearch, InventorySearch, StepsHeader
+├── builder/                       ShowBuilder (editor), ShowStateHeader, ControlsTab, InventoryTab,
+│                                  HistoryPanel, SequenceEditor, RacksTab, RackGrid, RackResizeModal,
+│                                  RackShellsSelector, CellShellSelector, FuseModal,
+│                                  FusedLineBuilderModal, FusedItemLineBuilderModal, ShowTargetGrid,
+│                                  ShowReceiverModal, SpatialLayoutMap, SatelliteMap, AddressSearch,
+│                                  ItemPreview
+├── receivers/                     ReceiverDisplay (fleet grid), ShowLoadout (packing list / PDF)
+├── homepanel/                     ShowHealth
+├── inventory/                     InventoryManager, InventoryList, ImportCatalogModal,
+│                                  ShellPackEditor, ShotProfileModal
+├── manualFire/                    ManualFiring, ManualFirePanel
+├── settings/                      SettingsPanel + one component per section (see Settings page)
+└── support/                       SupportTicketModal
+src/design/                        design-system primitives (Button, Card, Modal, Toggle, Slider,
+                                   SegmentedControl, Table, ...), useAppMode, useIsMobile
 ```
 
 ## Other utilities of note
 
-- `src/util/sqldb.js` — single source of truth for the SQLite schema. Initializes tables on every Next.js boot and runs `ALTER TABLE ADD COLUMN` migrations idempotently. See [Subsystem: Database](Subsystem-Database).
-- `src/util/showReceivers.js` — helpers for the per-show receiver list (the `show_receivers` JSON column). `availableDevicesFromShowReceivers`, `verifyShowReceivers`, `summarizeVerificationErrors`.
-- `src/util/useShowReceiverVerification.js` — combines the staged show with the global receivers table to produce a list of verification errors (missing receiver, disabled receiver, not enough cues).
+- `src/util/sqldb.js`: the SQLite schema. Creates tables and runs idempotent `ALTER TABLE ADD COLUMN` migrations on start. See [Database](Subsystem-Database).
+- `src/util/paths.js`: every runtime path, from `BYH_DATA_DIR` / `BYH_CONFIG_DIR` / `BYH_RUN_DIR`.
+- `src/util/showConfig.js`: the per-show `show_config` (timeline vs manual-sequence, fire key, steps).
+- `src/util/showReceivers.js` and `useShowReceiverVerification.js`: the per-show receiver list and its checks (missing or disabled receiver, not enough cues).
+- `src/util/stepHardwareButton.js`: binds Omni header step buttons (`gpio.stepPress`) to sequence-console steps.
+- `src/util/diagnostics.js`: builds the support-ticket diagnostic bundle, with the launch code redacted.
+- `src/utils/bpmAnalyzer.js`, `rhythmMatch.js`: beat detection for snapping cues to music in the editor.
+- `src/hooks/useDraft.js`, `src/utils/usePersistentState.js`: local drafts and per-browser UI preferences. No cross-tab sync.
 
 ## Styling
 
-- Tailwind for layout and one-off styles. Configuration in `tailwind.config.js`.
-- A custom dark-only design system in `src/styles/globals.css` exposing CSS variables (`--bg-elev`, `--fg`, `--accent`, `--ok`, `--warn`, `--danger`, plus `--armed-channel` / `--live-channel` for the operational rails).
-- Mode hooks: `html.mode-armed`, `html.mode-live`, `html.mode-disconnected` shift the accent / foreground tokens. The "armed rail" — the angled barber-pole indicator on the side of the UI when armed/live — is a single SVG repeating-gradient driven by these classes.
+- Tailwind for layout (`tailwind.config.js`), plus a dark design system in `src/styles/globals.css` with CSS variables (`--bg-elev`, `--fg`, `--accent`, `--ok`, `--warn`, `--danger`, `--armed-channel`, `--live-channel`).
+- Fonts are bundled (`src/fonts/`: Inter and JetBrains Mono, OFL). No Google Fonts request, so the UI works offline on a Pi AP.
+- `html.mode-armed`, `html.mode-live` and `html.mode-disconnected` shift the accent tokens and drive the barber-pole "armed rail".
 
 ## Build
 
-The Dockerfile runs `npm ci && npm run build` so the production image ships a pre-built Next.js app. Dev mode replaces this with `npm run dev` for HMR; the supervisord config (`supervisord.dev.conf`) handles that.
+The Dockerfile runs `npm ci && npm run build`, so the image ships a pre-built app. Dev compose files bind-mount the source and run `npm run dev` for HMR (`supervisord.dev.conf`). The desktop build (`host/desktop/scripts/build-resources.mjs`) builds the standalone output with webpack and rebuilds `better-sqlite3` for Electron's ABI.

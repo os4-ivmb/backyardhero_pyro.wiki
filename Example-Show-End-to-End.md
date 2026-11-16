@@ -9,7 +9,7 @@ A concrete walkthrough of building, loading, and firing a small four-cue show wi
 You have:
 - One **dongle** plugged into your laptop (`/dev/tty.usbmodem01` on macOS).
 - Two **receivers**, provisioned as `RX146` and `RX147`, each with one 8-cue module attached. Both are powered on.
-- A laptop running `start_prod.sh`. The status bar shows green Link / Daemon / Dongle. Both receivers show online and battery > 80% on the **Receivers** page.
+- A laptop running the desktop app, or `host/run/osx/start.sh` for Docker. The status bar shows Link, Daemon **Active**, and Base `BKYD_TS_HYBRID`. Both receivers show online and battery > 80% on the **Receivers** page.
 
 You want to fire:
 - Cue 1 of `RX146` at T+0s — single shell.
@@ -95,52 +95,46 @@ Click **Save** in the show header. Type the authorization code (`1234`). Save su
 2. The Console page shows the show picker (because nothing is staged yet). Search for `Demo Show`.
 3. Click **Stage**.
 
-You're now in the Console view of `Demo Show`. The timeline shows the four items as a read-only preview. The mode badge top-right shows **Ready**.
+You're now in the Console view of `Demo Show`. The timeline shows the four items as a read-only preview, and you can **Play preview** to check the timing. The mode badge stays **Design** until something is loaded; it only reflects daemon state.
 
 ---
 
-## Step 7 — Load the show
+## Step 7 — Arm, then load
 
-1. Confirm both receivers show online + green in the Receivers card at the top of the Console (or on the Receivers page).
-2. **Confirm the dongle's start switch is in the STOP position.** If it's in START, the daemon will refuse to load.
-3. Click **Load show**. Type the auth code (`1234`).
+1. Confirm both receivers are online (green) in the Console's health strip or on the Receivers page.
+2. Turn the **ARM key** on. Until you do, the Console button reads **Awaiting ARM**. The status bar shows the armed state and the red armed rail appears.
+3. **Make sure the start switch is OFF.** If it's on, the button reads **Start switch is ON** and the daemon would refuse the load.
+4. Click **Load show** and type the auth code (`1234`).
 
-The button changes to **Loading**. Behind the scenes:
+The button changes to **Cancel load** while the receivers confirm. Behind the scenes:
 - Browser POSTs `{ "type": "load_show", "id": <showId> }` to `/api/system/cmd_daemon`.
-- A JSON file appears in `/tmp/d_cmd/`. The daemon picks it up.
+- A JSON file appears in `/tmp/d_cmd/`. The daemon picks it up and runs the load on its slow lane.
 - The daemon runs `load_show()`, which:
   - Loads the show row from SQLite.
   - Builds a sorted firing array `[(0.0, RX146, 1), (1.0, RX146, 2), (1.5, RX147, 1), (3.0, RX147, 2)]`.
-  - For `RX146`: sends `startload RX146 2 <showId>` to the dongle, then `showloadn RX146 2 0 0 1000 1 2` (one chunk holds both cues).
+  - For `RX146`: sends `startload RX146 2 <showId>` to the dongle, then `showloadn RX146 2 1 0 1000 1 2`. One frame holds both cues; the t=0 cue is sent as 1 ms because receivers ignore time 0.
   - For `RX147`: sends `startload RX147 2 <showId>` then `showloadn RX147 2 1500 0 3000 1 2`.
 - The dongle queues each receiver's commands. Within ~150 ms, both receivers ACK with `loadComplete=true` and `showId` set to your show's ID.
-- The daemon flips `LOAD_STATE` to `LOADED` and the UI shows **Loaded**.
+- The daemon flips `LOAD_STATE` to `LOADED`. The mode badge shows **ARMED** (loaded and armed), and the button reads **Awaiting start switch**.
 
 If you're watching the receiver hardware: the cue strip LEDs on each receiver light **red** for the cues that need continuity (1 and 2) — the receivers are saying "I expect to fire these and I don't have continuity yet". If you had real e-matches connected with continuity, those LEDs would be green.
 
 ---
 
-## Step 8 — Arm
-
-1. Flip the **arming switch** on the dongle to ARMED (down).
-2. Confirm the status bar shows the dongle in armed state. The mode badge becomes **Armed**. A red "armed" rail appears on the side of the UI.
-
----
-
-## Step 9 — Launch (delegate path)
+## Step 8 — Start switch, then Launch (delegate path)
 
 The default daemon flag `delegate_start_to_client` is **on**. So:
 
-1. Click **Launch** in the Console.
-2. The daemon receives `start_show`, sees `dstc=true`, sets `waiting_for_client_start=true`, transitions `RUN_STATE` to `DELEGATE_WAIT`. The UI now shows a "Waiting for hardware confirmation" indicator.
-3. Flip the **start switch** on the dongle to START (down). The daemon's `monitor_switch` thread sees the transition, calls `start_schedule(from_delegate=True)`.
+1. Turn the **start switch** ON. The daemon's `monitor_switch` thread sees the edge and calls `start_schedule()`. Because `dstc=true`, it doesn't start yet: it sets `waiting_for_client_start=true` and lights `DELEGATE_WAIT`.
+2. The Console button turns into **Launch** (live styling).
+3. Click **Launch**. The browser sends `start_show`, and the daemon calls `start_schedule(from_delegate=True)`.
 4. **Pre-check** runs. With `min_battery_to_fire_pct = 30` (the default) and both receivers reporting >80%, it passes immediately. `require_continuity` is off by default; if it were on, the daemon would refuse without continuity on cues 1 and 2 of both receivers.
-5. The daemon picks `show_start_time = now_ms + 25 s` and broadcasts `showstart` (×6) to both receivers. Both receivers ACK `startReady=true` within ~50 ms.
-6. The mode badge becomes **Pre-check** → **Countdown**. A big `T-25.0` timer appears on the Console.
+5. The daemon re-`msync`s the dongle, picks `show_start_time = now_ms + 25 s`, and sends `showstart` (×6) to both receivers. Both report `startReady=true` within about 50 ms.
+6. The mode badge becomes **LIVE** and a big `T-25.0` countdown appears on the Console. The button turns into **Abort**.
 
 ---
 
-## Step 10 — Watch the show
+## Step 9 — Watch the show
 
 The countdown elapses, you see `T-3.0`, `T-2.0`, `T-1.0`, `T-0.0`. At T-0, all four cues fire on schedule:
 
@@ -151,17 +145,17 @@ The countdown elapses, you see `T-3.0`, `T-2.0`, `T-1.0`, `T-0.0`. At T-0, all f
 
 The Console timeline cursor sweeps through the four items. Telemetry updates in real time on the Receivers card — battery edges down a hair, success% stays at 100%.
 
-After T+3, the daemon waits for the show's nominal duration (computed from `max(item.startTime + item.duration)` plus a small tail). Eventually `RUN_STATE` flips back to `STOPPED`. The mode badge returns to **Loaded**.
+After T+3, the daemon keeps the show "running" until the content ends (`max(startTime + duration)`) plus `show_end_grace_seconds` (5 s by default). Then the badge goes back to **ARMED** and the button reads **Show finished**.
 
 ---
 
-## Step 11 — Cleanup
+## Step 10 — Cleanup
 
-1. Flip the **start switch** to STOP (up).
-2. Flip the **arming switch** to DISARMED (up).
+1. Turn the **start switch** OFF.
+2. Turn the **ARM key** OFF.
 3. Click **Unload** in the Console.
 
-The daemon sends `reset <ident> 0` to each receiver, clearing their preloaded schedules. The mode badge returns to **Ready**.
+The daemon sends `reset <ident> 0` to each receiver, clearing their preloaded schedules. The mode badge returns to **Design**.
 
 ---
 
@@ -172,16 +166,17 @@ In rough order, the dongle's USB serial line saw:
 ```
 host->dongle:  msync 0 1715680000123                (host time sync, every 2s)
 host->dongle:  startload RX146 2 42
-host->dongle:  showloadn RX146 2 0 0 1000 1 2
+host->dongle:  showloadn RX146 2 1 0 1000 1 2
 host->dongle:  startload RX147 2 42
 host->dongle:  showloadn RX147 2 1500 0 3000 1 2
 dongle->host:  {"type":"rxupd","i":"RX146","l":1,"r":0,"s":42,...}
 dongle->host:  {"type":"rxupd","i":"RX147","l":1,"r":0,"s":42,...}
-host->dongle:  showstart RX146 1715680025123 0 42 6
+host->dongle:  msync ...                             (re-sync right before the start)
+host->dongle:  showstart RX146 1715680025123 0 42 6   (last arg: dongle repeat count)
 host->dongle:  showstart RX147 1715680025123 0 42 6
 dongle->host:  {"type":"rxupd","i":"RX146","l":1,"r":1,...}
 dongle->host:  {"type":"rxupd","i":"RX147","l":1,"r":1,...}
-host->dongle:  play 0    (every 3s during countdown)
+host->dongle:  play RX146 0 5 / play RX147 0 5    (every 3s during countdown)
 ... 25 second wait ...
 (receivers fire autonomously from preloaded schedule)
 host->dongle:  reset RX146 0
@@ -202,6 +197,6 @@ Once the dry-run looks right:
 2. Wire up your e-matches to the four cues.
 3. Watch the cue strip LEDs go from **red** (continuity needed but not detected) to **green** (continuity needed and detected). Anything still red means a bad e-match or bad connection.
 4. Verify continuity health on the Receivers page (every cue you expect to fire should be green).
-5. Repeat the load → arm → launch flow.
+5. Repeat the arm → load → start switch → Launch flow.
 
 Have fun. Stand back.

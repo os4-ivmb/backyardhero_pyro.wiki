@@ -2,8 +2,8 @@
 
 A field-by-field reference for the on-device database used by the host app (`host/byh_app/backyardhero`). For the operational side — how the file is created, migrated, backed up, and who reads/writes each table — see **[Database subsystem](Subsystem-Database)**. This page focuses on the **schema itself**, including the structure of the JSON stored inside the `TEXT` blob columns.
 
-- **File:** `/data/backyardhero.db` (host path `host/data/backyardhero.db`)
-- **Owner:** `host/byh_app/backyardhero/src/util/sqldb.js` — the only module that creates/migrates the schema. There is no separate migration runner; `initializeDatabase()` runs `CREATE TABLE IF NOT EXISTS` + idempotent `ALTER TABLE ADD COLUMN` on every boot.
+- **File:** `$BYH_DATA_DIR/backyardhero.db`: `/data/backyardhero.db` in Docker (host path `host/data/backyardhero.db`), or the per-user data dir in the desktop app
+- **Owner:** `host/byh_app/backyardhero/src/util/sqldb.js` — the only module that creates/migrates the schema. There is no separate migration runner; `initializeDatabase()` runs `CREATE TABLE IF NOT EXISTS` + idempotent `ALTER TABLE ADD COLUMN` when the connection is first opened (lazily, on the first `getDb()` call).
 - **Access:** `better-sqlite3` from the Next.js app (via the SQLite repository adapter `src/data/sqlite/index.js`); the Python daemon also reads it directly via the `sqlite3` stdlib.
 
 > Many columns are `TEXT` that hold serialized JSON. SQLite has no JSON column type here — these are plain strings the app `JSON.parse`/`JSON.stringify`es. Their internal shape is documented in [JSON blob structures](#json-blob-structures) below.
@@ -17,6 +17,7 @@ A field-by-field reference for the on-device database used by the host app (`hos
 | [`inventoryFiringProfile`](#inventoryfiringprofile) | `id` (autoinc), `UNIQUE(inventory_id)` | YouTube-derived shot timing for an inventory item. |
 | [`racks`](#racks) | `id` (autoinc) | Per-show physical mortar rack layouts. |
 | [`Receivers`](#receivers) | `id` (text ident) | Source of truth for the dongle's receiver poll list. |
+| `cloud_sync_account`, `sync_state` | — | Cloud Sync bookkeeping, created on first use by `src/util/cloudSync/state.js`. See [Database subsystem](Subsystem-Database#cloud-sync-tables). |
 
 ### Relationships
 
@@ -57,7 +58,9 @@ CREATE TABLE IF NOT EXISTS Show (
   audio_file TEXT,                 -- JSON
   receiver_locations TEXT,         -- JSON
   receiver_labels TEXT,            -- JSON (added via migration)
-  show_receivers TEXT              -- JSON (added via migration)
+  show_receivers TEXT,             -- JSON (added via migration)
+  show_config TEXT,                -- JSON (added via migration); NULL = timeline show
+  archived_at TIMESTAMP            -- (migration only; not in CREATE TABLE)
 );
 ```
 
@@ -77,6 +80,8 @@ CREATE TABLE IF NOT EXISTS Show (
 | `receiver_locations` | `TEXT` | JSON per-receiver lat/lng + map viewport. → [shape](#show_receiver_locations) |
 | `receiver_labels` | `TEXT` | JSON receiver id → label (legacy duplicate of `show_receivers[].label`). → [shape](#show_receiver_labels) |
 | `show_receivers` | `TEXT` | JSON per-show receiver list. → [shape](#show_show_receivers) |
+| `show_config` | `TEXT` | JSON show type + manual-sequence config. → [shape](#show_show_config) |
+| `archived_at` | `TIMESTAMP` | Archive time, or `NULL` for an active show. Archived shows are hidden from the default list. `POST /api/shows/[id]/archive` archives a show and can deduct its non-shell inventory use from `available_ct`. `DELETE` un-archives. |
 
 ---
 
@@ -204,6 +209,7 @@ CREATE TABLE IF NOT EXISTS Receivers (
   configuration_version INTEGER NOT NULL DEFAULT 1,
   fw_version INTEGER,        -- (added via migration)
   board_version INTEGER,     -- (added via migration)
+  board_type INTEGER,        -- (added via migration)
   cues_available INTEGER,    -- (added via migration)
   config_data TEXT NOT NULL DEFAULT '{}', -- JSON (added via migration)
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -222,6 +228,7 @@ CREATE TABLE IF NOT EXISTS Receivers (
 | `configuration_version` | `INTEGER NOT NULL DEFAULT 1` | Bumped on every UPDATE so consumers can detect changes. |
 | `fw_version` | `INTEGER` | Reported via `RECEIVER_CONFIG_RESPONSE` (FW v22+). `NULL` until first response. |
 | `board_version` | `INTEGER` | Same. |
+| `board_type` | `INTEGER` | Product family from the config response: `0` = dedicated `os4_receiver`, `1` = Omni. Picks the OTA image for **Flash latest**. `NULL` until the first `rxcfg`. |
 | `cues_available` | `INTEGER` | Receiver-reported usable cues (its own `NUM_BOARDS` detection). |
 | `config_data` | `TEXT NOT NULL DEFAULT '{}'` | JSON writable per-receiver runtime config. → [shape](#receivers_config_data) |
 | `created_at` | `TIMESTAMP` | |
@@ -411,6 +418,30 @@ JSON **array** describing the per-show receiver target grid (`showReceivers.js`)
 ```
 
 Native entries must reference a row in the global `Receivers` table. Bilusocn entries have no DB row — the daemon synthesizes ephemeral 4-cue shadow devices (`__bilusocn_z<zone>_1/_5/_9`) at load. Shows predating this column are back-filled from `display_payload` + `receiver_labels`.
+
+<a id="show_show_config"></a>
+## `Show.show_config`
+
+JSON **object** (`src/util/showConfig.js`). `NULL` means a timeline show.
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `showType` | `"timeline"` \| `"manual_sequence"` | Timeline shows load and run on the daemon. Manual-sequence shows are fired step by step from the console. |
+| `fireKey` | `{ code, key, label }` \| null | Keyboard key (or clicker) that fires the next step. Manual-sequence only. |
+| `steps` | array | Ordered steps: `{ id, fireMode, intervalMs }`. `fireMode` is `simultaneous` (all cues at once) or `staggered` (cues in item order, `intervalMs` apart, 1–60000, default 100). |
+
+In a manual-sequence show every `display_payload` item carries a `stepId` pointing at one of `steps`. Its `startTime` is ignored when firing.
+
+```json
+{
+  "showType": "manual_sequence",
+  "fireKey": { "code": "Space", "key": " ", "label": "Space" },
+  "steps": [
+    { "id": "s1", "fireMode": "simultaneous", "intervalMs": 100 },
+    { "id": "s2", "fireMode": "staggered", "intervalMs": 250 }
+  ]
+}
+```
 
 <a id="inventory_metadata"></a>
 ## `inventory.metadata`

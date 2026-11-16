@@ -1,64 +1,59 @@
 # UI: Loadout page
 
-The "what to physically pack and bring to the field" view. Only available when a show is staged. Hidden from the navigation otherwise.
+The packing list for the field: what to bring and where each item goes. The tab is only in the navigation while a show is staged. The Receivers page header also links here.
 
-> 📷 *Screenshot placeholder: the Loadout view with one card per receiver, listing items per cue and a satellite map sidebar.*
+> 📷 *Screenshot placeholder: the Loadout view with one card per receiver, listing items per cue, rack loadouts, and the spatial map.*
 
 ## What's on the page
 
-For the staged show, the Loadout page renders:
+For the staged show, top to bottom:
 
-### Per-receiver section
+### Per-receiver cards
 
-For each receiver that the show uses, a card with:
+One card for each receiver (or Bilusocn zone) that has cues in the show:
 
-- Header: ident, label, total cues used.
-- A row for each cue with:
-  - Cue number.
-  - The inventory item assigned (name, type, color, image thumbnail if present).
-  - Effective fire time (the daemon's `startTime - lift_delay` value).
-  - For racks: which rack and which cell(s) the cue ignites.
+- Header: label, ident and zone.
+- A **2×4 grid of cues**. Each cue shows:
+  - The cue number.
+  - The item: image thumbnail if there is one, name, type and duration.
+  - For a **fused line** on one cue, the line's label and the step list, with each step's delay on the right.
+  - *No item assigned* for an empty cue.
 
-### Items to pack summary
+### Rack loadouts
 
-Across the top, a roll-up of every inventory item used in the show, with quantities:
-- "12 × 3" Red Peony"
-- "4 × Blue Comet 200g cake"
-- "200 ft × Green Visco fuse (computed from rack fuse cell distances + lead-ins)"
+For each rack in the show, a grid of its cells: the shell in each cell (pack + shell number), the receiver and cue that fires it, and the fuse runs. Each fuse shows its **total length**, worked out from the cell spacing and lead-in plus a 1" safety margin, so you can cut fuse in advance.
 
-Useful as a packing list when you're loading the truck.
+### Shells
+
+The aerial shells to pack, grouped by shell pack, then shell number and description, with a `×count` for each.
+
+### Items to pack
+
+Cakes and fountain cakes only, as a card grid with photo, name, type and **Count**.
 
 ### Spatial layout
 
-The Loadout reuses **`SpatialLayoutMap.jsx`** (the same satellite map the Editor uses) but in a read-only view. It shows:
-- A pin at each receiver's lat/lng.
-- Safety rings around each receiver computed from product `metadata.safety_distance_ft`.
-- Inter-receiver distances.
-- Optionally the audience location (if you've set one in the Editor).
-
-### Rack diagrams
-
-For each rack referenced by `RACK_SHELLS` items, a small SVG rendering of the rack grid with shell positions and fuse paths overlaid. Cells that fire in this show are highlighted; cells assigned shells but not fired are dimmed.
+The same `SpatialLayoutMap` the Editor uses, with the show's saved receiver positions and item locations.
 
 ## Export
 
-Two export buttons:
+- **Print**: opens the browser print dialog. A print stylesheet hides the app chrome and adds a "Generated on <date>" header.
+- **Export PDF**: builds an A4 portrait PDF in the browser with `html2canvas` + `jspdf`, section by section, so racks don't split across pages. It downloads as `<show_name>_loadout.pdf`.
 
-- **Print PDF** — uses `html2canvas` + `jspdf` to snapshot the entire Loadout page (or selected sections) and produce a printable PDF. Field-friendly: take it as a paper backup or load it on a tablet.
-- **Download** — same PDF, downloaded directly.
+Both run entirely in the browser; nothing is uploaded.
 
-The PDF is generated client-side; nothing leaves your machine.
+## Mobile
+
+On a phone, `MobileShowLoadout` shows the same data as stacked, collapsible cards. That's handy for checking a cue while standing at a rack.
 
 ## When the page is hidden
 
-The Loadout tab vanishes when:
-- No show is staged.
-- The staged show clears (e.g. you delete it).
-
-If you were on the Loadout tab when the show un-staged, the UI falls back to the Console.
+The Loadout tab disappears when no show is staged, for example after you unstage or delete the staged show. If you were on it, the UI goes back to the Console.
 
 ## Implementation
 
-- `host/byh_app/backyardhero/src/components/receivers/ShowLoadout.jsx` — the page itself.
-- `html2canvas` + `jspdf` for PDF generation.
-- Reuses `SpatialLayoutMap.jsx` from the builder.
+- `src/components/receivers/ShowLoadout.jsx`: the page.
+- `src/components/mobile/panels/MobileShowLoadout.jsx`: the mobile layout.
+- `src/components/builder/SpatialLayoutMap.jsx`: the map, shared with the editor.
+- `src/utils/shellUsageCounts.js`: shell counts per pack.
+- `html2canvas` + `jspdf` for the PDF.

@@ -1,6 +1,6 @@
 # Wire protocol reference
 
-The serial protocol between the daemon (host) and the dongle. All lines are `\n`-terminated. Lines beginning with `{` are JSON; other lines are space-separated text commands. The OTA hot-path text commands (`flash_data`, `flash_recover`, `flash_ping`) are recognized before the general parser.
+The serial protocol between the daemon (host) and the dongle (`os4_dongle`, or an Omni acting as the host dongle). Over USB it passes through the [serial bridge](Subsystem-TCP-Serial-Bridge) unchanged. Over an Omni hub, each line is one WebSocket message on `ws://<hub>/ws`. All lines are `\n`-terminated. Lines beginning with `{` are JSON; other lines are space-separated text commands. The OTA hot-path text commands (`flash_data`, `flash_recover`, `flash_ping`) are recognized before the general parser.
 
 ## Host → dongle
 
@@ -17,12 +17,37 @@ The serial protocol between the daemon (host) and the dongle. All lines are `\n`
 | `startload` | `startload <ident> <count> <showId>` | Begin loading a show on one receiver. |
 | `showloadn` | `showloadn <ident> <count> <t1_ms> <pos1> ... <repeat>` | Load up to 6 cues per line. Times in ms; positions 0-based. |
 | `showload` | `showload <ident> <t1> <p1> <t2> <p2> 2` | Legacy 2-cue load. |
-| `showstart` | `showstart <ident> <epoch_ms> 0 <showId> <repeat>` | Tell receiver when to start firing. |
-| `play` | `play 0` | Resume / begin firing. |
-| `pause` | `pause 0` | Freeze receiver schedule. |
-| `stop` | `stop 0` | Stop firing immediately. |
+| `showstart` | `showstart <ident> <epoch_ms> 0 <showId> <repeat>` | Tell receiver when to start firing. The daemon sends repeat 6. |
+| `play` | `play <ident> <at_ms> <repeat>` | Resume / begin firing. `at_ms` 0 = on arrival; with timed-pause caps, the synchronized instant to resume at. |
+| `pause` | `pause <ident> <at_ms> <repeat>` | Freeze receiver schedule (timestamped with timed-pause caps, else 0). |
+| `stop` | `stop <ident> 0 <repeat>` | Stop firing immediately. Priority; scrubs that receiver's queued commands. |
+| `bcast` | `bcast <op> <showId> <at_ms>` | One no-ACK broadcast control frame (op 1 stop, 2 pause, 3 play, 4 showstart). Needs the `0x04` cap and `use_broadcast_control`. Always followed by the unicast commands. |
+| `reboot` | `reboot` | Acks `C+ reboot`, then `esp_restart()`. |
 | `reset` | `reset <ident> 0` | Clear loaded show state on one receiver. |
 | `rxcfg` | `rxcfg <ident>` or `rxcfg <ident> fd <50..5000>` | Request CONFIG_RESPONSE; optionally write fire duration first. |
+
+### Acknowledged commands (`caps & 0x01`)
+
+A dongle that sets bit 0 of `caps` accepts an optional `#<seq> ` prefix on any line:
+
+```
+#17 showloadn RX146 6 1 0 500 1 1000 2 1500 3 2000 4 2500 5 2
+```
+
+and answers each prefixed line with exactly one:
+
+```
+K <seq> <result> <queue_depth>
+```
+
+| `result` | Meaning |
+|----------|---------|
+| 1 | Delivered (radio auto-ACK) or handled immediately |
+| 0 | Not delivered after all repeats |
+| 2 | Dropped (queue full, evicted, or scrubbed by a later `stop`) |
+| 3 | Rejected by the parser |
+
+The daemon's `CommandWindow` keeps up to 16 sequenced lines in flight (2 s timeout each). `stop`, `pause` and manual `fire` skip the window. Without the cap, the daemon sends bare lines with 30 ms spacing.
 
 ### JSON config (`parseLedJSON`)
 
@@ -110,8 +135,11 @@ Fields:
 |-----|---------|
 | `timestamp` | Dongle's millis() at frame build time. |
 | `q` | Command queue depth. |
-| `qmax` | Command queue capacity (128). |
-| `fw` | Dongle firmware version (currently 16). |
+| `qmax` | Command queue capacity (256 on `os4_dongle`, 192 on an Omni host dongle). |
+| `fw` | Dongle firmware version. |
+| `bt` | Board type: 0 = dedicated `os4_dongle`, 1 = Omni. Missing on older firmware (the host assumes 0). Picks the **Flash latest** image. |
+| `bv` | Board version. |
+| `caps` | Capability bits: `0x01` command acks, `0x02` timed pause/resume, `0x04` broadcast control. |
 | `ch` | Active RF channel. |
 | `csim` | Post-clamp clock-sync interval ms. |
 | `l` | Aggregate average latency (ms) over recent samples. |
@@ -201,13 +229,17 @@ When any switch changes (or every 10 s as a heartbeat):
 
 Values are raw `digitalRead` results: `INPUT_PULLUP` → HIGH (1) when open, LOW (0) when closed.
 
+An Omni host dongle (FW 34+) also sends `"inputs": [i1, …, i8]` with the same active-low convention, one per host-module input. The daemon turns presses on inputs 5–8 into `gpio.stepPress` (0.4 s lockout per input) for sequence step buttons.
+
 ### Bridge / config replies
 
 When the daemon sends `{"type":"config_serial",...}` to the bridge (not the dongle), it gets back:
 
 ```json
-{ "tcpstatus": true, "serial_config": { "port": "/dev/tty.usbmodem01", "baud": 115200 } }
+{ "tcpstatus": true, "serial_config": { "port": "/dev/tty.usbmodem01", "baud": 115200, "link": "usb", "host": "192.17.76.1" } }
 ```
+
+The bridge also sends `serial_event` (it reopened the transport) and `bridge_event` / `tx_dropped` (it dropped lines while the link was down). See [Serial bridge → Events](Subsystem-TCP-Serial-Bridge#events-bridge--daemon).
 
 Or on failure:
 

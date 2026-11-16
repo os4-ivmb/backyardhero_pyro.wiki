@@ -14,14 +14,16 @@ The host computer talks to the dongle exclusively over **USB-CDC at 115200 8N1**
 There's a chain of three components:
 
 ```
-[ Daemon (in Docker) ]
-   │  TCP to host.docker.internal:9000
+[ Daemon (in Docker, or the desktop app) ]
+   │  TCP to host.docker.internal:9000 (Docker) / 127.0.0.1:9000 (desktop)
    ▼
 [ tcp_serial_bridge (Python, on host) ]
    │  pyserial @ 115200 8N1
    ▼
 [ Dongle USB-CDC serial ]
 ```
+
+The desktop app runs the bridge itself and auto-detects the dongle at launch (Espressif VID `0x303A` first), so on a desktop install there is usually nothing to configure.
 
 Why the bridge? Docker Desktop on macOS and Windows runs in a VM that doesn't get easy access to the host's USB devices. The bridge runs natively on the host, holds the serial connection open, and exposes it as TCP. The daemon (which lives in the container) connects via TCP. On Linux you could in principle skip the bridge and pass `/dev/ttyACM*` straight into the container with a `devices:` mapping, but the bridge keeps the architecture identical across all three OSes — so we use it everywhere.
 
@@ -34,24 +36,25 @@ Why the bridge? Docker Desktop on macOS and Windows runs in a VM that doesn't ge
 | **Pi (installed via `install.sh`)** | `ls -l /dev/byh_dongle` | `/dev/byh_dongle -> ttyACM0` |
 | **Windows** | Device Manager → Ports (COM & LPT) | `COM5` (varies) |
 
-Set the result as `system.dongle_port` in `host/config/systemcfg.json`:
+Set it in the UI: **Settings → Base → Connection**, link **USB**, serial port = the result. Saving writes `system.dongle_port` to `systemcfg.user.json` and switches the bridge right away (`select_serial`). The equivalent file:
 
 ```json
 {
-  "host_version": 0.08,
   "system": {
     "dongle_port": "/dev/tty.usbmodem01",
     "dongle_baud": 115200,
-    "dongle_protocol": "BKYD_TS_HYBRID"
+    "dongle_link": "usb"
   }
 }
 ```
+
+A slightly wrong port often still works. If the configured port won't open, the bridge looks for the dongle by USB vendor ID and follows it. That's common on Windows, where the COM number changes after replug or sleep.
 
 `dongle_baud` is fixed at `115200` by the dongle hardware — do not change it.
 
 ### On a Pi: `/dev/byh_dongle`
 
-On a Pi installed with [`host/run/pi/install.sh`](Pi-Install-Script), the installer drops a udev rule that creates the stable symlink `/dev/byh_dongle` pointing at whatever `/dev/ttyACM*` slot the dongle landed on. The installer also auto-fills this path into `systemcfg.json` during install, so a fresh Pi just works:
+On a Pi installed with [`host/run/pi/install.sh`](Pi-Install-Script), the installer drops a udev rule that creates the stable symlink `/dev/byh_dongle` pointing at whatever `/dev/ttyACM*` slot the dongle landed on. The installer also writes this path into `systemcfg.user.json`, so a fresh Pi just works:
 
 ```json
 "dongle_port": "/dev/byh_dongle"
@@ -69,23 +72,25 @@ After running the platform's launcher (`host/run/pi/start.sh`, `host/run/osx/sta
 
 ```
 Serial connected: /dev/tty.usbmodem01 at 115200 baud
-TCP server listening on 0.0.0.0:9000
-Accepted connection from ('192.168.65.2', 53114)
+TCP server listening on 127.0.0.1:9000
+Accepted connection from ('127.0.0.1', 53114)
 ```
 
-In the web UI's status bar (bottom of every page), you should see:
-- **Link** light: green ("WS connected, daemon fresh").
-- **Daemon** light: green.
-- **Dongle**: shows the active protocol (e.g. `BKYD_TS_HYBRID`), a small TX activity pulse, and the dongle's command-queue gauge.
+On a Pi, the listen address is the docker bridge gateway (e.g. `172.17.0.1`), not `0.0.0.0`, so Wi-Fi AP clients can't reach the raw dongle port.
 
-If **Dongle** is yellow ("Silent") for more than ~10 s after start, the daemon is connected to the bridge but isn't getting per-second status frames back from the dongle. Likely causes:
+In the web UI's status bar (bottom of every page), you should see:
+- **Link**: connected.
+- **Daemon**: **Active**.
+- **Base**: the active protocol (e.g. `BKYD_TS_HYBRID`), a TX activity pulse, and the command-queue gauge.
+
+If **Base** shows **Silent** for more than about 10 s after start, the daemon is connected to the bridge but isn't getting per-second status frames back from the dongle. Likely causes:
 - Wrong serial port in `systemcfg.json`.
 - Dongle firmware not flashed (USB enumerates but no JSON comes back). See [Flashing a Dongle](Flashing-a-Dongle).
 - Bad cable. Try another USB-C cable — some are charging-only and don't carry data.
 
 ## Auto-reconnect
 
-The bridge automatically reopens the serial port if the dongle reboots (its hardware watchdog firing during a hostile RF link, or you unplug/replug). Backoff goes from 1 s to 5 s. You'll see lines like `Serial auto-reconnected: ...` once it comes back.
+The bridge reopens the serial port on its own if the dongle reboots (the hardware watchdog firing during a bad RF link, or an unplug/replug). Backoff goes from 1 s to 5 s, and after 3 failures it searches for the dongle by USB VID on other ports. If an open handle delivers nothing for 10 s (the Windows sleep/resume case), the bridge closes it and reopens. Each reopen tells the daemon, which re-syncs the dongle clock and re-registers receivers. A loaded show still fires after a replug. You'll see `Serial auto-reconnected: ...` when it comes back.
 
 The dongle's hardware watchdog has a 10-second timeout (see [Dongle firmware → Watchdog](Dongle-Firmware#hardware-task-watchdog)). If the daemon stops getting status frames for >10 s during normal operation, that's the most likely culprit — the bridge will silently reconnect.
 
@@ -122,7 +127,7 @@ The UI shows each switch's current state in the status bar and gates its action 
 
 Two options:
 1. **Physical:** unplug and replug. The bridge will auto-reconnect within a couple of seconds.
-2. **From the UI:** click the **Restart** button next to "Dongle" in the status bar — this re-sends the `select_serial` configuration command to the bridge, which closes and reopens the port.
+2. **From the UI:** click **Restart** next to **Base** in the status bar (shown while it's Silent). That re-sends `select_serial` to the bridge, which closes and reopens the port. **Settings → Base → Reboot** soft-reboots the dongle firmware itself.
 
 You should not need to do this routinely. The dongle is intended to stay up across days.
 
@@ -140,6 +145,6 @@ An [Omni](BYH-Omni) with the host module fitted is a dongle too. With the hub sw
 [ Omni hub   ws://192.17.76.1/ws ]
 ```
 
-Join the laptop to `BYH-Hub-XXXX` (stock password `backyardhero`) and in Settings → Dongle set the link to **Wireless** and the address to `192.17.76.1`. The three physical switches are the host module's inputs 1–3 and mean the same thing as the table above. Inputs 5–8 are momentary buttons a manual sequence can bind. Receiver OTA is refused on the wireless link.
+Join the laptop to `BYH-Hub-XXXX` (stock password `backyardhero`) and in Settings → Base set the link to **Wireless** and the address to `192.17.76.1`. The three physical switches are the host module's inputs 1–3 and mean the same thing as the table above. Inputs 5–8 are momentary buttons a manual sequence can bind. Receiver OTA is refused on the wireless link.
 
 The full wiring, LED patterns, Wi-Fi commands, and the phone app that can run the show with no laptop are in [Omni host dongle](Omni-Host-Dongle) and [Mobile hub app](Mobile-Hub-App).

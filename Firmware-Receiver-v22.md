@@ -37,4 +37,4 @@
 ## How to flash
 
 * OTA: **[OTA flashing](OTA-Flashing)**.
-* Wired: **[Flashing a receiver](Flashing-a-Receiver#routine-flash)**.
+* Wired: **[Flashing a receiver](Flashing-a-Receiver#step-2--flash-with-flash_receiverpy)**.

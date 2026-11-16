@@ -9,7 +9,8 @@ The operator's view during a show. Pre-show, this is where you stage and load. D
 You see a **Show Picker**:
 
 - A search box that filters the list of shows by name.
-- A scrollable list of every show in the database. Each row has the show's name, duration, and a Stage / Delete button.
+- A scrollable list of active shows. Each row has the show's name, duration, and **Stage** / **Delete** buttons. Imported shows are marked.
+- An **Archived** section, collapsed, below the list. Archived shows can be un-archived from here.
 - **Import Show** — Finale3D `.fin`, Finale3D BRP CSV, or COBRA script CSV (`src/util/showImport/registry.js`). The wizard resolves receivers and matches cues to inventory. Imported shows still get an arm code (`authorization_code`).
 - Clicking **Stage** writes `stagedShowId` to localStorage and re-renders the page with the staged show.
 - Clicking **Delete** confirms then DELETEs the show from SQLite (this is irreversible — there's no trash).
@@ -22,25 +23,32 @@ The Console rebuilds itself around the staged show. Top to bottom:
 
 ### 1. Show controls (`ShowControl.jsx`)
 
-The big action area. The primary action button changes label and color depending on system state:
+The large action area. The primary button always shows **one** next action. The rules below are checked top to bottom, and the first match wins:
 
-| State | Primary button | Other buttons |
-|-------|----------------|---------------|
-| Not loaded, no errors | **Load show** | Unstage, Audio offset ± |
-| Not loaded, missing/disabled receivers | **Resolve receivers** (greyed out) | — |
-| Loading | (spinner) | Cancel — sends `{ "type": "abort_show_load" }` |
-| Loaded, not armed | **Arm** (just an instruction) | Unload |
-| Loaded, armed | **Launch** | Unload, Pause |
-| Delegate wait | **Launch** (live styling) | — |
-| Pre-check / countdown | **Abort** (red) | — |
-| Live | **Abort** (red) | Pause |
-| Stopped (post-show) | **Unload** | — |
+| State | Primary button | Notes |
+|-------|----------------|-------|
+| Show running (`START_PENDING` / `START_CONFIRMED` / `STARTED`) | **Abort** (red) | Sends `stop_show` |
+| Loading | **Cancel load** | Sends `abort_show_load` |
+| Not loaded, ARM key off | **Awaiting ARM** (disabled) | Arm before loading |
+| Not loaded, start switch on | **Start switch is ON** (disabled) | Turn it off, then load |
+| Not loaded, receiver verification errors | **Resolve receivers** (disabled) | Fix on the Receivers page or in the editor |
+| Not loaded | **Load show** | Prompts for the auth code |
+| Loaded, fire-check failures | **Resolve errors** (disabled) | Count shown in the hint |
+| Loaded, protocol `STOPPED` / `ABORTED` | **Show finished** / **Show aborted** (disabled) | Turn the start switch off and on to run again, or Unload |
+| Loaded, daemon waiting for client start | **Launch** (live styling) | Sends `start_show` |
+| Loaded, ARM off with start switch on | **ARM switch is OFF** (danger) | |
+| Loaded, not armed | **Awaiting ARM** | "Turn the key on the box" |
+| Loaded, armed, start switch off | **Awaiting start switch** | |
+| Anything else | **Standby** (disabled) | Transient states |
 
-Click **Load show** and you'll be prompted for the show's authorization code. Type it correctly and the daemon receives `{ "type": "load_show", "id": <showId> }`.
+The staged-show header also has **Unstage**, **Unload** (when loaded), and **Play/Pause preview**.
 
-When the daemon's `dstc` (delegate-to-client) flag is on (the default), Launch happens in two steps:
-1. Click **Launch** in the UI → daemon enters `DELEGATE_WAIT`.
-2. Either click **Launch** again (now styled as the "Live" launch button) **or flip the dongle's start switch to START**. Either action causes the daemon to actually begin `run_show`.
+**Load show** asks for the show's auth code. The browser checks it against the staged show and then sends `{ "type": "load_show", "id": <showId> }`.
+
+With `dstc` (delegate-to-client) on, which is the default, launching takes two steps:
+
+1. Turn the box's **start switch ON**. The daemon enters `DELEGATE_WAIT` and the button turns into **Launch**.
+2. Click **Launch**. The daemon starts `run_show` (precheck, then the T-25 s countdown).
 
 See [Show lifecycle](Show-Lifecycle) for the whole flow.
 
@@ -60,7 +68,9 @@ Before the show is live you can scrub the cursor. Scrubbing seeks the preview au
 
 ### 4. Show details (`ShowDetails`)
 
-Show metadata: name, total duration, item count, total cost (sum of inventory `unit_cost` × references), authorization code (visible while loaded so you can re-type it during arming). Below that, the show's audio tracks (if any) and the optional spatial layout map are summarized.
+Show metadata: name, total duration, item count, and total cost (inventory `unit_cost` × references). The **arm code** (`authorization_code`) field is masked, with a reveal button and inline edit. Below that are the show's audio tracks and a summary of the optional spatial layout map.
+
+**Archive** moves the show out of the active list. By default it also deducts the non-shell inventory the show used from each item's `available_ct`; untick that to archive without touching inventory. The confirmation says how many items will change. An archived show can be un-archived here or from the picker.
 
 ### 5. Optional video preview popup (`VideoPreviewPopup`)
 
@@ -73,32 +83,57 @@ A small ±50 ms cluster lets you nudge the audio relative to the cues. Save pers
 ## During the show
 
 The Console becomes mostly informational:
-- The mode badge cycles `Pre-check` → `Countdown` → `Live`.
+- The mode badge shows `LIVE` from the start handshake onward.
 - A big `T-NN.N` countdown takes over the top during pre-launch.
 - The timeline cursor moves at real-time speed.
 - The big red **Abort** button stays prominently available. Clicking it sends `{ "type": "stop_show" }` to the daemon, which broadcasts `stop` to all receivers. The receivers immediately quit firing.
 
-> If both the start switch and the abort button are unreachable, **flip the arming switch off**. The daemon's switch interlock will trigger a stop.
+> If both the start switch and the abort button are unreachable, **turn the ARM key off**. The daemon's switch interlock stops the show. Turning the manual-fire key on also stops a running schedule.
 
 ## Pause / resume
 
-Mid-show, clicking **Pause**:
-1. Sends `{ "type": "pause_show" }`.
-2. Daemon broadcasts `pause` to receivers; they freeze their local schedules.
-3. Mode badge → `Paused`.
-4. The host accumulates `pause_offset`.
+The Console has no Pause button for a live show. Pause from the box: turn the **start switch OFF** mid-show.
 
-To resume: click the resume button (or, in delegate mode, flip the start switch back). The host calls `play 0` and continues the schedule from where it left off.
+1. The daemon sends `pause <stamp>` to the show's receivers, and they freeze their local schedules.
+2. The host adds the paused time to `pause_offset`.
+3. Turn the start switch back **ON**. In delegate mode, then click **Launch** to confirm the resume.
+4. With timed-pause-capable firmware, all receivers resume at the same scheduled instant about 1.5 s out. Older receivers resume when the `play` command reaches them.
+
+**Abort** also works on a paused show.
 
 ## After the show
 
-The mode badge returns to `Stopped` (and then to `Loaded` if you Reset) or you can hit **Unload** to send `reset` to all receivers and clear local state. The next staged show starts fresh.
+The protocol handler settles on `STOPPED` (or `ABORTED`) and the button reads **Show finished** (or **Show aborted**). The show stays loaded. Turn the start switch off and back on to run it again, or **Unload** to send `reset` to every receiver and clear local state.
+
+## Sequence shows
+
+When the staged show is a **manual sequence** (`show_config.showType = "manual_sequence"`, set in the editor), the Console replaces the load/launch flow with `ManualSequenceConsole`:
+
+- A carousel of steps. Each card lists its cues and shows **Fire All** (simultaneous) or **Interval · N ms apart** (staggered).
+- **Preconditions:** ARM key, start switch and manual-fire key all on, the same as [manual fire](UI-Manual-Fire-Page). The console shows which ones are missing.
+- **Start** makes the show's fire key live. The key is set in the editor (`fireKey`, e.g. Space or a presentation clicker). Each press fires the current step and moves to the next. Presses within 250 ms of each other are ignored.
+- **Stop**, a lost precondition, or leaving the console disarms the fire key and cancels any staggered cues not yet sent.
+- **Jog** disarms the fire key and lets ←/→ pick a step. Press **Start** again before firing.
+- **Bind hardware button** (Omni host module inputs 5–8) fires steps from the box. See [Omni host dongle](Omni-Host-Dongle#binding-inputs-58).
+
+Each cue goes out as a `manual_fire` command. While the fire key is live, the console sends `sequence_run` every 2 s, so the dongle's run LED shows RUNNING. There is no preload and no countdown.
+
+## Importing a show
+
+**Import Show** in the picker opens a four-step wizard (`components/console/import/`):
+
+1. **Select & upload**: a Finale 3D `.fin` (a ZIP archive, also accepted as `.zip`), a Finale 3D BRP CSV, or a COBRA script CSV.
+2. **Resolve receivers**: map the file's modules and zones to your receivers or Bilusocn zones. You can open each one's cue list.
+3. **Match items**: match each imported product to inventory or the shell catalog, with search.
+4. **Confirm**: name the show, set its auth code and protocol, and review the summary.
 
 ## Implementation
 
 - `host/byh_app/backyardhero/src/components/console/ShowControl.jsx` — primary action ladder + load/launch/abort flow.
 - `host/byh_app/backyardhero/src/components/console/ConsolePanel.jsx` — the page container; gates show picker vs. staged view; handles preview play.
 - `host/byh_app/backyardhero/src/components/console/ShowDetails.jsx`
-- `host/byh_app/backyardhero/src/components/builder/Timeline.jsx` (used read-only here).
+- `host/byh_app/backyardhero/src/components/common/Timeline.jsx` (used read-only here).
+- `host/byh_app/backyardhero/src/components/console/ManualSequenceConsole.jsx`, `HardwareStepButton.jsx`: sequence shows.
+- `host/byh_app/backyardhero/src/components/console/ShowPicker.jsx`, `import/`: show list, archive, import wizard.
 - `host/byh_app/backyardhero/src/components/console/ShowHealthStrip.jsx`
 - `host/byh_app/backyardhero/src/store/useAppStore.js` — `stagedShow`, `hydrateStagedShowFromId`.

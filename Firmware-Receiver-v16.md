@@ -63,4 +63,4 @@ Only the boot flashes change. The unprovisioned magenta breath, the show-time an
 ## How to flash
 
 * OTA: **[OTA flashing](OTA-Flashing)**.
-* Wired: **[Flashing a receiver](Flashing-a-Receiver#routine-flash)**.
+* Wired: **[Flashing a receiver](Flashing-a-Receiver#step-2--flash-with-flash_receiverpy)**.

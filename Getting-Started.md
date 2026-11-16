@@ -35,7 +35,7 @@ Backyard Hero supports two ways to run the host stack:
 | **Production** (recommended for first-time users) | Pulls the prebuilt Docker image `os4ivmb/backyardhero` from Docker Hub. No need to clone the full repo or install Node.js / Python build deps. Fastest path to "I can fire a cue". | You just want to run shows. |
 | **Development** | Builds the Docker image from the local source tree, mounts source directories so changes hot-reload. | You're modifying the UI, daemon, or firmware. |
 
-See [Production vs Development mode](Production-vs-Development-Mode) for the full breakdown.
+See [Production vs Development mode](Production-vs-Development-Mode) for the full breakdown. Contributors without hardware can also use the **dev container** (`.devcontainer/`), which runs the dev stack against a mock dongle.
 
 ## 3. The big picture (so you know what's happening)
 
@@ -47,7 +47,7 @@ Each OS guide walks through the same five things:
 4. **Flash a dongle** (only if you don't already have one) — see [Flashing a Dongle](Flashing-a-Dongle).
 5. **Plug the dongle in and start the system** — `host/run/<platform>/start.sh` (or `.bat`). Open `http://localhost:1776` (or `http://backyardhero/` on a Pi), add the receivers in the UI, and you're live.
 
-There is **no** cloud account, license server, or external service. Everything runs on your laptop.
+No cloud account, license server or external service is needed. Everything runs on your machine. Cloud Sync (pushing shows and inventory to the hosted Cloud Builder) and the in-app **Report a problem** button are optional extras that need internet.
 
 ## 4. Hardware checklist
 

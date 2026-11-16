@@ -2,7 +2,9 @@
 
 Every Next.js API route under `host/byh_app/backyardhero/src/pages/api/`. All routes return JSON unless noted; non-2xx responses include an `error` field.
 
-The browser hits these directly. There's no auth — Backyard Hero assumes a trusted local network. **Do not expose port 1776 to the public internet.**
+The browser hits these directly. On a local install there's no auth: Backyard Hero assumes a trusted local network. **Do not expose port 1776 to the public internet.**
+
+Data routes go through the repository layer (`getRepo(req)`), so the same routes serve the hosted Cloud Builder (`BYH_PROFILE=cloud`), where a Supabase session is required and rows are scoped per user. Hardware routes (`cmd_daemon`, flashing, RF scan, receiver reload/retry/rxcfg, AP, update, audio devices) call `ensureHardware()` and return **501** in the cloud profile. `/api/system/data` returns 501 there too (`ensureLocalDb()`).
 
 ## Shows
 
@@ -35,9 +37,12 @@ Body:
   "audio_file": "{}",
   "receiver_locations": "{}",
   "receiver_labels": "{}",
-  "show_receivers": "[]"
+  "show_receivers": "[]",
+  "show_config": null
 }
 ```
+
+`show_config` is `null` for a timeline show, or the manual-sequence config. See [Database schema → `Show.show_config`](Database-Schema#show_show_config).
 
 ### `PATCH /api/shows/[id]`
 
@@ -47,9 +52,17 @@ Update fields on a show. Body limit 2 MB (because `display_payload` can be large
 
 Delete a show. Cascades to `racks` (FK).
 
+### `POST /api/shows/[id]/archive`
+
+Archive a show (sets `archived_at`). Body `{ "updateInventory": true }` also deducts the show's non-shell inventory use from `available_ct`. Returns `{ archived_at, inventoryUpdates: [{ id, before, after, ... }] }`. 409 if already archived.
+
+### `DELETE /api/shows/[id]/archive`
+
+Un-archive. Inventory is not changed.
+
 ### `POST /api/shows/upload-audio`
 
-Multipart upload of an audio file. Stored under `public/uploads/audio/<filename>`. Returns:
+Multipart upload of an audio file. Stored under `public/uploads/audio/<filename>` in Docker, or `$BYH_DATA_DIR/uploads/audio/` in the desktop app (Supabase Storage in the cloud). Returns:
 
 ```json
 { "url": "/uploads/audio/<filename>", "durationSec": 156.7 }
@@ -225,11 +238,11 @@ curl -X POST http://localhost:1776/api/system/cmd_daemon \
 
 ### `GET /api/system/system_state`
 
-Read `/tmp/fw_cursor` and `/tmp/fw_firing` (legacy polling fallback for clients that don't have the WS open).
+Read `$BYH_RUN_DIR/fw_cursor` and `fw_firing` (legacy polling fallback for clients that don't have the WS open).
 
 ### `GET /api/system/rf_scan`
 
-Return the contents of `/data/last_scan.json` (the most recent RF scan result).
+Return the contents of `$BYH_DATA_DIR/last_scan.json` (the most recent RF scan result).
 
 ### `POST /api/system/rf_scan`
 
@@ -237,7 +250,7 @@ Trigger a new scan via `{ "type": "scan_radio", "passes": ..., "ch_start": ..., 
 
 ### `POST /api/system/ota_flash`
 
-Stage a base64-encoded firmware blob to `/tmp/ota_staging/<filename>` and queue `{ "type": "ota_flash_start", "ident": ..., "image_path": ..., "rate": ... }`.
+Stage a base64-encoded firmware blob to `$BYH_RUN_DIR/ota_staging/<filename>` and queue `{ "type": "ota_flash_start", "ident": ..., "image_path": ..., "rate": ... }`.
 
 Body:
 ```json
@@ -271,25 +284,53 @@ Return the current catalog crawl progress:
 
 Spawn `crawl_catalog.py` in the background (no-op if already running).
 
+### Firmware
+
+| Route | What it does |
+|-------|--------------|
+| `POST /api/system/dongle_flash` | Stage an uploaded dongle app `.bin` (4 MB cap, must start with `0xE9`) and queue `dongle_flash_start` (`mode: app`, offset `0x10000`). |
+| `PATCH /api/system/dongle_flash` | Body `{ port? }`. Queue `dongle_flash_continue` after a manual BOOT+RESET, optionally on a chosen port. |
+| `DELETE /api/system/dongle_flash` | Queue `dongle_flash_abort`. |
+| `GET /api/system/firmware_latest` | Latest published version per firmware product (`os4_receiver`, `os4_dongle`, `byh_omni`) from the static site's `latest.json` files. Cached for 6 h; `?refresh=1` bypasses the cache. Offline-safe: returns the last good value flagged `stale`, or `available: false`. Base URL from `BYH_FIRMWARE_BASE_URL` (default `https://backyard-hero.com/download/firmware`). |
+| `POST /api/system/flash_latest` | Body `{ device: "dongle" }` or `{ device: "receiver", ident, rate? }`, plus optional `force`. Picks the product from the hardware's reported board type, downloads the image, checks it, stages it, and queues the same command as a manual upload. 409 if the board type is unknown, or if the running version is newer than the latest of that product (a likely board mismatch) without `force`. |
+
+Progress for both appears in the WS state as `ota` / `dongle_ota`.
+
+### Host and device
+
+| Route | What it does |
+|-------|--------------|
+| `GET/POST /api/system/data` | `GET` downloads the SQLite file. `POST` (multipart field `database`, 200 MB max) checks the tables, backs up the current file as `backyardhero.db.backup-<ts>`, and swaps the upload in. |
+| `GET /api/system/audio_devices` | List host audio outputs, including Bluetooth sinks on Linux (`bluealsa-aplay`). |
+| `POST /api/system/audio_test` | Play a test tone on a chosen output. |
+| `GET/POST /api/system/host_update` | Desktop app only. `GET` reads the Electron updater's status file (`$BYH_DATA_DIR/host_update.json`). `POST { action: "check" \| "install" }` writes `$BYH_RUN_DIR/host_update_cmd.json` for the updater. |
+| `GET/POST /api/system/update` | Pi only. `POST` writes `/data/byh_update_request.json` (systemd `byh-update.path` runs the update) and returns 202 with a `request_id`. `GET` reads `/data/byh_update_status.json`. See [Updating the Pi](Updating-the-Pi). |
+| `GET/POST /api/system/ap` | Pi only. Read or change the Wi-Fi AP through `/data/byh_ap_request.json` → `byh-ap-apply.py` → `/data/byh_ap_status.json`. See [WiFi access point](WiFi-Access-Point). |
+
+### Cloud Sync and support
+
+| Route | What it does |
+|-------|--------------|
+| `POST /api/sync/login` | Sign in to the cloud account and store the session in `cloud_sync_account`. |
+| `GET /api/sync/status` | Signed-in account and last push summary. |
+| `POST /api/sync/push` | Push inventory → firing profiles → receivers → shows (with audio) → racks to the cloud editor. |
+| `POST /api/sync/logout` | Forget the stored session. |
+| `POST /api/support/bug_report` | Sign the support ticket (with the diagnostics bundle) using `BYH_BUGREPORT_SECRET` and forward it to the cloud gateway (`BYH_BUGREPORT_URL`, default `https://cloud.backyard-hero.com`). Returns the ticket id (e.g. `BHAR-42`). |
+| `GET /api/whoami` | Local vs cloud identity. |
+
+### Media
+
+| Route | What it does |
+|-------|--------------|
+| `POST /api/inventory/upload-image` | Multipart item image upload. Same storage rules as audio. |
+| `GET /api/inventory/image/[filename]` | Serve an item image. `/uploads/images/:filename` is rewritten here. |
+| `GET /api/shows/audio/[filename]` | Serve show audio with Range support. `/uploads/audio/:filename` is rewritten here. |
+| `GET /api/inventory/firing-profiles` | All firing profiles. |
+
 ## Other
 
 ### `GET /api/hello`
 
-Default Next.js sample route. Useful as a "is the API up" smoke test.
+Default Next.js sample route. Useful as an "is the API up" smoke test.
 
-## Routes added since the first cut of this page
-
-| Route | What it does |
-|-------|----------------|
-| `GET/POST /api/system/data` | Export or import the SQLite database (Settings → Data). |
-| `GET /api/system/audio_devices` | List host audio outputs, including Bluetooth sinks on Linux (`bluealsa-aplay`). |
-| `POST /api/system/audio_test` | Play a test tone on a chosen output. |
-| `GET/POST /api/system/host_update` | Desktop-app updater status and commands. |
-| `POST /api/system/dongle_flash` | Stage a dongle `.bin` set and queue `dongle_flash_*`. |
-| `GET /api/system/firmware_latest`, `POST /api/system/flash_latest` | What the UI's Flash Latest button downloads. Follows the hosted `latest.json`, not the in-repo `FW_VERSION`. |
-| `POST /api/support/bug_report` | Diagnostics bundle for a support ticket. |
-| `GET /api/whoami` | Local vs cloud identity. |
-| `/api/sync/login`, `logout`, `push`, `status` | Cloud sync of inventory, receivers, and shows. |
-| `GET /api/inventory/firing-profiles` | All firing profiles. |
-| `POST /api/inventory/upload-image`, `GET /api/inventory/image/[filename]` | Item images. |
-| `GET /api/shows/audio/[filename]` | Show audio bytes. |
+`src/pages/api/system/system_setting.js` exists but is empty and does not define a route handler.

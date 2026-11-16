@@ -1,6 +1,11 @@
 # Production vs Development mode
 
-Backyard Hero ships two ways to run the host stack. Both produce an identical web UI on `http://localhost:1776` (or, on a Pi, `http://backyardhero/`); the difference is where the container's contents come from.
+Backyard Hero's Docker setup runs the host stack two ways: production and development. Both serve the same web UI on `http://localhost:1776` (or `http://backyardhero/` on a Pi). The difference is where the container's contents come from.
+
+Two other ways to run it are covered at the end:
+
+- The **desktop app** (macOS / Windows installer, no Docker). This is the easiest production setup on a laptop. See [Host installer downloads](Host-Installer-Downloads).
+- The **dev container** (`.devcontainer/`), which runs the dev stack with a mock dongle and needs no hardware.
 
 ## TL;DR
 
@@ -46,10 +51,10 @@ The image embeds:
 
 ### Pinning a specific version
 
-The default tag is `:latest`. To pin to a specific build:
+The default tag is `:latest`. To pin a specific release (tags are `v<host_version>`):
 
 ```bash
-BYH_IMAGE=os4ivmb/backyardhero:v0.08 ./host/run/<platform>/start.sh
+BYH_IMAGE=os4ivmb/backyardhero:v0.30.27 ./host/run/<platform>/start.sh
 ```
 
 Available tags are listed at <https://hub.docker.com/repository/docker/os4ivmb/backyardhero/general>.
@@ -101,9 +106,11 @@ devices/utils/flash_dongle.py             # routine app-only update
 
 For the dongle UI flash flow, see [Flashing a Dongle](Flashing-a-Dongle).
 
-### Pushing your changes back to Docker Hub (maintainers)
+### Publishing a release (maintainers)
 
-If you've made changes you want to publish as the next `:latest`, use the platform-specific build-and-push script:
+Releases are built by CI. Pushing a `host-<version>` tag runs `.github/workflows/build-host-image.yml`, which builds the multi-arch image and pushes `os4ivmb/backyardhero:latest` and `:v<version>`. The matching `desktop-v<version>` tag runs `build-desktop.yml` for the installers. The maintainer release script sets `host_version`, commits, and pushes both tags.
+
+To build and push from your own machine instead, use the platform script:
 
 ```bash
 host/run/osx/build_and_push_docker.sh                 # multi-arch build + push :latest and :v<host_version>
@@ -151,4 +158,20 @@ See [Updating the Pi](Updating-the-Pi) for the upstream-pull equivalent.
 
 Just stop the running launcher and start the other one. The two compose files use the same container name (`firework-system`), so docker will refuse to bring up one stack while the other is running. `docker compose down` (or `Ctrl-C` the running launcher) first.
 
-The on-disk state — `host/data/backyardhero.db`, `host/config/systemcfg.json`, `host/data/state` — is shared between modes. Receiver definitions, shows, and inventory carry over.
+The on-disk state (`host/data/backyardhero.db`, `host/config/systemcfg*.json`, `host/data/state`) is shared between modes, so receivers, shows and inventory carry over.
+
+Uploaded audio and images are **not** in `host/data`. In production they live inside the container (`/app/byh_app/public/uploads`) and are lost when the container is recreated, for example after pulling a new image. In development the source tree is bind-mounted, so they land in `host/byh_app/backyardhero/public/uploads/` on the host.
+
+## Desktop app
+
+The desktop installer runs the same four services (Next.js, WS server, daemon, bridge) natively under Electron, with an embedded Python. There's no Docker and no host audio player. Data and config live in the per-user app-data dir, and updates install themselves in the background. See [Host installer downloads](Host-Installer-Downloads) and [System architecture → Ways to run the host](System-Architecture#ways-to-run-the-host).
+
+## Dev container
+
+`.devcontainer/` opens the repo in VS Code (or `devcontainer up`) on the same image and dev setup as `host/run/osx/docker-compose-dev.yml`, using `supervisord.devcontainer.conf`:
+
+- No real bridge runs. `pythings/mock_bridge/mock_bridge.py` fakes a healthy dongle on `127.0.0.1:9000`. It acks `config_serial`, sends a 1 Hz status, and drops every command, so nothing fires. Preset switch states with `MOCK_ARMED` / `MOCK_START` / `MOCK_MANFIRE`, or use Settings → Base → Switch input overrides.
+- Next.js hot-reloads. Restart Python services with `supervisorctl restart firework-daemon` (or `websock`) from the container terminal.
+- To use real hardware, stop `mock-bridge`, set `BYH_BRIDGE_HOST` back to `host.docker.internal`, and run the real bridge on the host.
+
+Ports 1776 and 8090 are forwarded automatically. See `.devcontainer/README.md`.

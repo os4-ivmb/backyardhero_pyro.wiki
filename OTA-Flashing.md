@@ -6,7 +6,7 @@ Once a receiver is online and reachable from the dongle, you can update its firm
 - You're at a show site without a laptop and serial cable.
 - You're updating an entire fleet at once and don't want to handle each unit.
 
-The OTA path uses the same `os4_receiver_v<N>.bin` artifact that USB flashing uses (the app partition only, written at offset `0x10000`). NVS — and therefore the receiver's `NODE_ID` and ident — is preserved.
+The OTA path uses the same artifact that USB flashing uses: `os4_receiver_v<N>.bin` for a dedicated receiver, `byh_omni_v<N>.bin` for an Omni (the app partition only, written at offset `0x10000`). An Omni must run firmware v35 or later to be OTA'd with a `byh_omni` image, because older Omni firmware reports board type 0; flash those over USB once (see [Flashing an Omni](Flashing-an-Omni)). NVS — and therefore the receiver's `NODE_ID` and ident — is preserved.
 
 ## What it can't do
 
@@ -19,11 +19,17 @@ The OTA path uses the same `os4_receiver_v<N>.bin` artifact that USB flashing us
 OTA lives in the web UI:
 
 1. Open the **Settings** page → **Debug** tab.
-2. Find the **OTA Flash** panel.
-3. Pick the target receiver from the dropdown (only online `BKYD_TS_24_1` receivers are listed).
-4. Click **Choose firmware** and pick a `.bin` file from your `devices/os4_receiver/bin/` directory (typically `os4_receiver_v<N>.bin` or `latest.bin`).
+2. Find the **OTA firmware flash** panel. It lists the latest published firmware next to each receiver's running version.
+3. Pick the target receiver from the dropdown. Only online `BKYD_TS_24_1` receivers are listed.
+4. Either:
+   - **Flash latest**: the host downloads the newest published image for that receiver's **board type** (`os4_receiver` for a dedicated receiver, `byh_omni` for an Omni) from `backyard-hero.com/download/firmware/`, checks it, and starts the OTA. This needs internet on the host and a known board type, so fetch the receiver's config first if it's never reported one.
+   - **Choose firmware**: pick a local `.bin`, e.g. `devices/os4_receiver/bin/os4_receiver_v<N>.bin` or `latest.bin`.
 5. Optionally pick an OTA data rate (see below).
 6. Click **Start flash**.
+
+The dongle link must be **USB**. OTA is refused over a wireless Omni hub.
+
+> **Image must match the board.** The daemon checks the image's app-descriptor project against the receiver's board type: `os4_receiver` for a dedicated receiver (board type 0), `byh_omni` for an Omni (board type 1). It uses the live `bt` from the dongle's status, falling back to `Receivers.board_type` from the last config response. If the board type is unknown, only `os4_receiver` images are accepted. A `byh_omni` image is refused until you **Fetch config** on the receiver. See [Flashing an Omni](Flashing-an-Omni).
 
 The progress bar streams live updates from the daemon. A typical 340 KB receiver image takes ~30–60 s at 2 Mbps.
 
@@ -31,7 +37,7 @@ The progress bar streams live updates from the daemon. A typical 340 KB receiver
 
 Sequence:
 
-1. The UI uploads the `.bin` to `/tmp/ota_staging/<filename>` inside the container (via the `POST /api/system/ota_flash` route).
+1. The UI uploads the `.bin` to `$BYH_RUN_DIR/ota_staging/<filename>` (via `POST /api/system/ota_flash`), or `flash_latest` downloads it there. The daemon then checks that it is an ESP32 app image (`0xE9` magic) built for the project that matches the receiver's board type (`os4_receiver` or `byh_omni`), so a dongle or wrong-board image is refused before any chunk goes out.
 2. The daemon's [`OtaFlashDriver`](Subsystem-PC-Daemon#ota-flash-driver) reads the entire image into memory and computes its CRC32.
 3. The daemon issues a **`flash_begin`** command to the dongle: `flash_begin <ident> <total_size> <total_chunks> <crc32_hex> <rate>`.
 4. The dongle relays an `OTA_BEGIN` frame to the target receiver over nRF24. The receiver allocates an `Update.begin()` write region, switches to the requested data rate, and replies `begin_ok` via ACK payload.
@@ -57,11 +63,12 @@ After OTA finishes, the link returns to 250 kbps automatically.
 
 The daemon refuses to start an OTA if any of these are true:
 
+- The dongle link is `wireless` (an Omni hub).
 - A show is currently loaded.
 - The system is armed.
 - The target receiver isn't currently online.
 - The target is `BILUSOCN_433_TX_ONLY`.
-- The image file can't be read.
+- The image file can't be read, isn't an ESP32 app image, or was built for a different project than the receiver's board type (`os4_receiver` for type 0, `byh_omni` for type 1).
 
 So in practice: unload any staged show first, disarm the box, then start the OTA.
 
@@ -81,7 +88,9 @@ Click **Abort** in the OTA panel. The driver sends `flash_abort`, the dongle rel
 
 ## What if the receiver doesn't come back?
 
-After a successful `flash_end`, the dongle waits up to 30 seconds for the receiver to re-emit a `RECEIVER_STATUS` from the new firmware. If that doesn't happen, the OTA reports `error` / `timeout`. Recovery options:
+After a successful `flash_end`, the dongle waits up to about 30 s for the receiver to send a `RECEIVER_STATUS` from the new firmware (the host allows 33 s). If that doesn't happen, the OTA reports `error` / `timeout`.
+
+When the receiver does rejoin, the host watches its reported FW version for up to 8 s. If the version changed, the job ends **verified**. If not (for example, you flashed the same version), it ends **unverified** rather than claiming success. If a chunk keeps failing, the driver resumes from the receiver's last accepted chunk, up to 6 times, before giving up. Recovery options:
 
 1. **Power-cycle the receiver.** A reboot usually clears it. The receiver should come up on the new firmware (because `Update.end(true)` already swapped the active partition).
 2. **Re-flash over USB.** `flash_receiver.py` (no flag) writes the same artifact and resets `boot_app0` to `app0`.
@@ -90,5 +99,5 @@ After a successful `flash_end`, the dongle waits up to 30 seconds for the receiv
 ## Reference
 
 - Driver: `host/pythings/pc_daemon/protocol_handler/OtaFlashDriver.py`
-- Dongle wire format: see [Wire protocol reference](Wire-Protocol-Reference#ota-tunnel)
+- Dongle wire format: see [Wire protocol reference](Wire-Protocol-Reference#ota-hot-path)
 - Receiver-side handling: see [Receiver firmware → OTA](Receiver-Firmware#ota-receive-flow)

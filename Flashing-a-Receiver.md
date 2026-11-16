@@ -157,7 +157,7 @@ You'll see this:
 
 ### "Could not configure port: (6, 'Device not configured')" hangs at "Connecting..."
 
-USB-CDC quirks. See [Step 3 above](#step-3--manual-rom-bootloader-entry-only-if-needed).
+USB-CDC quirks. See [Step 3 above](#step-3--manual-rom-bootloader-entry-rare).
 
 ### "esptool not found" or "pyserial not installed"
 

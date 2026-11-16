@@ -7,8 +7,12 @@ Where you manage your pyro stock — every cake, shell, fountain, fuse, and shel
 ## Layout
 
 Two-column:
-- **Left** — searchable, filterable list of inventory items.
-- **Right** — editor for the selected item (or "new item" form).
+- **Left**: a searchable, sortable list of inventory items, split into **tabs by type** (Multishot, Artillery, Fuse). Each tab has its own columns (quantity, unit cost, source, …). Cakes with missing details are flagged for attention.
+- **Right**: the editor for the selected item, or the "new item" form.
+
+**Hide out of stock** (remembered per browser) hides items with `available_ct` ≤ 0. Aerial shells and fuses are always shown, because shells are counted per pack and fuse isn't counted per use.
+
+Archiving a show from the Console can deduct the items it used from `available_ct`. See [Console → Show details](UI-Console-Page).
 
 ## Item types
 
@@ -31,11 +35,13 @@ Three paths:
 
 ### 1. Manual add
 
-Click **+ Add item**. Fill the form: name, type, duration, lift delay, color, available count, optional YouTube link, optional unit cost.
+Click **+ Add item**. Fill in the form: name, type, duration, lift delay, color, available count, optional YouTube link, optional unit cost, and optional image.
+
+**Image:** paste a URL, or on a local install, **upload** a file. Uploads go through `/api/inventory/upload-image` and are stored as `/uploads/images/<file>`. In Docker that's the container's `public/uploads`, which doesn't survive the container being recreated. In the desktop app it's `$BYH_DATA_DIR/uploads`.
 
 ### 2. Add from library (catalog)
 
-Click **Add from library** to open `ImportCatalogModal`. Loads `/api/catalog`, which serves `/data/catalog.json` (the cached crawl from `backyard-hero.com/catalog.json`).
+Click **Add from library** to open `ImportCatalogModal`. Loads `/api/catalog`, which serves `$BYH_DATA_DIR/catalog.json` (the cached crawl from `backyard-hero.com/catalog.json`).
 
 If the catalog is stale or empty, the modal can trigger a refresh — POSTs `/api/catalog/refresh`, which spawns `pythings/inv_crawl/crawl_catalog.py` in the background. The modal polls progress (`GET /api/catalog/refresh`) and re-renders when the crawl finishes.
 

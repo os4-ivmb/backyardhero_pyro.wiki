@@ -32,4 +32,4 @@
 
 ## How to flash
 
-* **[Flashing a dongle](Flashing-a-Dongle#routine-flash)**.
+* **[Flashing a dongle](Flashing-a-Dongle#step-2--flash-with-flash_donglepy)**.

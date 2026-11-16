@@ -2,25 +2,27 @@
 
 System knobs. Organized into top-level sub-tabs along the underline-style tab strip; tabs hide themselves when not applicable (the Network tab only appears on a Raspberry Pi install).
 
-> 📷 *Screenshot placeholder: the Settings page with the Dongle sub-tab open, showing brightness slider and serial config.*
+> 📷 *Screenshot placeholder: the Settings page with the Base sub-tab open, showing brightness slider and serial config.*
 
 | Tab | Pi-only? | What lives here |
 |-----|----------|------------------|
-| [**Dongle**](#tab-1--dongle) | no | LEDs, retransmit count, serial connection, reboot, GPIO switch overrides. |
+| [**Base**](#tab-1--base) | no | Dongle LEDs, retransmit count, USB/hub connection, reboot, debug logging, GPIO switch overrides. |
 | [**Receivers**](#tab-2--receivers) | no | Fleet-wide receiver runtime config (broadcast fire-pulse width, etc.). |
 | [**Network**](#tab-3--network-pi-only) | **yes** | WiFi access point + UI-driven system update. |
 | **Data** | no | Export or import the SQLite database (`/api/system/data`) to move a host to another machine. |
 | **Cloud** | no | Push inventory, receivers, and shows to the cloud editor (`/api/sync/*`). |
-| [**Debug**](#tab-4--debug) | no | RF spectrum scan, daemon timing, OTA flash, dongle firmware update. |
+| [**Debug**](#tab-4--debug) | no | RF spectrum scan, daemon timing, receiver OTA flash, base (dongle) firmware update. |
 | [**Show config**](#tab-5--show-config) | no | Host audio output, pre-fire safety checks, default map location. |
+
+A **version footer** sits under every tab. See [Version footer](#version-footer).
 
 The Network tab is gated on `host.is_raspberry_pi` reported in `/api/system/config`. On a dev laptop or non-Pi server the tab is hidden entirely so the operator doesn't dead-end into a "this needs the host-side `byh-ap-apply` systemd service" empty pane.
 
 ---
 
-## Tab 1 — Dongle
+## Tab 1 — Base
 
-Knobs for the physical dongle box.
+Knobs for the base station: a clip-on dongle, or an [Omni](Omni-Host-Dongle) acting as the host dongle. The tab used to be labeled **Dongle**; its internal key is still `dongle`.
 
 ### Brightness slider
 
@@ -133,16 +135,27 @@ Controls:
 - **Start flash** / **Abort** buttons.
 - Progress bar with phase, chunk count, throughput.
 
-### Dongle firmware update
+The panel also has **Flash latest**. It posts `/api/system/flash_latest` with the receiver's ident. The host downloads the newest published image for that board from `backyard-hero.com/download/firmware/<receiver|omni>/` (the `latest.json` manifest), checks the `0xE9` magic, stages it, and starts the OTA. The panel shows the latest published version next to each receiver's running version.
 
-UI-driven flash of the host's connected dongle, using whatever `.bin` is staged at `devices/os4_dongle/bin/`. The full flow lives on [Flashing a Dongle → From the UI](Flashing-a-Dongle#from-the-ui-dongle-firmware-update-panel).
+### Base firmware update
+
+USB flash of the connected dongle (or Omni host dongle). It is app-only: one `.bin` written at `0x10000`. Bootloader, partitions and `boot_app0` don't change between builds. For a full reflash, use `devices/utils/flash_dongle.py --full`. The full flow is on [Flashing a Dongle → From the UI](Flashing-a-Dongle#from-the-ui-dongle-firmware-update-panel).
 
 Controls:
-- Reads `devices/os4_dongle/bin/` and surfaces the highest-version `os4_dongle_v<N>.bin` as the candidate.
-- **Update dongle** kicks off the flash. The daemon POSTs to the host-side flash server at `:9001`, the bridge pauses, esptool runs, the bridge resumes.
+- Shows the running `dongle_fw_version` and board type, and the latest published version for that product (`os4_dongle` or `byh_omni`) from the firmware manifest.
+- **Flash latest** downloads and flashes that image through `/api/system/flash_latest`.
+- **Open flasher** lets you pick a local `.bin` (4 MB cap) and **Start flash** through `/api/system/dongle_flash`.
+- Either way, the daemon POSTs to the bridge's flash server on `:9001`. The bridge releases the port, esptool runs, and the bridge reconnects. The board must be on USB: over a wireless hub link there is no serial port to flash.
 - Live status badge cycles through `queued → connecting → erasing → writing → verifying → rebooting → done`.
 - **Continue** button appears if both auto-reset attempts fail and the chip really does need a manual BOOT+RESET — uncommon in practice now that the auto-`no_reset` retry catches the lolin_s2_mini's typical reset quirks.
 - **Abort** kills the esptool subprocess. Don't abort mid-write.
+
+### Version footer
+
+`VersionFooter` sits at the bottom of every Settings tab:
+
+- **Host**: the running host version. In the desktop app it mirrors the Electron auto-updater through `/api/system/host_update`. The updater checks 15 s after launch and then every 6 h. The footer shows *checking*, *downloading* or *update ready* and offers **Check for updates** and **Restart & install**. Pi installs update from the Network tab instead.
+- **Dongle**: the running dongle firmware and link (USB or hub), with an "update available" badge from the firmware manifest.
 
 ---
 
@@ -173,7 +186,13 @@ Sets the default lat/lng + zoom that the spatial layout map opens to for new sho
 
 ```text
 src/components/settings/
-├── SettingsPanel.jsx              # tabs: dongle, receivers, network, data, cloud, debug, show
+├── SettingsPanel.jsx              # tabs: dongle ("Base"), receivers, network, data, cloud, debug, show
+├── VersionFooter.jsx              # host + dongle versions, desktop auto-update
+├── DataSettings.jsx               # DB export / import
+├── CloudSyncPanel.jsx             # push to cloud editor
+├── HostAudioSettings.jsx          # show audio output device + test tone
+├── RebootDonglePanel.jsx
+├── GpioOverridePanel.jsx
 ├── BrightnessSlider.jsx
 ├── DebugModeToggle.jsx
 ├── TransmitRepetitionCount.jsx
@@ -184,7 +203,7 @@ src/components/settings/
 ├── DaemonSettings.jsx             # the three daemon timeouts
 ├── RFScanPanel.jsx
 ├── OtaFlashPanel.jsx              # receiver OTA flash
-├── DongleFlashPanel.jsx           # dongle firmware flash (host-side)
+├── DongleFlashPanel.jsx           # base firmware flash (host-side, app-only)
 ├── ProtocolConfig.jsx             # min battery, require continuity
 └── DefaultLocationSettings.jsx
 ```

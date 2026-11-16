@@ -1,6 +1,6 @@
 # Daemon command reference
 
-The daemon receives commands by polling **`$BYH_RUN_DIR/d_cmd/*.json`** (default `/tmp/d_cmd`) every **50 ms**. Each file is one command — a single JSON object. The web app's `/api/system/cmd_daemon` route is the standard way to drop these. That route allowlists `type` and checks the body; it does not write arbitrary JSON. `db_query` is rejected with 403. The file name is `<epoch-ms>-<uuid>.json` so two commands in the same millisecond do not overwrite each other. A 200 means the file was written. If the body includes `cmd_id`, the daemon echoes it on `state.last_command_ack` once it has consumed the file.
+The daemon receives commands from **`$BYH_RUN_DIR/d_cmd/*.json`** (default `/tmp/d_cmd`). A `watchfiles` watcher wakes it on every new file; without `watchfiles` it polls every **50 ms**. It skips dotfiles and `*.tmp`, and the API writes each file under a temp name and then renames it into place, so the daemon never reads half a file. Each file is one command — a single JSON object. The web app's `/api/system/cmd_daemon` route is the standard way to drop these. That route allowlists `type` and checks the body; it does not write arbitrary JSON. `db_query` is rejected with 403. The file name is `<epoch-ms>-<uuid>.json` so two commands in the same millisecond do not overwrite each other. A 200 means the file was written, not that the daemon has run it. The route stamps every command with a `cmd_id` (or keeps one you send) and returns it. The daemon echoes it on `state.last_command_ack` (`{cmd_id, type, ts}`) once it has consumed the file.
 
 ```bash
 echo '{"type":"reload_receivers"}' > /tmp/d_cmd/$(date +%s%N).json
@@ -8,7 +8,7 @@ echo '{"type":"reload_receivers"}' > /tmp/d_cmd/$(date +%s%N).json
 
 (works fine from inside the container if you want to test directly).
 
-The daemon reads, deletes the file, dispatches by `type`, and runs the matching handler. Unknown types are logged and ignored. All values not marked optional are required.
+The daemon reads and deletes the file, dispatches by `type`, and runs the matching handler. Long commands (`load_show`, `unload_show`, `reload_receivers`, `ota_flash_start`, `dongle_flash_start`, and `fetch_receiver_config` with no `ident`) go to a one-at-a-time **slow lane**, so `stop_show`, `abort_show_load` and `manual_fire` never wait behind them. A second `load_show` while one is queued or running is refused. Unknown types are logged and ignored. All values not marked optional are required.
 
 ## Show lifecycle
 
@@ -47,7 +47,7 @@ If already waiting: actually begins `run_show` via `start_schedule(from_delegate
 
 ### `stop_show`
 
-Stop the running schedule. Sends `stop` to all receivers.
+Stop the running schedule. Always honored, including on a show paused from the box switch. Clears the delegate wait. Sends `stop` to every nRF receiver right away, then again at +0.3 s and +1.0 s. Receivers that still report `playing` 2 s later are named in an error.
 
 ```json
 { "type": "stop_show" }
@@ -84,6 +84,16 @@ Fire one cue immediately. The daemon still requires the arm switch, the start sw
 | `data.zone` | string | Receiver ident, or a Bilusocn zone number as a string. |
 | `data.target` | int | 1-based cue number. |
 | `data.kind` | string, optional | `native` or `bilusocn`. Selects which daemon path fires the cue. |
+
+### `sequence_run`
+
+Heartbeat from the manual-sequence console while its fire key is live. Repeated about every 2 s.
+
+```json
+{ "type": "sequence_run", "active": true }
+```
+
+While the last `active: true` is under 5 s old and arm, start and manual fire are all on, the dongle's run LED shows RUNNING. `active: false`, or letting it expire, returns the LED to the manual-fire indication. The steps themselves are fired with `manual_fire`.
 
 ### `delegate_launch`
 
@@ -167,7 +177,7 @@ Begin OTA flash for one receiver.
 | `image_path` | string | Path to the .bin file inside the container. The Next.js handler stages this. |
 | `rate` | int (0–2) | 0 = 250 kbps, 1 = 1 Mbps, 2 = 2 Mbps. |
 
-Refused if a show is loaded, the system is armed, the receiver is offline, the receiver is `BILUSOCN_433_TX_ONLY`, or the image file is unreadable.
+Refused if the dongle link is `wireless` (receiver OTA needs USB), a show is loaded, the system is armed, the receiver is unknown, offline, or `BILUSOCN_433_TX_ONLY`, or the image file is unreadable. The image must also be a valid ESP32 app image whose descriptor `project_name` matches the receiver's board type: `os4_receiver` for a dedicated receiver, `byh_omni` for an Omni. If the board type isn't known yet, only `os4_receiver` is accepted.
 
 ### `ota_flash_abort`
 
@@ -285,16 +295,21 @@ Set the per-cue fire-repeat count for 433 MHz cues.
 
 ### `select_serial`
 
-Reconfigure the serial bridge to use a different port.
+Reconfigure the serial bridge: a different USB port, or a switch between USB and an Omni hub over Wi-Fi.
 
 ```json
 { "type": "select_serial", "device": "/dev/tty.usbmodem01", "baud": 115200 }
+{ "type": "select_serial", "device": "/dev/tty.usbmodem01", "baud": 115200, "link": "wireless", "host": "192.17.76.1" }
 ```
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `device` | string | New port path. |
+| `device` | string | Port path. Still required with `link: wireless`, and kept for switching back. |
 | `baud` | int | Always 115200. |
+| `link` | string, optional | `usb` (default) or `wireless`. |
+| `host` | string | Required for `wireless`: hub IPv4 or hostname, no scheme or port. Usually `192.17.76.1`. |
+
+The bridge's reply shows up as `settings.rf.link_error` when the hub can't be reached. See [Omni host dongle](Omni-Host-Dongle).
 
 ## Debug / raw
 
@@ -326,11 +341,14 @@ The status bar shows an override strip while any override is active. This is a b
 
 ### `dongle_flash_start` / `dongle_flash_continue` / `dongle_flash_abort`
 
-Drive a USB flash of the dongle from the Debug tab. `mode` is `app` or `full`. `files` maps a flash offset to a path the bridge can read (staged by `/api/system/dongle_flash`). Refused while a show is loaded, the system is armed, or a receiver OTA is in flight.
+Drive a USB flash of the dongle from the Debug tab. `mode` is `app` or `full`. `files` maps a flash offset to a staged path inside the daemon's filesystem (written by `/api/system/dongle_flash` under `/tmp/ota_staging`). Refused while a show is loaded, the system is armed, or a receiver OTA is in flight.
 
 ```json
 { "type": "dongle_flash_start", "mode": "app", "files": { "65536": "/tmp/ota_staging/job/os4_dongle_v29.bin" } }
+{ "type": "dongle_flash_continue", "port": "/dev/tty.usbmodem01" }
 ```
+
+`file_names` (optional, `{offset: name}`) gives display names. The daemon reads each file and sends it to the bridge as base64. `dongle_flash_continue` takes an optional `port` for when the dongle came back on a different one after a manual BOOT+RESET. Progress is published as `dongle_ota`.
 
 `db_query` used to run raw SQL from this drop box. It is gone. `/api/system/cmd_daemon` returns 403 if a client still sends it.
 
@@ -350,6 +368,10 @@ Top-level keys consumed by the UI:
 | `proto_handler_status` | Protocol handler's `Status` enum name. |
 | `dstc`, `waiting_for_client_start` | Delegate-to-client state. |
 | `sst` | Show start time (epoch ms). |
-| `receivers` | Per-receiver dict (label, type, cues, status). |
-| `ota` | OTA flash state snapshot. |
-| `settings` | LED brightness, timeouts, RF info, last scan summary. |
+| `receivers` | Per-receiver dict (label, type, cues, status). The WS server sends static config separately as `_rcfg`. |
+| `ota` | Receiver OTA job snapshot. |
+| `dongle_ota` | Dongle USB flash job snapshot. |
+| `gpio` | `effective` / `hardware` / `overrides` switch states, plus Omni header `inputs` and `stepPress`. |
+| `dongle_fw_version`, `dongle_board_type`, `dongle_cmd_queue` | Dongle identity and queue depth/capacity. |
+| `last_command_ack` | `{cmd_id, type, ts}` of the last consumed command. |
+| `settings` | LED brightness, timeouts, RF info (`link`, `hub_host`, `link_error`, channel), last scan summary. |

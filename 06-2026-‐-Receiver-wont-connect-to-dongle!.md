@@ -9,7 +9,7 @@ There is a special version that is compatible with the old receivers, download i
 
 ### Step 2 - Flash the dongle with this
 
-Navigate to **Settings -> Debug -> Dongle firmware update** and click "Open Flasher"
+Navigate to **Settings -> Debug -> Base firmware update** (called *Dongle firmware update* in older builds) and click "Open flasher"
 <img width="1636" height="710" alt="image" src="https://github.com/user-attachments/assets/af20d563-b855-49bb-8e4d-5a2bcd4060c0" />
 
 Select the firmware you have downloaded above and then click "Start Flash". This should downgrade your dongle to the version compatible with your receiver. 
@@ -33,7 +33,7 @@ After it is done, you will see the receiver restart, and the update process even
 
 ### Step 4 - Update Dongle to latest
 
-In the Dongle firmware update in that same page, simply click "Flash Latest". This will update the dongle to the latest version.
+In the Base firmware update panel on that same page, simply click "Flash Latest". This will update the dongle to the latest version.
 <img width="2028" height="500" alt="image" src="https://github.com/user-attachments/assets/79178cdf-3a06-42a2-b127-f71bee8d25f6" />
 
 After the update, turn each receiver on/off, and then on the receivers page, hit "Reload" on each. You should see them connect. You're done!

@@ -1,169 +1,205 @@
 # Subsystem: PC daemon
 
 `host/pythings/pc_daemon/pc_daemon.py` is the Python process that:
-- Holds the only TCP connection to the serial bridge (and therefore to the dongle).
-- Reads/writes show data and receiver definitions in SQLite.
-- Runs the show schedule.
-- Coordinates OTA flashes.
-- Publishes a JSON state snapshot for the WS server / browser to consume.
 
-It runs under supervisord inside the container as the `firework-daemon` program. There is exactly **one** instance per Backyard Hero install.
+- Holds the only TCP connection to the [serial bridge](Subsystem-TCP-Serial-Bridge), and through it the dongle (USB or an Omni hub over Wi-Fi).
+- Reads show data and receiver definitions from SQLite.
+- Loads shows onto receivers and runs the show schedule.
+- Runs receiver OTA and dongle USB flashes.
+- Publishes a JSON state snapshot for the WS server and the browser.
+
+There is exactly **one** instance per install. In Docker it runs under supervisord as the `firework-daemon` program, as the unprivileged `node` user. In the desktop app it is the `daemon` service under the Electron supervisor.
+
+## Runtime paths
+
+All paths come from three env-overridable base dirs. The defaults are the container paths; the desktop app points them at per-user dirs.
+
+| Env | Default | Used for |
+|-----|---------|----------|
+| `BYH_DATA_DIR` | `/data` | `backyardhero.db`, `state`, `byh_show_state`, `last_scan.json`, `ledstate`, `log/daemon.err` |
+| `BYH_CONFIG_DIR` | `/config` | `systemcfg.json` + `systemcfg.user.json` |
+| `BYH_RUN_DIR` | `/tmp` | `d_cmd/`, `fw_cursor`, `byh_state.sock` |
+| `BYH_BRIDGE_HOST` / `BYH_BRIDGE_PORT` | `host.docker.internal` / `9000` | Serial bridge |
+| `BYH_FLASH_HOST` / `BYH_FLASH_PORT` | `host.docker.internal` / `9001` | Bridge flash server |
 
 ## Threads
 
-`FireworkDaemon.run()` starts five long-lived threads:
+`FireworkDaemon.run()` starts:
 
 | Thread | What it does |
-|--------|---------------|
-| `poll_command_dir` | Polls `$BYH_RUN_DIR/d_cmd/` (default `/tmp/d_cmd`) every 50 ms for JSON command files dropped by the API. Reads, deletes, dispatches via `handle_command(cmd)`. |
-| `read_from_tcp` | Reads bytes from the TCP socket to the serial bridge. Splits on `\n`, dispatches each line to the protocol handler. |
-| `monitor_switch` | At 10 Hz, reads the latest GPIO state (start/stop, arm, manual fire) from `gpio_handler` (which is fed by `gpio_status` JSON from the dongle), enforces interlocks. |
-| `state_flusher` | Coalesces state-dirty signals into snapshot writes (file + Unix-socket push). Debounces ~10 ms; emits at most every ~10 ms during bursts, plus a 1 s heartbeat. |
-| (`run_show` worker) | Spawned on demand from `start_schedule`. Runs the precheck → countdown → schedule loop. |
+|--------|--------------|
+| `poll_command_dir` | Reads JSON command files from `$BYH_RUN_DIR/d_cmd/`. Wakes when `watch_command_dir` signals a change, and otherwise polls every 50 ms. Deletes each file and calls `handle_command`. Records `last_command_ack` (`{cmd_id, type, ts}`) so the UI can clear its "pending" spinner. |
+| `watch_command_dir` | `watchfiles` watcher that wakes the poller immediately. Without `watchfiles`, intake is plain 50 ms polling. |
+| `slow_lane_worker` | Runs long commands one at a time (`load_show`, `unload_show`, `reload_receivers`, `ota_flash_start`, `dongle_flash_start`, and `fetch_receiver_config` with no ident), so stop, abort and manual fire never wait behind them. A second `load_show` while one is queued or running is refused. |
+| `read_from_tcp` | Reads lines from the bridge. Handles bridge control replies and events (`tcpstatus`, `serial_event`, `bridge_event`), `gpio` status, and passes the rest to the protocol handler. |
+| `monitor_switch` | At 10 Hz, reads start/stop, arm and manual-fire from `gpio_handler` (fed by the dongle's `gpio_status`) and enforces the interlocks. Also drives the run LED for sequence shows. |
+| `state_flusher` | Turns state-dirty signals into snapshot pushes. See [State publishing](#state-publishing). |
+| `run_show` worker | Started on demand by `start_schedule`. Runs precheck → start handshake → countdown → schedule. |
 
-## Top-level command types
+## Command intake
 
-`handle_command(cmd)` dispatches on `cmd['type']`. The full list:
+The web app's `POST /api/system/cmd_daemon` validates the body and writes it to `d_cmd/<ts>-<id>.json`. `handle_command(cmd)` dispatches on `cmd['type']`:
 
 | Type | Body | Effect |
 |------|------|--------|
-| `serial` | `{ data: "..." }` | Pass `data` straight to the dongle (debug). |
-| `manual_fire` | `{ data: { zone, target, kind? } }` | Manually fire one cue (arm + start + manual-fire interlocks). `kind` is `native` or `bilusocn`. |
-| `delegate_launch` | `{ do_it: bool }` | Toggle the `delegate_start_to_client` flag. |
-| `start_show` | (none) | Start the loaded schedule (delegate-aware). |
-| `stop_show` | (none) | Stop the schedule. |
-| `pause_show` | (none) | Pause; transition to `DELEGATE_WAIT` if delegate is on. |
-| `schedule` | `{ schedule: [...] }` | Override the current schedule (rare; debug). |
-| `stop_schedule` | (none) | Same as `stop_show`. |
-| `load_show` | `{ id: <showId> }` | Load show from SQLite onto the receivers. |
-| `abort_show_load` | (none) | Cancel an in-progress load that is waiting on `loadComplete`. |
-| `unload_show` | (none) | Send `reset` to all receivers; clear local state. |
-| `reboot_dongle` | (none) | Soft-reboot the dongle, then reopen the serial bridge. |
-| `set_gpio_override` | `{ key, active, on }` | Software override for `arm`, `switch`, or `manfire`. |
-| `select_serial` | `{ device, baud }` | Reconfigure the bridge to talk to a different port. |
-| `set_brightness` | `{ brightness }` | Set the LED brightness on the dongle. |
-| `set_receiver_timeout` | `{ timeout_ms }` | Set the dongle's "how long without RX = offline" threshold. |
-| `set_command_response_timeout` | `{ timeout_ms }` | Set the dongle's per-command response timeout. |
-| `set_clock_sync_interval` | `{ interval_ms }` | Set the dongle's clock-sync poll cadence. |
-| `set_debug_mode` | `{ debug_mode }` | Toggle dongle debug verbosity. |
-| `set_fire_repeat` | `{ repeat_ct }` | Set the per-cue fire-repeat count. |
-| `reload_receivers` | (none) | Re-read `Receivers` table; reconcile dongle's poll list. Refused while a show is loaded. |
+| `serial` | `{ data }` | Send `data` straight to the dongle (debug). |
+| `manual_fire` | `{ data: { zone, target, kind? } }` | Fire one cue. Needs arm + start + manual-fire. `kind` is `native` or `bilusocn`. |
+| `sequence_run` | `{ active }` | Heartbeat from the [sequence console](UI-Console-Page#sequence-shows). While it is fresh (5 s TTL) and every manual-fire gate is on, the dongle's run LED shows RUNNING. |
+| `delegate_launch` | `{ do_it }` | Toggle `delegate_start_to_client`. |
+| `start_show` | — | Start the loaded schedule. In delegate mode, only while waiting for the client. |
+| `stop_show` | — | Always honored, including on a paused show. Clears the delegate wait and stops. |
+| `pause_show` | — | In delegate mode: pause and enter `DELEGATE_WAIT`. |
+| `schedule` | `{ schedule: [...] }` | Replace the in-memory schedule (debug). |
+| `stop_schedule` | — | Stop the schedule. |
+| `load_show` | `{ id }` | Load a show onto the receivers (slow lane). |
+| `abort_show_load` | — | Drop a queued load and cancel one that is waiting on `loadComplete`. |
+| `unload_show` | — | Reset receivers and clear local show state. |
+| `select_serial` | `{ device, baud, link?, host? }` | Switch the bridge to another port, or between `usb` and `wireless`. |
+| `reboot_dongle` | — | Send `reboot`, then reissue `config_serial` so the bridge drops a stale handle. |
+| `set_brightness` | `{ brightness }` | Dongle LED brightness. |
+| `set_receiver_timeout` | `{ timeout_ms }` | Dongle "no RX ⇒ offline" threshold. |
+| `set_command_response_timeout` | `{ timeout_ms }` | Dongle per-command response timeout. |
+| `set_clock_sync_interval` | `{ interval_ms }` | Dongle clock-sync cadence. The dongle clamps it and reports the value it used. |
+| `set_debug_mode` | `{ debug_mode }` | Dongle debug verbosity. |
+| `set_fire_repeat` | `{ repeat_ct }` | Per-cue fire repeat count. |
+| `set_gpio_override` | `{ key, active, on }` | Software override for `arm`, `switch` or `manfire`. Memory only, never persisted. |
+| `reload_receivers` | — | Re-read the `Receivers` table and reconcile the dongle's poll list. Refused while a show is loaded. |
 | `retry_receiver` | `{ ident }` | Re-send `sync` for one receiver. |
-| `fetch_receiver_config` | `{ ident?, fire_duration_ms? }` | Send `rxcfg <ident>` (CONFIG_QUERY). Optionally write a new fire duration first. |
-| `set_rf_channel` | `{ channel }` (0..125) | Hot-swap the dongle's RF channel. Refused while a show is loaded or armed. |
-| `ota_flash_start` | `{ ident, image_path, rate }` | Begin OTA flash. |
-| `ota_flash_abort` | (none) | Abort in-flight OTA. |
-| `scan_radio` | `{ passes, ch_start, ch_end }` | Start an RF spectrum scan. |
-| `dongle_flash_start` | `{ mode, files }` | Begin a USB dongle flash. `mode` is `app` or `full`. |
-| `dongle_flash_continue` | (none) | Advance a multi-step dongle flash. |
-| `dongle_flash_abort` | (none) | Abort an in-flight dongle flash. |
+| `fetch_receiver_config` | `{ ident?, fire_duration_ms? }` | Send `rxcfg` to one or every receiver, optionally setting fire duration first. Results are saved to the `Receivers` row. |
+| `set_rf_channel` | `{ channel }` (0–125) | Hot-swap the dongle channel. Refused while loaded or armed. |
+| `ota_flash_start` | `{ ident, image_path, rate }` | Start a receiver OTA. Refused on a wireless link. |
+| `ota_flash_abort` | — | Abort the OTA. |
+| `dongle_flash_start` | `{ mode, files, file_names? }` | Start a USB dongle flash through the bridge. `mode` is `app` or `full`. |
+| `dongle_flash_continue` | `{ port? }` | Resume after a manual BOOT+RESET. |
+| `dongle_flash_abort` | — | Abort the dongle flash. |
+| `scan_radio` | `{ passes, ch_start, ch_end }` | RF spectrum scan. Refused while loaded or armed. Full results go to `$BYH_DATA_DIR/last_scan.json`. |
 
-`db_query` is not a command anymore. The API rejects it.
+`db_query` was removed; the API rejects it. Exact JSON shapes are in [Daemon command reference](Daemon-Command-Reference).
 
-See [Daemon command reference](Daemon-Command-Reference) for the exact JSON shapes of each.
+## Bridge link
+
+On connect the daemon sends `config_serial` with `system.dongle_port`, `dongle_baud`, `dongle_link` and `dongle_hub_host`, then resets its [command window](#command-window).
+
+- `tcpstatus` replies update `link_error` and recreate the protocol handler. A running show is halted first, so nothing fires against a stale handler.
+- `serial_event: reopened` means the dongle rebooted without the TCP session dropping. The daemon re-`msync`s the clock and re-registers receivers. Bursts within 2 s (`DONGLE_RESYNC_DEBOUNCE_S`) collapse into one resync.
+- `bridge_event: tx_dropped` is written to the error log, so the operator knows a stop or fire may have been lost.
 
 ## BYHProtocolHandler
 
-`protocol_handler/BYHProtocolHandler.py` (~1500 lines) is where most of the show logic lives.
+`protocol_handler/BYHProtocolHandler.py` holds most of the show logic.
 
 ### Receiver registration
 
-On init (and on `reload_receivers`):
-1. Read every enabled row from the `Receivers` table.
-2. Build the in-memory `receivers` dict keyed by ident: `{ label, type, cues, enabled, metadata, configuration_version }`.
-3. For each non-Bilusocn receiver, send `sync <ident> 0 1` to the dongle. This forces the dongle to add the receiver to its TDMA poll list.
-4. (Bilusocn receivers are skipped — there's no bidirectional link to maintain.)
+On init and on `reload_receivers`:
+
+1. Read every enabled row from `Receivers`.
+2. Build the `receivers` dict keyed by ident: `{ label, type, cues, enabled, metadata, configuration_version, ... }`.
+3. For each nRF receiver, send `sync <ident> 0 1` to add it to the dongle's TDMA poll list. Removed receivers are forgotten on the dongle.
+4. Bilusocn 433 MHz zones are not rows. They are stored on each show (`show_receivers`) and added as ephemeral receivers at load time (`_materialize_show_bilusocn_receivers`), then cleared on unload.
+
+### Command window
+
+`protocol_handler/CommandWindow.py`. A dongle that sets bit 0 of `caps` in its status frame accepts `#<seq> ` prefixes and answers each with `K <seq> <result> <queue_depth>`. Results: 1 delivered, 0 not delivered, 2 dropped (queue full / scrubbed by STOP), 3 rejected.
+
+The window keeps up to 16 commands in flight (2 s ack timeout), so loads go out at the dongle's real throughput instead of fixed sleeps. Priority commands (stop, pause, manual fire) skip the window. Older dongles fall back to bare lines with 30 ms spacing.
 
 ### Per-receiver telemetry
 
-The handler maintains two per-receiver state pieces:
-- **`status`**: live telemetry (battery, lmt, loadComplete, startReady, continuity, lat, successPercent, fwVersion, boardVersion, numBoards, cuesAvailable, fireDurationMs).
-- **`drift`**: most recent host-vs-dongle clock offset (used to project receiver timestamps into host wall time).
+Each receiver has:
 
-Two paths populate them:
-- **`process_status_msg`** on the dongle's per-second aggregate `status` JSON. Walks the `receivers[]` array, merges each entry into the per-receiver dict, recomputes the rolling latency average over 20 samples.
-- **`process_rxupd_msg`** on the dongle's "fast path" per-receiver update. Fires every time the dongle gets new state from one receiver. Critical detail: if the `x` (latency sample) field is **absent**, the dongle had a TX failure on this receiver — so the handler **does not** advance `lmt`. This avoids "fake fresh" status when the radio is failing.
+- **`status`**: live telemetry. Battery, `lmt`, `loadComplete`, `startReady`, `playing`, continuity, latency, `successPercent`, `fwVersion`, `boardVersion`, `numBoards`, `cuesAvailable`, `fireDurationMs`, `rxCaps`, `showId`, ...
+- **`drift`**: latest host-vs-dongle clock offset.
 
-### Online detection
+`process_status_msg` merges the dongle's per-second aggregate `status`. `process_rxupd_msg` handles the per-receiver fast path. If the latency sample `x` is missing, the dongle failed to reach that receiver, so `lmt` is **not** advanced. That prevents a failing link from looking fresh.
 
-`receiver_is_connected(ident)` returns true if `now_ms - status.lmt < 8000` (`LATENCY_TO_CONSIDER_ONLINE_MS`).
+`receiver_is_connected(ident)` is true when `now - lmt < 8000 ms` (`LATENCY_TO_CONSIDER_ONLINE_MS`).
 
 ### Loading a show
 
-`load_show(firing_array, show_id)`:
+The daemon's `load_show(id)` refuses if the start switch is active or the show's `protocol` doesn't match. It then reads `display_payload` and `show_receivers`, turns the timeline into a firing array, saves that as `runtime_payload`, and calls the handler's `load_show`:
 
-1. For each item, resolve `(zone, target)` → device id by walking `receivers[*].cues`. If duplicates (same zone:target across receivers) — error.
-2. Annotate each item with `device_id`, `type`, `async_fire` (true for everything except Bilusocn).
-3. Group async items by device → `async_device_load_dict`.
-4. Call `load_async_fire_targets`:
-   - `startload <ident> <count> <show_id>`. Wait 50 ms.
-   - Send `showloadn` chunks (up to 6 cues per line, 30 ms apart). Time values are `round(startTime * 1000)` ms; positions are `target - 1` (0-based on the wire).
-5. Set `load_waiting = True`. Return `False`.
-6. Subsequent `process_rxupd_msg` calls update `loadComplete`. Once **every** async target reports `loadComplete=true` for this show id, `signal_show_loaded` flips state to `LOADED`.
+1. Add the show's Bilusocn zones as ephemeral receivers.
+2. Resolve each `(zone, target)` to a device and annotate it with `device_id`, `type` and `async_fire` (true for everything except Bilusocn).
+3. Group the async items by device. **Duplicate positions** on one device are collapsed, keeping the earliest, and a warning is written. A t=0 cue is clamped to 1 ms, because the receiver ignores time 0.
+4. Send `startload <ident> <count> <show_id>` and then `showloadn <ident> <n> t1 p1 … [repeat]` frames of up to 6 cues each. Times are ms; positions are `target - 1`. With acks this is one windowed batch plus one retry of failed frames. A receiver whose `startload` failed gets its whole load again.
+5. Set `load_waiting` and start the **load supervisor**. Every 0.25 s it checks `loadComplete`. A receiver quiet for 3 s gets its load re-sent, without `startload` if it already reports this `showId`. After 4 attempts, or 60 s total (`LOAD_TIMEOUT_SECONDS`), the load fails and names the receiver.
+6. When every async target reports `loadComplete` for this show, the state flips to `LOADED`.
+
+`abort_show_load` sends `reset` to receivers that were part-way through a load.
 
 ### Running a show
 
 `run_show()`:
 
-1. **Precheck** (`run_precheck`):
-   - Battery: every cue's target must report `battery >= min_battery_to_fire_pct` (default 30, configurable via `protocols.BKYD_TS_HYBRID.config`).
-   - Continuity (if `require_continuity` is true): the receiver's `continuity[2]` masks (two 64-bit values for up to 128 cues) must have bit `(target - 1)` set.
-   - Returns a list of error strings; non-empty → abort.
-2. **Pick `show_start_time = now_ms + SHOW_START_TIME_SECONDS` (25 s).**
-3. **Broadcast `showstart`** (×6 repeats) to all preloaded receivers via `send_to_active_nodes`.
-4. **Wait for `startReady=true` from every preloaded receiver.** Reissue `showstart` to stragglers every 6 iterations. Abort `ABORT_PRE_START_SECONDS` (10 s) before T-0 if anyone still isn't ready.
-5. **Countdown.** While `now < show_start_time`, send `play 0` to all preloaded receivers every 3 s.
-6. **Schedule loop.** For each item in the firing array, busy-wait until `(time.time() - start_time_epoch_sms) >= delay + pause_offset`, then call `fire_item(item)`:
-   - `async_fire = True` → no-op (the receiver fires it from its preloaded schedule).
-   - `async_fire = False` (Bilusocn) → `433fire <BSC_pkg> x` to the dongle.
-7. **End.** When the schedule's last item has been processed, transition `RUN_STATE` to `STOPPED`.
+1. **Precheck** (`run_precheck`). Re-reads `protocols.BKYD_TS_HYBRID.config` every time.
+   - Battery: every cue's receiver must report `battery >= min_battery_to_fire_pct`.
+   - Continuity (if `require_continuity`): bit `target-1` must be set in the receiver's two 64-bit `continuity` masks.
+   - Any error aborts the start.
+2. **Re-`msync` the dongle**, then wait 0.2 s. This fixes a dongle that rebooted unnoticed and has a boot-relative clock, where receivers would arm but never fire.
+3. `show_start_time = now_ms + 25 s` (`SHOW_START_TIME_SECONDS`). All local waits use the **monotonic** clock, so a wall-clock step mid-show can't shift cues.
+4. Clear any old `startReady`, then send `showstart <ident> <epoch_ms> 0 <showId> 6` (the last argument is the dongle's repeat count). If the dongle supports broadcast and `use_broadcast_control` is on, a `bcast` goes out first.
+5. Wait for `startReady` from every preloaded receiver, re-sending to stragglers about every 6 s. If any are still not ready 10 s before T-0 (`ABORT_PRE_START_SECONDS`), abort and `stop_all`.
+6. **Countdown:** `play <ident> 0 5` to every preloaded receiver every 3 s until T-0.
+7. **Schedule loop**, anchored at T-0. For each item, wait until `elapsed >= startTime + pause_offset`, then `fire_item`. Native cues do nothing here, because the receiver fires them from its preload. Bilusocn cues send `433fire`. `fw_cursor` is written about once a second.
+8. **Tail:** stay "running" until the latest `startTime + duration` across all cues, plus `show_end_grace_seconds` from the protocol config. Then go back to `LOADED`.
 
-### Pause / stop
+### Pause, resume, stop
 
-- **Pause** (UI button or start-switch UP mid-show): set `schedule_pause_event`, send `pause 0` to all receivers. Receivers freeze their local schedule. The host accumulates `pause_offset` so resumed cues are correctly delayed.
-- **Stop** (Abort button or both switches UP): set `schedule_stop_event`, send `stop 0`. Receivers immediately quit firing.
+- **Pause** (start switch off mid-show): `pause <ident> <stamp> 5` to the show's receivers. If the dongle has the timed-pause cap (`0x02`), the stamp is the synchronized pause time, so delivery delay doesn't become a permanent offset.
+- **Resume:** if every show receiver also has `rxCaps & 0x02`, resume is scheduled 1.5 s plus 5 ms per receiver ahead (`RESUME_LEAD_S`). Receivers and host resume at the same show instant. Otherwise receivers resume when the command arrives.
+- **Stop** (`stop_all`): independent of the show thread, so it works if `run_show` died. Optional broadcast, then a unicast `stop <ident> 0 5` to every nRF receiver at 5 ms spacing, repeated at +0.3 s and +1.0 s. Receivers still reporting `playing` 2 s later are named in an error. A stop from inside `run_show` is skipped if `stop_all` ran in the last 2 s.
+
+### Sequence shows
+
+Manual-sequence shows (`show_config.showType = "manual_sequence"`) never load or run on the daemon. The [console](UI-Console-Page#sequence-shows) fires each step's cues with `manual_fire`, either all at once or staggered by `intervalMs`, and keeps `sequence_run` alive for the run LED.
+
+For hardware step buttons, the daemon tracks Omni header inputs 1–8 from `gpio_status.inputs` (Omni FW 34+). A press on inputs 5–8 increments `gpio.stepPress.seq`, with a 0.4 s lockout per input (`STEP_INPUT_LOCKOUT_S`). The UI binds and fires steps from that edge.
 
 ## OTA flash driver
 
-`protocol_handler/OtaFlashDriver.py`. Single-threaded driver started by `start_ota_flash(ident, image_path, rate)`.
+`protocol_handler/OtaFlashDriver.py`, started by `start_ota_flash(ident, image_path, rate)`.
 
-Lifecycle:
-1. Read the entire `.bin` into memory (on the API thread, so the OTA worker doesn't do disk I/O).
-2. Compute CRC32.
-3. **`flash_begin <ident> <total_size> <total_chunks> <crc_hex> <rate>`** to the dongle. Wait for `begin_ok` event (parsed by `feed_event` from compact `OA`/`ON` lines).
-4. **For each 29-byte chunk:** `flash_data <idx> <hex>`. Wait for `ack` (idx matches) or `nack` (retry).
-5. **Strict ACK gate** — never have two chunks in flight. Avoids saturating the dongle's 128-deep command queue.
-6. **`flash_end`**. Wait for `done` (or `timeout` after 20 s of silence).
-7. The dongle then `serviceOtaRejoin`s the receiver — pinging it with `CLOCK_SYNC` until a `RECEIVER_STATUS` from the new firmware arrives, or 30 s elapses.
+Refused if the link is wireless, a show is loaded, the system is armed, the receiver is unknown, offline, or a Bilusocn TX, or the image can't be read.
 
-Retries:
-- Up to 12 host-side attempts per chunk, with backoff.
-- After attempts 3, 6, 9: send `flash_recover <idx> <level>` (level 0 = REPLAY, 1 = SOFT, 2 = FULL). The dongle drops/reopens the radio at the appropriate level to recover from a wedged link.
+1. Read the image on the API thread. **Sanity check:** the image must start with `0xE9`, and the ESP app descriptor's `project_name` must match the receiver's board type (`OTA_PROJECT_BY_BOARD_TYPE`): `os4_receiver` for type 0, `byh_omni` for type 1. The board type comes from the live status `bt`, or from `Receivers.board_type`. If it's unknown, only `os4_receiver` is accepted. That rejects e.g. a dongle image, or the wrong board's image, before any chunk goes out.
+2. `flash_begin <ident> <size> <chunks> <crc32_hex> <rate>`. `rate` is 0 = 250k, 1 = 1M, 2 = 2M (default).
+3. `flash_data <idx> <hex>` per 29-byte chunk, **one in flight at a time**, with a 5 s ack timeout.
+4. Up to 12 attempts per chunk. Attempts 3, 6 and 9 send `flash_recover <idx> <level>` (0 REPLAY, 1 SOFT, 2 FULL). When a chunk's budget runs out, the driver rewinds to the receiver's `lastChunk + 1` and resumes, up to 6 times.
+5. `flash_end`, then wait for `done`. The rejoin deadline is 33 s.
+6. **Verify:** for up to 8 s after `done`, watch for the receiver's reported FW version to change. If it does, the job is `verified`. Otherwise it ends **unverified**.
 
-Gating:
-- `start_ota_flash` refuses if a show is loaded, the system is armed, the receiver is offline, the receiver is `BILUSOCN_433_TX_ONLY`, or the image is unreadable.
+If the dongle is silent for 20 s mid-job, the driver assumes it rebooted and aborts cleanly.
+
+## Dongle flash driver
+
+`protocol_handler/DongleFlashDriver.py` passes `dongle_flash_*` commands to the bridge's HTTP flash server. It sends firmware as base64, polls `/flash_dongle/status` at about 5 Hz, and reflects it as `dongle_ota` in state. See [Flashing a dongle](Flashing-a-Dongle).
 
 ## State publishing
 
-`update_state_file()` is called by the `state_flusher` thread. It builds a JSON dict containing:
-- Daemon health (`device_running`, `device_found`, `daemon_lup`).
-- Show state (`show_loaded`, `loaded_show_name`, `loaded_show_id`, `show_running`, `device_is_transmitting`).
-- Switch state (`device_is_armed`, `manual_fire_active`, `start_sw_active`).
-- Errors (`fire_check_failures`, `proto_handler_errors`, `proto_handler_status`, `active_protocol`).
-- Delegate flag (`dstc`, `waiting_for_client_start`), show start time (`sst`).
-- Per-receiver `receivers` dict.
-- OTA snapshot (from `OtaFlashDriver.get_ota_state()`).
-- Settings (LED brightness, fire repeat count, RF channel, last RF scan summary, command queue depth/capacity, …).
+`update_state_file()` builds the snapshot. Main keys:
 
-Writes via:
-1. **First**: best-effort UDP send to `/tmp/byh_state.sock` (the WS server's Unix datagram listener). Sub-millisecond delivery to subscribers.
-2. **Then**: atomic file write to `/data/state` via `mkstemp` + `os.replace`. Acts as the durable record and a fallback for any reader that polls instead of subscribing.
+| Group | Keys |
+|-------|------|
+| Health | `device_running` (dongle heard in last 10 s), `device_found`, `device_address`, `daemon_lup` |
+| Show | `show_loaded`, `loaded_show_name`, `loaded_show_id`, `show_running`, `sst`, `dstc`, `waiting_for_client_start` |
+| Switches | `device_is_armed`, `manual_fire_active`, `start_sw_active`, `gpio` (`effective`, `hardware`, `overrides`, `inputs`, `stepPress`) |
+| Errors | `fire_check_failures`, `proto_handler_errors`, `proto_handler_status`, `active_protocol` |
+| Dongle | `dongle_cmd_queue` (`depth`, `capacity`), `dongle_clock_sync_interval_ms`, `dongle_backed_off_receivers`, `dongle_fw_version`, `dongle_board_type`, `dongle_board_type_reported`, `dongle_board_version` |
+| Jobs | `ota`, `dongle_ota`, `last_command_ack` |
+| Receivers | `receivers` (per ident; the WS server splits config from live status) |
+| Settings | `led_brightness`, `fire_repeat_ct`, `receiver_timeout_ms`, `command_response_timeout_ms`, `clock_sync_interval_ms`, `debug_mode`, `rf` (`addr`, `baud`, `link`, `hub_host`, `link_error`, `current_channel`, `scan_pending_since_ms`, `last_scan`) |
+
+Delivery:
+
+1. **Every change:** a datagram to `$BYH_RUN_DIR/byh_state.sock` (RAM only, sub-ms), coalesced over about 10 ms.
+2. **File:** atomic write of `$BYH_DATA_DIR/state` (`mkstemp` + `os.replace`), at most every 1.5 s (`STATE_FILE_MIN_INTERVAL_S`) to limit SD-card wear. A show-state change or clean shutdown forces a write.
+3. **Show-state marker:** `$BYH_DATA_DIR/byh_show_state` holds `idle`, `loaded` or `running`. On the Pi, `byh-timesync-guard.path` watches it and pauses `systemd-timesyncd` while a show is loaded or running, so the clock can't step mid-show.
 
 ## Configuration
 
-Config is loaded from `/config/systemcfg.json` on startup. The fields the daemon cares about:
-- `system.dongle_port` — the TCP bridge configures the serial port from this.
-- `system.dongle_baud` — fixed 115200.
-- `protocols.BKYD_TS_HYBRID.config` — `min_battery_to_fire_pct`, `require_continuity`. Re-read on every `run_precheck`.
+`config_loader.load_system_config()` reads `systemcfg.json` with `systemcfg.user.json` laid over it. The daemon uses:
 
-The `Receivers` table is the **source of truth** for receivers. The legacy `receivers` block in `systemcfg.json` is only used to seed the table the very first time the daemon starts on an empty database (`seedReceiversFromSystemCfgIfEmpty()` in `sqldb.js`).
+- `system.dongle_port`, `dongle_baud` (115200), `dongle_link` (`usb`/`wireless`), `dongle_hub_host`.
+- `protocols.BKYD_TS_HYBRID.config`: `min_battery_to_fire_pct`, `require_continuity`, `show_end_grace_seconds`, `use_broadcast_control`. Re-read at every precheck.
+
+The `Receivers` table is the **source of truth** for receivers. The legacy `receivers` block in `systemcfg.json` only seeds the table when the database is empty (`seedReceiversFromSystemCfgIfEmpty()` in `sqldb.js`). See [Configuration files](Subsystem-Config).

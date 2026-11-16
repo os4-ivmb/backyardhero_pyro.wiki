@@ -13,16 +13,18 @@ This is the recommended way to set up a Raspberry Pi as a Backyard Hero controll
 In order, from a fresh Pi OS / Ubuntu install:
 
 1. **Sanity-check the OS and architecture.** Bails out cleanly on 32-bit Pi OS, since the Docker image is multi-arch but built for `arm64`/`amd64` only.
-2. **Install runtime dependencies via `apt`:** `docker.io` + `docker-compose-v2`, `python3`, `python3-venv`, `hostapd`, `dnsmasq`, `iw`, `rfkill`, `iptables`, `git`, `curl`, `jq`, `avahi-daemon`.
+2. **Install runtime dependencies via `apt`:** `docker.io` + `docker-compose-v2`, `python3`, `python3-venv`, `hostapd`, `dnsmasq`, `iw`, `rfkill`, `iptables`, `git`, `curl`, `jq`, `avahi-daemon`, `alsa-utils`, plus the time-sync stack (`systemd-timesyncd`, `fake-hwclock`). `alsa-utils` lets you pick the Pi's default audio output and volume (`aplay -l`, `alsamixer`) for [host show audio](System-Architecture#host-audio-player-python-docker-only). Settings → Show config → *System default* follows that choice.
 3. **Add the target user to the `docker` and `dialout` groups** so they can talk to the dongle and run docker without `sudo`.
 4. **Locate (or clone) the backyardhero repo.** If you're already inside a checkout the installer reuses it in place. Otherwise it clones to `/opt/backyardhero`.
 5. **Drop a udev rule** at `/etc/udev/rules.d/99-byh-dongle.rules` that creates a stable `/dev/byh_dongle` symlink for any USB-CDC device with the Espressif vendor ID (`0x303a`). The dongle keeps the same name regardless of which `/dev/ttyACM*` slot it landed on after a reboot.
-6. **Auto-detect the dongle right now** (before reboot) and write the result into `host/config/systemcfg.json`, preferring `/dev/byh_dongle` and falling back to whatever `/dev/ttyACM*` it sees.
+6. **Auto-detect the dongle right now** (before reboot) and merge the result into `host/config/systemcfg.user.json` as `system.dongle_port`. It prefers `/dev/byh_dongle` and falls back to whatever `/dev/ttyACM*` it sees. The git-tracked `systemcfg.json` isn't touched, so `git pull` in `update.sh` never conflicts.
+6a. **Prepare the bridge venv** (`host/tcp_serial_bridge/venv`, `pyserial` + `esptool`) while online, so the bridge can start on an offline AP-only Pi.
 7. **Pre-pull `os4ivmb/backyardhero:latest`** so the first boot doesn't need internet.
 8. **Install the `byh-host.service` systemd unit** that wraps `host/run/pi/start.sh`, plus path-watcher units for UI-driven AP configuration (`byh-ap-apply.service` + `.path`) and UI-driven system updates (`byh-update.service` + `.path`).
 9. **Configure the Pi's on-board WiFi as an isolated WPA2 access point** using `hostapd` + `dnsmasq`. The AP runs on a separate `/24` (default `192.168.42.0/24`) and the web UI is reachable at the gateway IP **and** at `backyardhero.local` via mDNS.
 10. **Install NAT** so AP clients can reach the internet through the Pi's other uplink (typically `eth0`). Sets `net.ipv4.ip_forward=1` via `/etc/sysctl.d/99-byh-ap-nat.conf` and adds an `iptables` MASQUERADE rule wrapped in `byh-ap-nat.service`.
-11. **Hand `/opt/backyardhero` ownership to your user** so you can rsync/edit code there without `sudo`.
+11. **Set up time sync.** The Pi has no RTC, so `fake-hwclock` restores roughly the right time at boot, and `systemd-timesyncd` is set to step quickly once any network appears. The **show-state NTP guard** (`byh-timesync-guard.path` + `.service`) watches `host/data/byh_show_state`, which the daemon writes as `idle` / `loaded` / `running`. While a show is loaded or running it pauses `systemd-timesyncd`, so the clock can't step under a show.
+12. **Hand `/opt/backyardhero` ownership to your user** so you can rsync/edit code there without `sudo`.
 
 Reboot once when the installer finishes. After that, the Pi is a self-contained controller.
 

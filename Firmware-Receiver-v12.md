@@ -31,4 +31,4 @@
 
 ## How to flash
 
-* Wired only — pre-OTA (which lands at [v15](Firmware-Receiver-v15)). **[Flashing a receiver](Flashing-a-Receiver#routine-flash)**.
+* Wired only — pre-OTA (which lands at [v15](Firmware-Receiver-v15)). **[Flashing a receiver](Flashing-a-Receiver#step-2--flash-with-flash_receiverpy)**.

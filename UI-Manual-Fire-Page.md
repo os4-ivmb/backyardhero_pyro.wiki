@@ -25,7 +25,8 @@ There is no tap-and-hold. A cue fires on click.
 
 Two tabs, split by transport:
 
-- **Native** — every enabled receiver is on one firing field, cues and all. Drag a receiver to where that rack sits (left / center / right). Positions persist in the browser. Cues do not fire while "Move receivers" is on. Continuity colors the cue buttons.
+- **Native**: every enabled receiver is on one firing field, with its cues. Each receiver card shows online/offline and battery. Drag a receiver to where its rack sits (left / center / right). Positions are saved in the browser; until you place them, receivers spread across the field in zone order. Cues don't fire while **Move receivers** is on. Continuity colors the cue buttons.
+  - **Staged-show assignments:** if a show is staged but not loaded, each cue it uses is labeled with the assigned item (name, `×N` quantity, or the fused line's name) and its image. You can work through a show's cues by hand without reading the timeline.
 - **Bilusocn** — one-way 433 MHz. Type a dipswitch zone from 1 to 128 (the TX encoder is not safe above that) and a fixed cue grid appears. There is no polled receiver row for these zones.
 
 A click posts:
@@ -38,13 +39,14 @@ A click posts:
 
 ## What it doesn't do
 
-- **No timing.** Manual fire is "right now". For sequenced firing, build a show.
-- **No preload.** The daemon sends each `fire <ident> <target-1>` immediately when you click. Latency is the typical RF round-trip (~3–22 ms).
+- **No timing.** Manual fire is "right now". To fire a planned sequence by hand, build a **manual-sequence** show and run it from the [Console](UI-Console-Page#sequence-shows). That uses the same `manual_fire` path, with steps, a fire key and optional stagger.
+- **No preload.** The daemon sends each `fire <ident> <target-1>` (or `433fire <pkg>`) the moment you click, as a priority command that skips the command window. Latency is the typical RF round-trip (~3–22 ms).
 - **No bulk fire.** One cue per click. (Multiple cues can be in flight simultaneously if you click fast — the daemon doesn't serialize them.)
 
 ## Implementation
 
-- `host/byh_app/backyardhero/src/components/manual/ManualFiring.jsx` — the page.
-- `host/byh_app/backyardhero/src/components/manual/ManualFirePanel.jsx` — the per-receiver fire grid.
+- `host/byh_app/backyardhero/src/components/manualFire/ManualFiring.jsx`: the page.
+- `host/byh_app/backyardhero/src/components/manualFire/ManualFirePanel.jsx`: gates, firing field, and Bilusocn tab.
+- `host/byh_app/backyardhero/src/components/mobile/panels/MobileManualFiring.jsx`: phone layout.
 - `host/pythings/pc_daemon/pc_daemon.py:handle_manual_fire` — the gating + dispatch.
 - `host/pythings/pc_daemon/protocol_handler/BYHProtocolHandler.py:handle_manual_fire` — the actual `fire` / `433fire` command.

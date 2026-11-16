@@ -1,178 +1,165 @@
 # Show lifecycle
 
-A temporal walkthrough of "what happens between selecting a show and watching the last cue go off". Read [Glossary and terms](Glossary-and-Terms) first if any vocabulary is unclear.
+A walk through everything between picking a show and the last cue going off. If any term is unclear, see [Glossary and terms](Glossary-and-Terms) first.
+
+This page covers **timeline shows**. Manual-sequence shows skip load and countdown entirely and fire step by step. See [Sequence shows](#sequence-shows) at the end.
 
 ## The phases
 
 ```
-  ┌──────────┐    ┌─────────┐    ┌─────────┐    ┌─────────┐    ┌─────────────────┐    ┌────────┐
-  │  Design  │ -> │  Stage  │ -> │  Load   │ -> │  Arm    │ -> │ Pre-check + T-N │ -> │  Run   │
-  └──────────┘    └─────────┘    └─────────┘    └─────────┘    └─────────────────┘    └────────┘
-                                                                                        │
-                                                                       Stop / Abort   │
-                                                              <───────────────────────┘
+ ┌────────┐  ┌───────┐  ┌───────────┐  ┌────────┐  ┌──────────────┐  ┌────────────────────┐  ┌─────┐
+ │ Design │→ │ Stage │→ │ Arm (key) │→ │  Load  │→ │ Start switch │→ │ Launch → precheck  │→ │ Run │
+ └────────┘  └───────┘  └───────────┘  └────────┘  │  (delegate)  │  │ → T-25 countdown   │  └──┬──┘
+                                                   └──────────────┘  └────────────────────┘     │
+                                                                  Pause / Stop / Abort  ◄────────┘
 ```
 
-Each phase has its own UI mode badge and its own daemon `RUN_STATE`. The interlocks below describe the exact transitions.
+The Console's main button always shows the **one** next action, worked out from the staged show and the daemon state (`ShowControl.jsx`). The top-bar mode badge (`useAppMode`) is driven only by daemon state.
 
 ---
 
-## Phase 1 — Design
+## Phase 1: Design
 
-You build the show in the **Editor** (Show Builder). You drop inventory items onto a timeline, optionally synced to one or more audio tracks, assign each item to a `zone:target` (a receiver and a cue number), and set per-show metadata (name, duration, authorization code, receiver list, optional spatial layout).
+You build the show in the **Editor**. You place inventory on a timeline (optionally synced to audio tracks), give each cue a `zone:target` (a receiver and a cue number), and set the show's name, authorization code, receiver list, and optional rack and spatial layout.
 
-The show lives only in the SQL `Show` row at this point. Nothing has been preloaded. The receivers don't know about it.
+At this point the show exists only as a SQL `Show` row. Nothing is preloaded.
 
-**Mode badge:** `Design` (default when no show is loaded).
-**Daemon `RUN_STATE`:** `OFF`.
-
----
-
-## Phase 2 — Stage
-
-You go to the **Console** page, search/pick the show you want to fire, and click **Stage**. The browser stores `stagedShowId` in localStorage; the Console UI refreshes to show the staged show's timeline (read-only), receiver health, and a big **Load show** button.
-
-Staging is a UI concept only — no daemon involvement, no state change in the backend. You can stage a show without the dongle even being plugged in.
-
-**Mode badge:** `Ready` once a show is staged (and the daemon is healthy).
+**Mode badge:** `Design`.
 
 ---
 
-## Phase 3 — Load
+## Phase 2: Stage
 
-Clicking **Load show** prompts for the show's authorization code. Once you type it, the UI does:
+On the **Console**, pick the show and click **Stage**. The browser saves `stagedShowId` in localStorage and the Console switches to the show's timeline (read-only), receiver health, and the load workflow. You can **Preview** the timeline and its audio here, scrubbing the cursor.
 
-1. **Pre-flight check.** Verifies every receiver in the show is enabled, online, and has enough cues (the [`useShowReceiverVerification`](Subsystem-Web-App#use-show-receiver-verification) hook). If any check fails, the button switches to **Resolve receivers** and won't proceed.
-2. **POST `/api/system/cmd_daemon`** with `{ "type": "load_show", "id": <showId> }`. The handler writes `/tmp/d_cmd/<ts>.json`.
-3. The daemon's `poll_command_dir` thread reads the file, calls `BYHProtocolHandler.load_show(showId)`.
-
-What `load_show` does:
-
-1. Reads the show row from SQLite, decompresses `display_payload`, runs `process_display_payload` to convert it into a sorted firing array (each entry is `{ startTime, zone, target, id }`).
-2. For every cue with a 2.4 GHz receiver (`async_fire = True`), groups by receiver and calls `load_async_fire_targets`.
-3. For each target receiver:
-   - Sends `startload <ident> <count> <showId>` to the dongle.
-   - Waits 50 ms.
-   - Sends chunked `showloadn` lines (up to 6 cues per line, 30 ms apart) — each `showloadn` is dynamically packed into a single 32-byte nRF24 frame.
-4. Sets `load_waiting = True` and returns. The "loaded" status only flips once **every receiver** reports `loadComplete = true` for the requested `showId` in its next ACK payload.
-
-The UI shows **Loading** with a spinner while the receivers are still confirming. Within ~1–2 seconds (depending on receiver count and cue density) the spinner clears and the mode badge flips to **Loaded**.
-
-**Mode badge:** `Loading` → `Loaded`.
-**Daemon `RUN_STATE`:** `OFF` → `OFF` (load is independent of run state).
-**Daemon `LOAD_STATE`:** `LOADING` → `LOADED`.
-
-If anything goes wrong — a receiver doesn't ACK, the protocol handler runs into an error, the start switch is wrongly engaged — the UI surfaces the failure as a red banner and the daemon writes it to `/data/log/daemon.err`.
-
-> **433 MHz cues are not preloaded.** They're stored on the host and bit-banged on the dongle's 433 MHz frontend at the cue's exact time during `run_show`. Bilusocn receivers are TX-only: they don't have memory and they don't know what time it is.
+Staging is UI-only. The daemon isn't involved, and you can stage with no dongle connected.
 
 ---
 
-## Phase 4 — Arm
+## Phase 3: Arm the box
 
-Two physical switches on the dongle gate the next phase:
+Before loading, the box must be in this state:
 
-| Switch | Required position |
-|--------|-------------------|
-| **Arm** | DOWN (ARMED) |
-| **Start / stop** | UP (STOP) |
+| Switch | Required |
+|--------|----------|
+| **ARM key** | ON |
+| **Start switch** | OFF |
 
-The daemon's `monitor_switch` thread reads the switch state from the dongle's `gpio_status` JSON and updates `is_armed` / `start_sw_active`. The UI shows them in the status bar.
+The Console holds the load button until both are true. It shows **Awaiting ARM** or **Start switch is ON**. The daemon refuses a load with the start switch on (`Cannot load a show when the START button is active`). Loading while disarmed would fail precheck straight away. The daemon gets the switch states from the dongle's `gpio_status` (`monitor_switch`, 10 Hz).
 
-**The interlock matters:** if the start switch is already down ("START") when you try to load, the daemon refuses (`Cannot load a show when the START button is active`). You have to flip it up first, load, *then* arm and flip the start switch.
+A receiver problem also blocks loading: a missing or disabled receiver, or too few cues. The button shows **Resolve receivers**, based on `useShowReceiverVerification`.
 
-**Mode badge:** `Loaded` → `Armed` once both interlocks are satisfied.
-**Daemon `RUN_STATE`:** `OFF` → `ARMED`.
-
----
-
-## Phase 5 — Pre-check + countdown
-
-This is where the **delegate-to-client** mechanism kicks in.
-
-By default, the daemon flag `delegate_start_to_client` (a.k.a. `dstc`) is **on**. With it on:
-
-1. You click **Launch** in the Console UI.
-2. Browser POSTs `{ "type": "start_show" }` → daemon receives, calls `start_schedule()`.
-3. Because `delegate_start_to_client` is true, the daemon does **not** start the show. It sets `waiting_for_client_start = True`, transitions `RUN_STATE` to `DELEGATE_WAIT`, and waits.
-4. The UI sees `waiting_for_client_start` and `dstc` and presents a **second Launch button**, this time labeled `Launch` with the live styling.
-5. Clicking it again POSTs `{ "type": "start_show" }` *again*, which the daemon now interprets as the operator's confirmation. It enters `start_schedule(from_delegate=True)`.
-
-Equivalently — and this is the intended workflow — flipping the **start switch** on the dongle to DOWN (START) drops a follow-up `start_schedule` from the switch monitor. The operator's hand on the box is the second confirmation.
-
-**Why two clicks / a switch?** Loading a show, picking a start time, and broadcasting "go" all happen on the laptop, but the actual go-no-go decision is a hardware concept. We mirror what big firing systems do: the box has to physically agree.
-
-Once `start_schedule(True)` runs:
-
-1. **Pre-check** (`run_precheck`):
-   - For every cue in the firing array, check the target receiver's reported `battery` ≥ `min_battery_to_fire_pct`.
-   - If `require_continuity` is on, check the receiver's continuity mask and confirm bit `(target - 1)` is set.
-   - Any failure → `fire_check_failures` populated, `RUN_STATE` goes to `STOPPED` with `ERR_STATE.DAEMON`. The UI shows the errors.
-2. **Pick `show_start_time`** as `now_ms + 25 s`. Broadcast `showstart <ident> <show_start_time> 0 <show_id>` (repeat 6) to every preloaded receiver.
-3. **Wait for `startReady=true` from every receiver.** Reissue `showstart` every 6 seconds to stragglers. If any receiver isn't ready by `show_start_time - 10 s`, abort with errors.
-4. **Countdown.** While `now < show_start_time`, send `play` to all async receivers every 3 seconds (keepalive in case a few packets dropped). The UI shows a big `T-NN.N` timer.
-
-**Mode badge:** `Pre-check` → `Countdown`.
-**Daemon `RUN_STATE`:** `ARMED` → `PRECHECK` → `COUNTDOWN`.
+**Mode badge:** still `Design` until a show is loaded. The status bar shows the armed state.
 
 ---
 
-## Phase 6 — Run
+## Phase 4: Load
+
+Click **Load show** and enter the show's **auth code**. The browser checks the code against the staged show, then POSTs `{ "type": "load_show", "id": <showId> }`. The daemon runs it on its slow lane.
+
+What happens on the daemon:
+
+1. Read the `Show` row and turn `display_payload` into a sorted firing array (`process_display_payload`), saved as `runtime_payload`.
+2. Add the show's Bilusocn 433 MHz zones as ephemeral receivers.
+3. Group 2.4 GHz cues by receiver. Duplicate positions are collapsed, keeping the earliest.
+4. Per receiver, send `startload <ident> <count> <showId>`, then `showloadn` frames of up to 6 cues each. With a dongle that acks commands this goes out as one windowed batch.
+5. Wait. The **load supervisor** re-sends to any receiver that is quiet for 3 s. After 4 attempts or 60 s the load fails and names that receiver.
+6. The show is **loaded** when every receiver reports `loadComplete` for this `showId`.
+
+While receivers confirm, the button changes to **Cancel load** (`abort_show_load`). A failure shows as a red banner and in `daemon.err`.
+
+> **433 MHz cues are not preloaded.** Bilusocn receivers are TX-only, with no memory and no clock. The host times them during the run and sends `433fire` to the dongle.
+
+**Mode badge:** `Ready` (loaded, prechecks passing) or `Standby` (loaded, fire-check failures). Once loaded and armed, `ARMED`.
+
+---
+
+## Phase 5: Start switch and Launch
+
+`delegate_start_to_client` (`dstc`) is **on** by default:
+
+1. Turn the box's **start switch ON**. The switch monitor calls `start_schedule()`. With delegation on, the daemon doesn't start yet. It sets `waiting_for_client_start`, lights `DELEGATE_WAIT`, and waits.
+2. The Console's button turns into **Launch** (live styling).
+3. Click **Launch**. That POSTs `start_show`, and the daemon runs `start_schedule(from_delegate=True)`.
+
+Both the hardware and the operator have to agree: the hand on the box, then the click.
+
+If delegation is off (`delegate_launch` with `do_it: false`), the start switch alone starts the show.
+
+The start runs on its own thread (`run_show`):
+
+1. **Precheck.** Every cue's receiver needs `battery ≥ min_battery_to_fire_pct`. With `require_continuity`, bit `target-1` of the receiver's continuity mask must be set. Any failure aborts (`ABORTED`) and is listed in the UI.
+2. **Re-`msync`** the dongle clock, so a dongle that rebooted unnoticed doesn't leave the receivers counting from boot.
+3. **Pick `show_start_time` = now + 25 s** and send `showstart <ident> <epoch_ms> 0 <showId> 6` (dongle repeat 6) to every preloaded receiver.
+4. **Wait for `startReady`** from all of them. Stragglers get the command again about every 6 s. If any aren't ready 10 s before T-0, the show aborts and sends `stop`.
+5. **Countdown:** `play <ident> 0 5` every 3 s as a keepalive. The Console shows `T-NN.N`.
+
+**Mode badge:** `LIVE` from `START_PENDING` onward.
+
+---
+
+## Phase 6: Run
 
 At T-0:
 
-- **2.4 GHz cues** fire from the receivers' own preloaded schedules. The host doesn't have to send anything per cue. Each receiver computes `getSynchronizedTime() - showStartTime` and walks its sorted cue table.
-- **433 MHz cues** are timed by the host's schedule loop. When `(time.time() - start_time_epoch_sms) >= cue.delay`, the daemon sends `433fire <BSC_pkg> x` to the dongle, which bit-bangs it on the 433 MHz line.
+- **2.4 GHz cues** fire from each receiver's preloaded schedule on its synchronized clock. The host sends nothing per cue.
+- **433 MHz cues** are timed by the host's schedule loop on the monotonic clock. Each one sends `433fire <pkg> x`.
 
-**During the show:**
+During the show:
 
-- The receivers' `RECEIVER_STATUS` ACK payloads keep flowing back. Continuity bits flip from "needed" (red) to "fired" (blue), then to "fired-out" (off) on the cue strip. Battery telemetry stays current.
-- The daemon's `time_cursor` increments and is published to `/tmp/fw_cursor`, which the WS server pushes to the browser. The Console timeline cursor sweeps left-to-right.
-- The dongle's command queue depth fluctuates with traffic. If you're firing many 433 cues simultaneously, you might see the queue depth spike.
+- Receiver telemetry keeps flowing back, and continuity on the cue strip changes as cues fire.
+- The daemon writes `fw_cursor` about once a second, and the Console cursor sweeps the timeline.
+- Show audio plays in the browser, or on the host's own output if host audio is enabled (then the browser mutes).
 
-**Pause:** flipping the start switch to UP mid-show. The daemon sends `pause` to all receivers; they freeze their local schedule. The host accumulates `pause_offset` so when you resume (flip start back DOWN) cues continue from where they left off.
+**Pause:** turn the start switch OFF mid-show. The daemon sends `pause <stamp>` to the receivers, which freeze their schedule. Turning it back ON, plus **Launch** in delegate mode, resumes. With timed-pause-capable firmware, every receiver resumes at the same scheduled instant about 1.5 s out. The host adds the paused time to `pause_offset`.
 
-**Stop / Abort:** clicking Abort in the UI, or flipping start UP and then *off* arming, sends `stop` to all receivers. The receivers immediately quit firing.
+**Stop / Abort:** the Console's **Abort**, turning the ARM key off, or turning on manual fire. `stop_all` sends `stop` to every receiver immediately, and again at +0.3 s and +1.0 s. Receivers still reporting `playing` after 2 s are named in an error. Abort works on a paused show too.
 
-**Lost host:** if a receiver doesn't hear from the dongle for the configured timeout (~8 s floor, adaptive based on the receiver's own measured poll cadence), it triggers a recovery flash on its main strip but **continues firing the show on schedule**. This is intentional: once preloaded and started, the show is committed. The radio dropping is not a reason to leave half a show un-fired in mortar tubes. (Stop has to come from a deliberate operator action.)
-
-**Mode badge:** `Live`.
-**Daemon `RUN_STATE`:** `RUNNING`.
+**Lost host:** a receiver that stops hearing the dongle keeps firing its show on schedule. Once preloaded and started, the show is committed. A dropped radio is not a reason to leave half a show sitting in mortar tubes. Stopping takes a deliberate operator action.
 
 ---
 
-## Phase 7 — End
+## Phase 7: End
 
-When the schedule's last cue has fired and the configured tail time has elapsed, the daemon sets `RUN_STATE` back to `STOPPED`. The show stays loaded — you can hit **Unload** to clear it from the receivers (sends `reset <ident> 0` to each).
+The host keeps the show "running" until the last cue's content ends (`startTime + duration`) plus `show_end_grace_seconds` (default 5). Then the protocol handler returns to its loaded state. The Console shows **Show finished** (or **Show aborted**).
 
-If you want to fire the same show again, you have to re-load, re-arm, and re-launch. Same flow as before.
+The show stays loaded. To run it again, turn the start switch off and back on. **Unload** clears it from the receivers.
 
 ---
 
-## Mode badge timeline
+## Mode badge reference
 
-A quick reference of what the top-bar mode badge shows at each phase:
+`useAppMode` checks these in order. The first match wins:
 
-| Phase | Mode badge | UI accent |
-|-------|------------|-----------|
-| no show staged | `Design` | neutral |
-| show staged, daemon healthy, not loaded | `Ready` | neutral |
-| show loading | `Loading` | neutral |
-| show loaded | `Loaded` | neutral |
-| arm switch flipped | `Armed` | red rail |
-| pre-check running | `Pre-check` | red rail |
-| pre-check passed, in countdown | `Countdown` | red rail |
-| at/after T-0, schedule running | `Live` | red rail + barber-pole |
-| schedule paused | `Paused` | red rail |
-| stop | `Stopped` | red rail |
-| manual fire mode engaged | `Manual fire` | red rail |
-| daemon offline | `Disconnected` | yellow |
+| Condition | Badge | Accent |
+|-----------|-------|--------|
+| No WS frame for 4.5 s, or `daemon_active` false | `Disconnected` | warn |
+| Protocol status `START_PENDING` / `START_CONFIRMED` / `STARTED`, or `show_running` | `LIVE` | live rail + barber-pole |
+| Armed and a show is loaded | `ARMED` | armed rail |
+| Manual-fire key on | `Manual Fire` | armed rail |
+| Show loaded, no fire-check failures | `Ready` | ok |
+| Show loaded, fire-check failures | `Standby` | neutral |
+| Otherwise | `Design` | neutral |
+
+`Fault` exists in `APP_MODES` but this hook never selects it. The hook also puts `mode-<id>` on `<html>` to switch the palette.
+
+---
+
+## Sequence shows
+
+A show whose `show_config.showType` is `manual_sequence` is fired by hand, one step at a time:
+
+1. Stage it. The Console shows the **sequence console** instead of the load/launch flow.
+2. Put the box in manual-fire posture: **ARM key**, **start switch** and **manual-fire key** all on.
+3. Press **Start** to make the fire key live. Each press of the show's fire key (or a bound Omni step button) fires the current step's cues with `manual_fire`, either all at once or staggered by `intervalMs`. Then it moves to the next step.
+4. **Jog** (←/→) moves between steps without firing. Press Start again afterwards before the fire key is live.
+
+There is no preload, no countdown and no receiver-side schedule. See [Console → Sequence shows](UI-Console-Page#sequence-shows).
 
 ---
 
 ## See also
 
-- [End-to-end show example](Example-Show-End-to-End) — concrete run with two receivers and four cues.
-- [UI Console page](UI-Console-Page) — the operator's view of every phase.
-- [PC daemon](Subsystem-PC-Daemon) — the implementation of `load_show` / `run_show`.
-- [BYH protocol handler](Subsystem-PC-Daemon#byhprotocolhandler) — `load_async_fire_targets`, `run_precheck`, `run_show`.
+- [End-to-end show example](Example-Show-End-to-End): a concrete run with two receivers and four cues.
+- [UI Console page](UI-Console-Page): the operator's view of every phase.
+- [PC daemon](Subsystem-PC-Daemon): `load_show`, `run_show`, stop and pause.

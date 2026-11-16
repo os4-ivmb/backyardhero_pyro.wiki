@@ -89,18 +89,17 @@ dmesg | tail -20    # confirms the USB enumeration line
 
 On Raspberry Pi 4/5 the dongle usually shows up as `/dev/ttyACM0`. On x86 Linux, same.
 
-Edit `host/config/systemcfg.json` and set the `dongle_port` field:
+Set the port **after** the stack is up (Step 6), in **Settings → Base → Connection**: link **USB**, serial port `/dev/ttyACM0`. Saving writes it to `host/config/systemcfg.user.json` and switches the bridge immediately. You don't need to edit the git-tracked `systemcfg.json`. To set it before first start, create `host/config/systemcfg.user.json`:
 
 ```json
 {
-  "host_version": 0.08,
   "system": {
-    "dongle_port": "/dev/ttyACM0",
-    "dongle_baud": 115200,
-    "dongle_protocol": "BKYD_TS_HYBRID"
+    "dongle_port": "/dev/ttyACM0"
   }
 }
 ```
+
+The bridge reads this file at startup. If the port is wrong or changes, it also looks for the dongle by USB vendor ID.
 
 **Tip:** if you have multiple USB-CDC devices and the order shifts on reboot, give the dongle a stable name with a udev rule. Example `/etc/udev/rules.d/99-byh-dongle.rules`:
 

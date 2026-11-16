@@ -70,8 +70,8 @@ The hosted pair to install today is **receiver v25 + dongle v29**. The pair in s
 
 | Scenario | Receiver | Dongle |
 |----------|----------|--------|
-| First-time flash (fresh board) | [Flashing a receiver](Flashing-a-Receiver#first-flash) | [Flashing a dongle](Flashing-a-Dongle#first-flash) |
-| Routine wired update | [Flashing a receiver → routine flash](Flashing-a-Receiver#routine-flash) | [Flashing a dongle → routine flash](Flashing-a-Dongle#routine-flash) |
+| First-time flash (fresh board) | [Flashing a receiver](Flashing-a-Receiver#flash_receiverpy---full) | [Flashing a dongle](Flashing-a-Dongle#step-2--flash-with-flash_donglepy) |
+| Routine wired update | [Flashing a receiver → routine flash](Flashing-a-Receiver#step-2--flash-with-flash_receiverpy) | [Flashing a dongle → routine flash](Flashing-a-Dongle#step-2--flash-with-flash_donglepy) |
 | Update without removing receivers from the field | [OTA Flashing](OTA-Flashing) | n/a (dongle is wired-only) |
 
 ## File naming
@@ -85,4 +85,4 @@ os4_receiver_v<N>.partitions.bin   - partition table        (flash @ 0x8000)
 os4_receiver_v<N>.boot_app0.bin    - OTA next-app pointer   (flash @ 0xe000)
 ```
 
-Dongle binaries follow the same convention (`os4_dongle_v<N>.*`). The default ESP32-S2 partition layout sandwiches NVS at `0x9000–0xdfff`, so flashing only those four regions preserves the chip's NVS — and therefore the receiver's `NODE_ID` / `RECEIVER_IDENT`. See [Flashing a Receiver](Flashing-a-Receiver#nvs-preservation) for details.
+Dongle binaries follow the same convention (`os4_dongle_v<N>.*`). The default ESP32-S2 partition layout sandwiches NVS at `0x9000–0xdfff`, so flashing only those four regions preserves the chip's NVS — and therefore the receiver's `NODE_ID` / `RECEIVER_IDENT`. See [Flashing a Receiver](Flashing-a-Receiver#how-nvs-is-preserved) for details.

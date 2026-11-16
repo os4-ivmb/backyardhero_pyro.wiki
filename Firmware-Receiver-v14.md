@@ -35,4 +35,4 @@
 
 ## How to flash
 
-* **[Flashing a receiver → routine flash](Flashing-a-Receiver#routine-flash)** — the modern flow assumes v14+.
+* **[Flashing a receiver → routine flash](Flashing-a-Receiver#step-2--flash-with-flash_receiverpy)** — the modern flow assumes v14+.

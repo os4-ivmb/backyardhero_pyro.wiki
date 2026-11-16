@@ -24,7 +24,7 @@ Maintenance and bug-fix release on top of [v22](Firmware-Receiver-v22)'s receive
 ## How to flash
 
 * Already in the field? — **[OTA flashing](OTA-Flashing)** (only needs `os4_receiver_v23.bin`).
-* On the bench? — **[Flashing a receiver](Flashing-a-Receiver#routine-flash)**.
+* On the bench? — **[Flashing a receiver](Flashing-a-Receiver#step-2--flash-with-flash_receiverpy)**.
 
 ## Compatibility
 

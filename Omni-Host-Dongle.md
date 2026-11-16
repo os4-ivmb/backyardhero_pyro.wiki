@@ -105,7 +105,7 @@ The binding lives in the controller, not in the Omni.
 
 ## USB dongle
 
-Hub switch open at power-up. The Omni waits until the host opens the USB CDC port (115200 8N1, 2 KB RX buffer, 50 ms TX timeout) and then speaks the dongle line protocol: text commands and JSON lines, one command per line. The laptop reaches it through the TCP-serial bridge exactly as it reaches a clip-on dongle. Set **USB** under Settings → Dongle. See [Connecting the dongle](Connecting-the-Dongle).
+Hub switch open at power-up. The Omni waits until the host opens the USB CDC port (115200 8N1, 2 KB RX buffer, 50 ms TX timeout) and then speaks the dongle line protocol: text commands and JSON lines, one command per line. The laptop reaches it through the TCP-serial bridge exactly as it reaches a clip-on dongle. Set **USB** under Settings → Base. See [Connecting the dongle](Connecting-the-Dongle).
 
 On-board LEDs, all three together:
 
@@ -114,7 +114,7 @@ On-board LEDs, all three together:
 | Pulsing blue | USB port is not open. |
 | Solid green | The host has the port open. |
 
-`reboot` (and `restart`) prints `C+ reboot`, flushes, and `esp_restart()`s. The bridge reconnects. Settings → Dongle → Reboot sends that.
+`reboot` (and `restart`) prints `C+ reboot`, flushes, and `esp_restart()`s. The bridge reconnects. Settings → Base → Reboot sends that.
 
 ## Hub dongle
 
@@ -205,7 +205,7 @@ The phone edits these from the hub settings sheet. The laptop can send the same 
 
 1. Power the Omni with the host module fitted and the hub switch closed. Wait for the pulsing yellow LEDs.
 2. Join the laptop to `BYH-Hub-XXXX` (password `backyardhero`, unless you changed it). The AP has no route to the internet. That is the whole point: the show network is the Omni.
-3. In the host app, Settings → Dongle, set the link to **Wireless** and the hub address to `192.17.76.1`. Save. The bridge probes `GET http://192.17.76.1/api/info` and then opens `ws://192.17.76.1/ws`.
+3. In the host app, Settings → Base, set the link to **Wireless** and the hub address to `192.17.76.1`. Save. The bridge probes `GET http://192.17.76.1/api/info` and then opens `ws://192.17.76.1/ws`.
 
 ```
 [ Daemon (in Docker) ]

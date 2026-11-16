@@ -4,7 +4,7 @@ You have three paths for putting new firmware on the dongle, all of which use th
 
 1. **CLI on a dev box** — `devices/utils/build_dongle.sh` + `devices/utils/flash_dongle.py`. Same shape as `flash_receiver.py` — self-bootstrapping Python venv, auto-port-detection, auto-retry on auto-reset failure.
 2. **One-button on the Pi** — `sudo host/run/pi/update_dongle.sh`. Pulls the latest firmware from the repo, builds it on the Pi, flashes whatever's plugged in at `/dev/byh_dongle`. Use this when the Pi is the controller and the dongle is physically attached to it.
-3. **From the web UI** — **Settings → Debug → Dongle firmware update**. The daemon talks to a host-side flash server which drives the same esptool. No SSH session required. This is the "operator updates the dongle from their phone" flow.
+3. **From the web UI**: **Settings → Debug → Base firmware update**. The daemon talks to a host-side flash server which drives the same esptool. No SSH session required. This is the "operator updates the dongle from their phone" flow.
 
 Unlike receivers, the dongle has no `NODE_ID` and no NVS-backed state — `rfChannel`, `rfSystemId`, and `debugMode` are RAM-only and re-pushed by the host on every reconnect. So **every flash mode is safe with respect to dongle-side state**. There's nothing analogous to receiver provisioning.
 
@@ -140,12 +140,17 @@ It briefly stops `byh-host.service` so the bridge isn't holding the serial port 
 
 ## From the UI: Dongle firmware update panel
 
-Open **Settings → Debug → Dongle firmware update**. This panel is the "operator can update the dongle from their phone" path:
+Open **Settings → Debug → Base firmware update**. This lets an operator update the dongle (or an Omni host dongle) from the browser, even from a phone:
 
-1. **Pre-staged binaries.** The panel reads whatever's in `devices/os4_dongle/bin/` and shows the newest `os4_dongle_v<N>.bin`. If you want to flash a different version, run `build_dongle.sh` first (or roll back by editing the symlink). The panel currently doesn't upload its own `.bin` — it always uses the pre-built one already on the host.
-2. **Click "Update dongle".** The Next.js handler writes a small JSON manifest into `/tmp/ota_staging/<job>/` (bind-mounted from the host so the bridge process can see it).
-3. The daemon detects the request and POSTs to the **host-side flash server** at `http://host.docker.internal:9001/flash_dongle`. The flash server is part of the `tcp_serial_bridge` process and runs natively on the host (because the dongle's USB device lives there, not in the container).
-4. The flash server pauses the bridge's serial forwarder so esptool has clean access to the dongle, then forks the same `_spawn_esptool` helper that `flash_dongle.py` uses. The UI polls `GET /flash_dongle/status` every ~200 ms and renders the job's phase.
+1. **Pick the image.** The panel shows the dongle's running version and board type, and the latest published version for that product (`os4_dongle` or `byh_omni`).
+   - **Flash latest** (`POST /api/system/flash_latest`, `device: "dongle"`) downloads that image from `backyard-hero.com/download/firmware/`, checks the `0xE9` magic, and stages it. It refuses if the board type hasn't been reported yet, or if the running version is newer than the latest of that product. That usually means a pre-v35 Omni reporting as a dedicated dongle.
+   - **Open flasher** → choose a local app image (4 MB max) → **Start flash** (`POST /api/system/dongle_flash`).
+   The flash is **app-only** (one `.bin` at `0x10000`). For bootloader/partitions, use `flash_dongle.py --full`.
+2. The API stages the file under `$BYH_RUN_DIR/ota_staging/<job>/` and queues `dongle_flash_start`.
+3. The daemon (`DongleFlashDriver`) reads the staged file and POSTs it **inline as base64** to the bridge's flash server at `http://host.docker.internal:9001/flash_dongle` (`127.0.0.1:9001` in the desktop app). No shared folder is needed between the container and the host. The flash server is part of the `tcp_serial_bridge` process on the host, because the dongle's USB device lives there.
+4. The flash server releases the bridge's serial port so esptool has the dongle to itself, then runs the same esptool helper `flash_dongle.py` uses. The daemon polls `GET /flash_dongle/status` at about 5 Hz and publishes it as `dongle_ota`, which the UI renders.
+
+Blocked while a show is loaded, while armed, or during a receiver OTA. The UI doesn't block a wireless hub link, but the flash needs the board on USB, so plug it in first.
 
 ### Phases the UI shows
 
@@ -196,7 +201,7 @@ devices/os4_dongle/bin/
 |----------|------------------|
 | You're developing on a Mac / Linux box and have the dongle plugged into your laptop. | CLI: `build_dongle.sh && flash_dongle.py` |
 | You're running on a Pi controller, SSH'd in, want to upgrade the dongle's firmware to whatever the upstream repo currently says. | `sudo update_dongle.sh` |
-| You're a non-technical operator at the launch site, the Pi is the controller, and you got a "please update the dongle firmware to v17" instruction. | UI: Settings → Debug → Dongle firmware update |
+| You're a non-technical operator at the launch site, the Pi is the controller, and you got a "please update the dongle firmware to v17" instruction. | UI: Settings → Debug → Base firmware update → **Flash latest** |
 | First-time flash on a brand-new chip you just soldered, or recovery after a partition-table corruption. | CLI: `flash_dongle.py --full` |
 | Dongle is firmly bricked and won't respond to anything. | CLI: `flash_dongle.py --full` after manually mashing BOOT+RESET to force ROM bootloader entry. |
 

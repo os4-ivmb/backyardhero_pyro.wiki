@@ -1,98 +1,107 @@
 # UI: Status bar and modes
 
-Two pieces of UI chrome that show up on every page: the **mode badge** in the top bar, and the **status bar** at the bottom. They're how the operator answers "is the system healthy and what's it doing right now?" without leaving whatever page they're on.
+Two pieces of chrome appear on every page: the **mode badge** in the top bar and the **status bar** at the bottom. Together they tell the operator whether the system is healthy and what it's doing, from any page.
 
 > 📷 *Screenshot placeholder: the full Backyard Hero shell with the mode badge top-right and the status bar across the bottom.*
 
 ## The mode badge (top right)
 
-A single-word indicator that tells you the operational mode of the entire system. Lives in `TopBar.jsx` and is computed by the `useAppMode` hook from daemon state.
+A one-word summary of the whole system. `TopBar.jsx` renders it through `ModeBadge.jsx`. The `useAppMode` hook (`src/design/useAppMode.js`) computes it from **daemon state only**.
 
-| Mode | Meaning | Color cue |
-|------|---------|-----------|
-| **Disconnected** | No WS connection or daemon hasn't reported in >5 s. | Yellow |
-| **Design** | No show is staged. | Neutral |
-| **Ready** | Show is staged, daemon is healthy, system is not loaded. | Neutral |
-| **Loading** | Show is being preloaded onto receivers. | Neutral, with spinner |
-| **Loaded** | All receivers report `loadComplete` for the staged show. | Neutral |
-| **Armed** | Arm switch is engaged + start switch is in STOP. | Red rail visible |
-| **Pre-check** | `run_precheck` is running. | Red rail |
-| **Countdown** | T-N timer is running before show start. | Red rail |
-| **Live** | Show is running. | Red rail + animated barber-pole |
-| **Manual fire** | Manual fire mode is engaged (start + arm + manual fire all on). | Red rail |
-| **Paused** | Show is paused mid-run. | Red rail |
-| **Stopped** | Show was stopped (manually or by error). | Red rail |
+The rules are checked in this order, and the first match wins:
 
-The "armed rail" is a thin barber-pole strip on the side of the UI that appears when mode is armed/live/manual fire. It's a peripheral cue — you can see in your peripheral vision that the system is "hot" while focused on a different page.
+| Mode | Condition | Tone |
+|------|-----------|------|
+| **Disconnected** | No WS frame for 4.5 s (browser clock), or `daemon_active` false | warn |
+| **LIVE** | Protocol status `START_PENDING`, `START_CONFIRMED` or `STARTED`, or `show_running`. Covers precheck, countdown, run and pause | live rail + animated barber-pole |
+| **ARMED** | ARM key on **and** a show loaded | armed rail |
+| **Manual Fire** | Manual-fire key on | armed rail |
+| **Ready** | Show loaded, no fire-check failures | ok |
+| **Standby** | Show loaded, fire-check failures present | neutral |
+| **Design** | Everything else (nothing loaded) | neutral |
 
-Precedence (highest to lowest, so e.g. `Live` always wins over `Loaded`): `Live > Armed > Manual fire > Countdown > Pre-check > Loaded > Ready > Design > Disconnected`.
+`APP_MODES` also defines **Fault**, but the hook never returns it. The finer states (loading, countdown, paused, finished) appear on the Console's main button, not on the badge. See [Console](UI-Console-Page).
+
+The hook adds `mode-<id>` to `<html>`, and `globals.css` switches the accent tokens from that. The **armed rail** is a thin barber-pole strip on the edge of the window in armed / live / manual-fire modes. You can see the system is "hot" out of the corner of your eye while working on another page.
+
+The hook re-evaluates every second. If the daemon goes quiet without the socket closing, the badge still drops to **Disconnected** after 4.5 s.
 
 ## The status bar (bottom of every page)
 
-A horizontal strip with system-health indicators. From left to right:
+Two groups of indicators, plus banners above them.
 
 ### Link
 
-A WebSocket connection indicator + daemon freshness signal.
-
-| Color | Meaning |
-|-------|---------|
-| Green | WebSocket connected and the last `fw_last_update` was within ~5 s. |
-| Yellow | WebSocket disconnected, or `fw_last_update` is older than 5 s. Browser will auto-reconnect with backoff. |
-| Red | Persistent failure (multiple reconnect attempts). |
-
-Click to expand a small panel with the last few `fw_d_error` lines from the daemon error log.
+The WebSocket from this browser to the WS server. It shows **Link** when connected and receiving frames, and a disconnected state otherwise. Clicking it disconnects or reconnects. Reconnects back off exponentially from 0.5 s up to 5 s.
 
 ### Daemon
 
-`Daemon: ON` (green) or `Daemon: ?` (yellow). Driven by the daemon's `device_running` flag (which itself is "have I seen serial traffic in the last 10 s").
+`Active` (ok) or `Down` (danger), from `fw_state.daemon_active` (a daemon heartbeat within 10 s). It shows `—` while the link is down.
 
-### Dongle
+### Base
 
-Shows the active protocol (e.g. `BKYD_TS_HYBRID`), a small TX activity pulse (lights up briefly on every command sent), and an optional command-queue saturation bar (depth / capacity from the dongle's `q`/`qmax`).
+The dongle, or an Omni acting as the host dongle. An icon shows the link (USB or wireless hub) and the target (port or hub address).
 
-States:
-- **Green** — protocol loaded, dongle responding to the per-second status frame.
-- **Yellow ("Silent")** — dongle hasn't sent a status frame in >10 s. Click the **Restart** button next to it to ask the daemon to re-send `select_serial` to the bridge (which will close and reopen the port). If that doesn't help, see [Connecting the dongle](Connecting-the-Dongle).
-- **Red ("Device error")** — the daemon hit a hard serial error.
+| Label | Meaning |
+|-------|---------|
+| Protocol name (e.g. `BKYD_TS_HYBRID`), ok | Dongle heard in the last 10 s and a protocol handler is bound |
+| **Unbound** (warn) | Dongle heard, but no protocol handler yet |
+| **Silent** (danger) | No dongle status for 10 s. A **Restart** button appears. It re-sends `select_serial` with the current port/link, so the bridge reopens the USB port or the hub WebSocket |
+| `—` | Link or daemon down, so it can't be known |
+
+Also in this group:
+
+- A **TX** dot that pulses while the daemon is sending (`device_is_transmitting`).
+- An **Update vN** badge when the running dongle firmware is older than the latest published one. Flash it from Settings → Debug → Base firmware update.
+- An 8-segment **command-queue** bar (`dongle_cmd_queue.depth / capacity`), shown when the dongle reports `qmax`.
+
+If **Restart** doesn't help, see [Connecting the dongle](Connecting-the-Dongle).
 
 ### Receivers
 
-`Receivers: M / N online` where N is the count of enabled `BKYD_TS_24_1` receivers in the SQL `Receivers` table and M is how many of those have reported in within the last 8 s. Bilusocn receivers don't count (they have no uplink and are always "assumed operational").
-
-If M < N, click to expand and see which receivers are offline.
+`online / total`. Only pollable receivers count: enabled rows that aren't a TX-only type, so Bilusocn units are left out. A receiver is online if its `lmt` is under 10 s old, by the server clock. The tone is ok when all are online, warn when some are, and danger when none are.
 
 ### Show
 
-If a show is loaded: shows the show name and a small Run/Pause/Stop indicator.
-If running: a `T+NN.N` show clock that increments in real time.
+`—` (nothing loaded), **Loaded**, or **Running**.
 
 ### Cursor
 
-A read-out of `fw_cursor` (current playback time in seconds, updated ~1 Hz). Mostly useful for diagnostics — the timeline cursor on the Console page is the primary visualization.
+`fw_cursor` as `m:ss`, updated about once a second. The Console timeline cursor is the main view; this is a quick read-out.
 
 ### Manual fire
 
-When manual fire mode is engaged, a red **MANUAL FIRE** badge appears here. When it's off, the badge is hidden.
+A pulsing **Manual fire active** badge while the mode is Manual Fire.
+
+### Override banner
+
+`GpioOverrideBar` sits right above the status bar while any switch input (arm, start, manual fire) is forced in software from Settings → Base → Switch input overrides. It offers a one-tap **Clear**. It's loud on purpose: an override replaces the box's real switch readings.
 
 ## Toasts
 
-Daemon errors (`fw_d_error`) surface as transient toasts in the bottom-right corner. They auto-dismiss after a few seconds; persistent errors stay visible until you click the X. The full error log is also accessible from the **Settings → Debug** tab.
+New entries in `fire_check_failures`, `proto_handler_errors`, `fw_error` and `fw_d_error` become toasts in the bottom-left corner, at most 5 at a time. Each stays for 30 s unless dismissed. Only daemon-log lines from the last 5 minutes are toasted, so a reconnect doesn't replay old errors.
+
+## Mobile
+
+Below 768 px the status bar becomes `MobileStatusBar`: a compact strip (Link, Receivers, Show) with a swipe-up sheet for the rest. It opens the same WebSocket.
 
 ## Behavior during disconnect
 
 If the WebSocket drops:
-- Mode badge → **Disconnected**.
-- Status bar Link → yellow.
-- All consumers of `useStateAppStore` see stale data (the last good payload).
-- Browser attempts reconnect with exponential backoff (1 s → 2 s → 4 s → ...).
 
-You can keep working in the Editor / Inventory / Settings — they don't need live state. Console actions that require the daemon (Load, Launch, Abort) will show errors if attempted, since the API write would succeed but the daemon obviously can't do anything about it.
+- The mode badge shows **Disconnected** within 4.5 s.
+- Daemon and Base show `—`.
+- Components keep the last good payload.
+- The browser reconnects with backoff.
+
+The Editor, Inventory and most of Settings keep working, because they don't need live state. Console actions still POST successfully (the command file is written), but nothing happens until the daemon is back.
 
 ## Implementation files
 
-- `host/byh_app/backyardhero/src/components/shell/TopBar.jsx` — top bar including mode badge and tab list.
-- `host/byh_app/backyardhero/src/components/shell/StatusBar.jsx` — the entire bottom strip + the WebSocket loop.
-- `host/byh_app/backyardhero/src/components/shell/AppShell.jsx` — the 3-row grid layout, the armed rail.
-- `host/byh_app/backyardhero/src/components/shell/useAppMode.js` — the mode derivation rules.
-- `host/byh_app/backyardhero/src/components/shell/ModeBadge.jsx` — the visual badge.
+- `src/components/shell/TopBar.jsx`: top bar with the mode badge and tab list.
+- `src/components/shell/StatusBar.jsx`: the bottom strip, the WebSocket loop, and the error-to-toast pipeline.
+- `src/components/shell/GpioOverrideBar.jsx`: the override banner.
+- `src/components/shell/AppShell.jsx`: the 3-row grid and the armed rail.
+- `src/components/shell/ModeBadge.jsx`: the badge itself.
+- `src/design/useAppMode.js`: the mode rules.
+- `src/components/mobile/MobileStatusBar.jsx`: the mobile variant.

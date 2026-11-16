@@ -1,12 +1,12 @@
 # Subsystem: Database (SQLite)
 
-Backyard Hero stores all persistent data in a single SQLite file at **`/data/backyardhero.db`** (mounted from the host as `host/data/backyardhero.db`). It's accessed through `better-sqlite3` from the Next.js app — `host/byh_app/backyardhero/src/util/sqldb.js` is the only module that opens it.
+Backyard Hero stores its persistent data in one SQLite file, **`$BYH_DATA_DIR/backyardhero.db`**. That is `/data/backyardhero.db` in Docker (host path `host/data/backyardhero.db`) and the per-user data dir in the desktop app. The Next.js app opens it with `better-sqlite3`, and `host/byh_app/backyardhero/src/util/sqldb.js` owns the schema. API routes reach it through the SQLite repository adapter (`src/data/sqlite/`), never directly. The hosted Cloud Builder uses a Supabase adapter with the same interface instead. See [Web app → Deploy profiles](Subsystem-Web-App#deploy-profiles).
 
 The Python daemon also reads from it (via `sqlite3` stdlib) for show data and receiver definitions, but the schema is owned by `sqldb.js`.
 
 ## When and how it gets created
 
-`sqldb.js` is imported at Next.js boot. It runs `initializeDatabase()` which:
+The connection is opened **lazily**: the first `getDb()` call (the first API request that needs data) opens the file and runs `initializeDatabase()`. That keeps the native addon from loading in a cloud build. `initializeDatabase()`:
 
 1. Creates each table with `CREATE TABLE IF NOT EXISTS`.
 2. Runs idempotent `ALTER TABLE ADD COLUMN` migrations (catches "duplicate column name" errors and ignores them).
@@ -38,7 +38,9 @@ The complete description of one firework show.
 | `audio_file` | `TEXT` | JSON: per-track audio file paths + offset. |
 | `receiver_locations` | `TEXT` | JSON: lat/lng for each receiver, plus map view metadata. |
 | `receiver_labels` | `TEXT` | JSON: receiver id → display label (legacy parallel map; kept in sync from `show_receivers`). |
-| `show_receivers` | `TEXT` | JSON: `[{ id, label?, cues }, ...]` — the per-show receiver target grid. |
+| `show_receivers` | `TEXT` | JSON: `[{ id, kind, cues, label? }, ...]`, the per-show receiver target grid. Bilusocn zones live here, not in `Receivers`. |
+| `show_config` | `TEXT` | JSON: show type (`timeline` / `manual_sequence`), fire key, and steps. `NULL` = timeline show. |
+| `archived_at` | `TIMESTAMP` | Set when the show is archived (hidden from the default show list). `NULL` = active. |
 
 ### `inventory`
 
@@ -109,10 +111,20 @@ Source of truth for the dongle's poll list.
 | `configuration_version` | `INTEGER NOT NULL DEFAULT 1` | Bumped on every UPDATE so other components can detect changes. |
 | `fw_version` | `INTEGER` | Reported by the receiver via `RECEIVER_CONFIG_RESPONSE`. NULL until first response. |
 | `board_version` | `INTEGER` | Same. |
+| `board_type` | `INTEGER` | Reported by the receiver: `0` = dedicated `os4_receiver`, `1` = Omni. Picks the firmware product for **Flash latest**. NULL until the first config response. |
 | `cues_available` | `INTEGER` | Reported by the receiver: physically usable cues per its NUM_BOARDS detection. |
 | `config_data` | `TEXT NOT NULL DEFAULT '{}'` | JSON: writable per-receiver runtime config, e.g. `{ "fire_duration_ms": 250 }`. |
 | `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` | |
 | `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` | |
+
+### Cloud Sync tables
+
+`src/util/cloudSync/state.js` creates two more tables the first time Cloud Sync is used:
+
+| Table | Purpose |
+|-------|---------|
+| `cloud_sync_account` | One row (`id = 1`): signed-in account email, cloud URL, and session tokens. |
+| `sync_state` | `(entity, local_id) → cloud_id` plus `last_pushed_hash` / `last_pushed_at`, so a re-push skips unchanged rows. |
 
 ## Important relationships
 
@@ -124,7 +136,7 @@ Source of truth for the dongle's poll list.
 
 | Table | Reader | Writer |
 |-------|--------|--------|
-| `Show` | UI (Editor, Console), daemon (`load_show`) | UI (Editor save) |
+| `Show` | UI (Editor, Console), daemon (`load_show`), host audio player (`audio_file`) | UI (Editor save, archive), daemon (`runtime_payload` at load) |
 | `inventory` | UI (Inventory, Editor), Python `process_firing_profiles.py` | UI |
 | `inventoryFiringProfile` | UI | Python `process_firing_profiles.py`, UI (manual edits in `ShotProfileModal`) |
 | `racks` | UI, daemon (only via show payload) | UI |
@@ -132,7 +144,9 @@ Source of truth for the dongle's poll list.
 
 ## Backups
 
-There's no automatic backup. To snapshot:
+**From the UI:** Settings → Data → *Backup and transfer* (`/api/system/data`). **Export** downloads the live database file. **Import** uploads a `.db` (200 MB max). The import checks that `Show`, `inventory`, `Receivers` and `racks` exist, keeps the current file as `backyardhero.db.backup-<timestamp>`, closes the connection, swaps the file in, and reopens. Use this to move a host to another machine. Uploaded audio and images are **not** part of the export.
+
+There's no automatic backup. To snapshot from a shell:
 
 ```bash
 sqlite3 host/data/backyardhero.db ".backup /tmp/backyardhero-$(date +%Y%m%d).db"
@@ -140,13 +154,13 @@ sqlite3 host/data/backyardhero.db ".backup /tmp/backyardhero-$(date +%Y%m%d).db"
 
 (Or just copy the file — SQLite is single-file and `WAL` mode isn't enabled by default, so a plain copy works as long as no transaction is in progress.)
 
-To restore: replace `/data/backyardhero.db` and restart the container.
+To restore by hand: replace `$BYH_DATA_DIR/backyardhero.db` and restart the container or app.
 
 ## Schema evolution
 
 If you need to add a column:
 1. Add it to the `CREATE TABLE` statement in `sqldb.js`.
 2. Wrap an `ALTER TABLE ... ADD COLUMN` in a try/catch the same way existing migrations do.
-3. Restart Next.js. The migration runs once on every boot; subsequent boots no-op.
+3. Restart Next.js. The migration runs on the first database access after every start; it does nothing once the column exists.
 
 If you need to drop or modify a column, you have to recreate the table — see `migrateInventoryRemoveLegacyTypeCheck()` in `sqldb.js` for the pattern (CREATE shadow table, copy data, DROP original, RENAME shadow).

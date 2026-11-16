@@ -26,6 +26,8 @@ That runs, in order:
 
 Pass `-y` to skip the confirmation prompt. The script prints what it's about to do up-front and asks "Continue? [Y/n]".
 
+> **Uploaded audio and images.** Show audio and inventory images uploaded in the UI are stored inside the container (`/app/byh_app/public/uploads`), not in `host/data`. An image update recreates the container, and those files are gone afterwards. Shows keep their track references but the audio won't play. Re-upload after updating, or copy them out first with `docker cp firework-system:/app/byh_app/public/uploads ./uploads-backup`.
+
 ---
 
 ## Selective flags
@@ -156,7 +158,7 @@ That script (also under `host/run/pi/`) does:
 2. `devices/utils/build_dongle.sh` to compile the new `.bin`.
 3. `devices/utils/flash_dongle.py` to flash it via esptool over `/dev/byh_dongle`.
 
-See [Flashing a Dongle](Flashing-a-Dongle) for the full background. You can also kick the flash directly from the UI (**Settings → Debug → Dongle firmware update**), which skips the rebuild and just uses whatever `.bin` is already in `devices/os4_dongle/bin/`.
+See [Flashing a Dongle](Flashing-a-Dongle) for the full background. You can also flash from the UI (**Settings → Debug → Base firmware update**). **Flash latest** downloads the newest published image for the board, and **Open flasher** takes a `.bin` you choose. Neither needs a local build.
 
 ---
 
@@ -180,7 +182,7 @@ sudo systemctl status byh-host
 sudo journalctl -u byh-host -f
 ```
 
-From the UI, the **About** dialog (Settings → About, when present) shows the current `host_version` from `systemcfg.json` and the running image digest.
+In the UI, the version footer at the bottom of every Settings tab shows the running host version (`host_version`) and dongle firmware, and whether a newer dongle firmware is published.
 
 ---
 
@@ -209,7 +211,7 @@ sudo systemctl restart byh-host
 
 This rolls back host scripts but **doesn't** roll back the Docker image. Combine with option 1 if both need to revert together.
 
-**3. Reinstall from scratch on a clean Pi OS.** Heavy-handed, but the surest: flash a fresh Raspberry Pi OS (64-bit) card and re-run the [Pi install script](Pi-Install-Script). Back up `/opt/backyardhero/host/data/` and `/opt/backyardhero/host/config/systemcfg.json` first, then drop them back in after the reinstall.
+**3. Reinstall from scratch on a clean Pi OS.** Heavy-handed, but the surest: flash a fresh Raspberry Pi OS (64-bit) card and re-run the [Pi install script](Pi-Install-Script). Back up `/opt/backyardhero/host/data/` and `/opt/backyardhero/host/config/systemcfg.user.json` first (Settings → Data → Export also gives you the database), then drop them back in after the reinstall.
 
 ---
 

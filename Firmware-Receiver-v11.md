@@ -29,4 +29,4 @@
 
 ## How to flash
 
-* Wired only. **[Flashing a receiver](Flashing-a-Receiver#routine-flash)**.
+* Wired only. **[Flashing a receiver](Flashing-a-Receiver#step-2--flash-with-flash_receiverpy)**.
