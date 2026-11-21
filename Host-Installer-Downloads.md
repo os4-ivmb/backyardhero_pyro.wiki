@@ -12,12 +12,12 @@ https://backyard-hero.com/download/desktop/
 
 ## Latest release
 
-### **v0.30.32** — current
+### **v0.30.33** — current
 
 | Platform | File | Download |
 |----------|------|----------|
-| **macOS** (Apple Silicon, M1+) | `Backyard Hero-0.30.32-arm64.dmg` | [Download](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.30.32-arm64.dmg) |
-| **Windows 10/11** (x64) | `Backyard Hero Setup 0.30.32.exe` | [Download](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.30.32.exe) |
+| **macOS** (Apple Silicon, M1+) | `Backyard Hero-0.30.33-arm64.dmg` | [Download](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.30.33-arm64.dmg) |
+| **Windows 10/11** (x64) | `Backyard Hero Setup 0.30.33.exe` | [Download](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.30.33.exe) |
 
 The machine-readable index for the latest release (used by the website and the in-app update check) lives at [`download/desktop/manifest.json`](https://backyard-hero.com/download/desktop/manifest.json).
 
