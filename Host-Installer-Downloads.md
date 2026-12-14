@@ -4,15 +4,18 @@ The desktop installer includes the web app, Python services and runtime. No Dock
 
 ## Which build do I need?
 
-The [project download index](https://backyard-hero.com/download/desktop/manifest.json) listed **0.40.8** on 14 December 2026. If you are testing a particular build, use the version your coordinator assigned.
+These links follow the [current desktop release](https://backyard-hero.com/firmware.html#desktop). If you are testing a particular build, use the version your coordinator assigned.
 
-| Computer | Download or guide |
+<!-- desktop-installers:start -->
+
+| Computer | Download |
 | --- | --- |
 | Mac with Apple silicon (M-series) | [Backyard Hero 0.40.8 for Mac (.dmg)](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.40.8-arm64.dmg) |
 | Windows 10 or 11, x64 | [Backyard Hero Setup 0.40.8 (.exe)](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.40.8.exe) |
-| Intel Mac | [macOS source guide](Getting-Started-macOS) |
-| Linux PC | [Linux source guide](Getting-Started-Linux) |
-| Raspberry Pi | [Pi installer](Pi-Install-Script) |
+
+<!-- desktop-installers:end -->
+
+For other platforms, see the [Intel Mac guide](Getting-Started-macOS), [Linux guide](Getting-Started-Linux) or [Raspberry Pi installer](Pi-Install-Script).
 
 On a Mac, **Apple menu → About This Mac** shows the chip or processor. In Windows, **Settings → System → About** shows the system type.
 
@@ -26,7 +29,7 @@ On a Mac, **Apple menu → About This Mac** shows the chip or processor. In Wind
 
 ### Windows
 
-1. Open **Backyard Hero Setup 0.40.8.exe** in Downloads.
+1. Open the **Backyard Hero Setup** executable in Downloads.
 2. Follow the installer prompts for your Windows account.
 3. Open **Backyard Hero** from Start if it did not open automatically.
 
