@@ -27,6 +27,16 @@ On a Mac, **Apple menu → About This Mac** shows the chip or processor. In Wind
 2. Drag **Backyard Hero** into **Applications**.
 3. Open **Applications → Backyard Hero**. Wait for the Console window.
 
+#### Unidentified developer warning
+
+If macOS can’t verify the developer, first confirm you have an unmodified copy from the project link above. If macOS reports damage or malware, stop and contact the project team.
+
+After the first launch attempt, go to [**System Settings → Privacy & Security → Open Anyway**](https://support.apple.com/en-us/102445) and click **Open**. Alternatively, run this command once in **Terminal** to clear the quarantine flag for Backyard Hero only, then reopen it from **Applications**.
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Backyard Hero.app"
+```
+
 ### Windows
 
 1. Open the **Backyard Hero Setup** executable in Downloads.
