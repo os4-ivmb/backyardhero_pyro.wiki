@@ -21,10 +21,12 @@ The serial protocol between the daemon (host) and the dongle (`os4_dongle`, or a
 | `play` | `play <ident> <at_ms> <repeat>` | Resume / begin firing. `at_ms` 0 = on arrival; with timed-pause caps, the synchronized instant to resume at. |
 | `pause` | `pause <ident> <at_ms> <repeat>` | Freeze receiver schedule (timestamped with timed-pause caps, else 0). |
 | `stop` | `stop <ident> 0 <repeat>` | Stop firing immediately. Priority; scrubs that receiver's queued commands. |
+| `beatflash` | `beatflash <ident> <showId> <first_ms> <interval_ms> <count> <repeat>` | Beat sync flashes: once the show is running, the receiver flashes its first 8 cue LEDs white `count` times, `first_ms` after show start and then every `interval_ms`. Sent once per start, after `showstart`. Needs the `0x10` cap; receivers without it drop the frame. |
 | `bcast` | `bcast <op> <showId> <at_ms>` | One no-ACK broadcast control frame (op 1 stop, 2 pause, 3 play, 4 showstart). Needs the `0x04` cap and `use_broadcast_control`. Always followed by the unicast commands. |
 | `reboot` | `reboot` | Acks `C+ reboot`, then `esp_restart()`. |
 | `reset` | `reset <ident> 0` | Clear loaded show state on one receiver. |
-| `rxcfg` | `rxcfg <ident>` or `rxcfg <ident> fd <50..5000>` | Request CONFIG_RESPONSE; optionally write fire duration first. |
+| `rxcfg` | `rxcfg <ident> [<key> <value>]...` | Request CONFIG_RESPONSE, optionally writing first. Keys: `fd <50..5000>` fire duration; `txp <dBm>` / `rxg <0..31>` radio power (Omni v44, cap `0x20`); `pcap <dBm>` SX1280 power cap (v45, cap `0x40`); `sgen <gen> sch <0..125> sprof <0..3>` stage a channel / profile for `rfswitch`, `sgen 255` drops it (v45, cap `0x80`). Unknown keys are rejected. |
+| `rfswitch` | `rfswitch <gen> <ch> <prof> <delay_ms>` or `rfswitch cancel` | Omni v45 SX1280 (cap `0x80`): broadcast RF_SWITCH every ~120 ms with the time left; receivers that staged `<gen>` move at the deadline together with the base, which then saves the new link config and emits `rf_switch`. `delay_ms` 600..10000. A receiver that doesn't hear the base on the new settings within 8 s goes back to the old ones. |
 
 ### Acknowledged commands (`caps & 0x01`)
 
@@ -139,10 +141,14 @@ Fields:
 | `fw` | Dongle firmware version. |
 | `bt` | Board type: 0 = dedicated `os4_dongle`, 1 = Omni. Missing on older firmware (the host assumes 0). Picks the **Flash latest** image. |
 | `bv` | Board version. |
-| `caps` | Capability bits: `0x01` command acks, `0x02` timed pause/resume, `0x04` broadcast control. |
+| `caps` | Capability bits: `0x01` command acks, `0x02` timed pause/resume, `0x04` broadcast control, `0x08` SX1280 OTA (Omni SX1280), `0x10` beat sync flashes (`beatflash`), `0x20` radio power (Omni v44), `0x40` power cap (Omni v45), `0x80` staged RF switch (Omni v45 SX1280). |
 | `ch` | Active RF channel. |
 | `csim` | Post-clamp clock-sync interval ms. |
 | `l` | Aggregate average latency (ms) over recent samples. |
+| `pwr` / `pcap` / `rxg` | Omni v44+: TX power applied (dBm at the chip), the most it allows, RX gain byte. |
+| `sxp` | Omni SX1280: link profile in force (0..3, see `rxcfg`). |
+| `xus` / `xmx` / `lgx` | Omni v45: smoothed first-try exchange time, slowest exchange and longest main-loop gap since the last tick, all in us. |
+| `kfp` | Omni v45: RF2 network key fingerprint (4 hex digits), or `none` when no key is stored. Never the key itself. |
 | `receivers[]` | Per-receiver telemetry, abbreviated keys (see below). |
 
 #### Per-receiver keys (also in `rxupd`)
@@ -165,6 +171,8 @@ Fields:
 | `nbd` | `noBoardsDetected` | True if board ladder reads ~0. |
 | `ca` | `cuesAvailable` | Physically-usable cues. |
 | `fd` | `fireDurationMs` | Active fire duration. |
+| `rsd` / `rsu` | `rssiDown` / `rssiUp` | Omni v45 SX1280: smoothed RSSI (dBm at the chip) of the receiver as the base hears it, and of the base as the receiver hears it. |
+| `snd` / `snu` | `snrDown` / `snrUp` | The same for SNR (dB), LoRa profile only. |
 
 ### Per-receiver fast-path push (`rxupd`)
 
@@ -189,6 +197,18 @@ After `rxcfg <ident>` or `rxcfg <ident> fd <ms>`:
 ```
 
 Persisted to `Receivers.fw_version`, `board_version`, `cues_available`, `config_data` by the daemon's `_persist_rxcfg_to_db`.
+
+Omni v45 SX1280 receivers that send the config extension (receiver cap `0x80`) add `pcap` (power cap, dBm at the chip), `sxp` (link profile: 0 FLRC 1.3 Mb/s, 1 FLRC 650 kb/s, 2 FLRC 325 kb/s, 3 LoRa SF7), `rg` (RF config generation in force) and, while one is staged, `rpg` (staged generation).
+
+### Staged RF switch (`rf_switch`)
+
+Omni v45, after `rfswitch`:
+
+```json
+{"type": "rf_switch", "phase": "started", "gen": 5, "ch": 40, "sxp": 1}
+```
+
+`phase` is `started`, `done` (the base has moved and saved the setting) or `cancelled`. The daemon reads every staged receiver's config back 2 s and 9.5 s after `done`; `rg` equal to the generation means that receiver kept the new settings.
 
 ### Scan result (`scan_result`)
 

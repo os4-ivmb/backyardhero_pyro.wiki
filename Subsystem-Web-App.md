@@ -9,7 +9,7 @@ The UI and its server-side API routes live in `host/byh_app/backyardhero/`. It i
 | Docker (macOS / Windows / Pi) | supervisord program `byh-app`: `npm run start` in prod, `npm run dev` in dev | 1776 |
 | Desktop app | `app` service: the Next **standalone** build (`BYH_BUILD_STANDALONE=1`) run on Electron's bundled Node | 1776 |
 
-The Next.js server is the only HTTP-facing process and keeps no long-lived state. Data lives in SQLite (`$BYH_DATA_DIR/backyardhero.db`). Live state comes from the daemon through the [WS server](Subsystem-WS-Server).
+Next.js serves the operator UI and API. Local library data lives in SQLite (`$BYH_DATA_DIR/backyardhero.db`). The [WS server](Subsystem-WS-Server) publishes live state separately. See the [app guide](App-Guide) for screenshots.
 
 ## Deploy profiles
 
@@ -23,7 +23,7 @@ The same source builds two ways, controlled by `BYH_PROFILE` (`src/util/profile.
 | Hardware (daemon, WS, flashing) | Yes | Hidden; hardware routes return **501** |
 | Auth | Single implicit operator | Supabase session |
 
-API routes never touch SQLite directly. They call `getRepo(req)` (`src/data/index.js`), which returns `repo.shows`, `repo.inventory`, `repo.racks`, `repo.receivers` and `repo.firingProfiles` for the active adapter. `ensureHardware(res)` and `ensureLocalDb(res)` in `src/util/apiGuards.js` guard hardware-only and SQLite-only routes.
+Library CRUD routes call `getRepo(req)` (`src/data/index.js`), which returns `repo.shows`, `repo.inventory`, `repo.racks`, `repo.receivers` and `repo.firingProfiles` for the active adapter. `ensureHardware(res)` and `ensureLocalDb(res)` in `src/util/apiGuards.js` guard hardware-only and SQLite-only routes.
 
 On the client, `src/util/clientEnv.js` exposes `PROFILE`, `HARDWARE` and `BASE_PATH` (`/builder` in cloud), and `apiUrl()` prefixes raw `fetch`/`axios` calls with the base path. The rest of this wiki describes the **local** profile.
 
@@ -42,11 +42,11 @@ There is one Next.js page, `/` (`src/pages/index.js`). Every "page" is a tab ins
 | `manual` | `ManualFiring` | [Manual fire](UI-Manual-Fire-Page) | Hardware only |
 | `setting` | `SettingsPanel` | [Settings](UI-Settings-Page) | Hardware only |
 
-The header also has **Report a problem**, which opens `SupportTicketModal` and posts to `/api/support/bug_report`.
+Local restore and the desktop readiness check use SQLite helpers directly. On a local host, the header also has **Report a problem**, which opens `SupportTicketModal` and posts to `/api/support/bug_report`.
 
 ### Mobile layout
 
-Below 768 px (`useIsMobile`), `MainNav` renders `MobileMainNav` instead. That is `MobileShell` with a compact top bar, a bottom tab bar with a "more" sheet, and a swipe-up status sheet (`MobileStatusBar`). Mobile panels live in `components/mobile/panels/`: console, receivers, loadout, inventory, manual fire, settings. The editor shows a placeholder, because building shows needs a desktop-width screen. The layout follows the viewport width, not the device type.
+Below 768 px (`useIsMobile`), `MobileMainNav` mounts a separate component tree. The first four visible tabs stay in `MobileBottomNav`. Loadout replaces Inventory in the fourth position when a show is staged. See [Phone layout](UI-Mobile-Web) for screenshots and limits.
 
 ## State stores
 
@@ -56,7 +56,9 @@ Two Zustand stores.
 
 App data and CRUD against `/api/*`:
 
-- **Shows**: `fetchShows`, `createShow`, `updateShow`, `deleteShow`, `archiveShow`, `unarchiveShow`, `setStagedShow`, `hydrateStagedShowFromId`, `setLoadedShow`. Only `stagedShowId` is persisted to localStorage. The full row is fetched again on load, so a reload never shows a stale timeline.
+- **Shows** — the source preview uses `fetchShows` with `?summary=1`. The SQLite picker reads full data through `fetchShowDetail` only when needed. Adapters that return full rows skip this step. The browser persists `stagedShowId` in localStorage. Hydration resolves the selected ID, inventory references and sections. The picker invalidates late results after a selection change or unmount.
+- **Saving** — the editor fingerprints the active show and debounces edits for 800 ms. The source preview queues a follow-up for edits during an in-flight save. `src/util/localDraft.mjs` stores eligible local drafts in sessionStorage keyed by numeric ID and creation timestamp, excluding the authorization code. A successful save removes only the matching draft.
+- **Receiver scope** — `useReceiverScopeSync` posts `set_receiver_scope` after hydration or selection changes on local hosts. Opening a fresh browser with no selection leaves another client's scope alone. Unstaging a previous selection sends a null scope.
 - **Inventory**: `fetchInventory`, `createInventoryItem`, `updateInventoryItem`, `deleteInventoryItem`.
 - **System config**: `fetchSystemConfig`, `saveSystemConfig`, `setSystemConfig`.
 - **Receivers** (the SQL `Receivers` table): `fetchReceivers`, `createReceiver`, `updateReceiver`, `deleteReceiver`, `reloadReceiversOnDaemon`, `retryReceiver`, `fetchReceiverConfig`.
@@ -88,7 +90,7 @@ All under `src/pages/api/`. Full list in [API reference](API-Reference). Highlig
 
 - **`/api/system/cmd_daemon`**: the channel to the daemon. Allowlisted, schema-checked commands are written atomically to `$BYH_RUN_DIR/d_cmd/<ms>-<uuid>.json` with a `cmd_id`. See [Daemon command reference](Daemon-Command-Reference).
 - **`/api/system/config`**: `GET` merges `systemcfg.json` + `systemcfg.user.json` and adds the live `Receivers` table, `host` and `caps`. `POST` writes only the operator subset to `systemcfg.user.json`.
-- **`/api/system/ota_flash`** and **`/api/system/dongle_flash`**: stage firmware under `$BYH_RUN_DIR/ota_staging/` and queue the daemon command. **`/api/system/flash_latest`** fetches the current release from the firmware manifest first.
+- [Firmware routes](API-Reference#firmware) validate and stage jobs. The source preview adds release verification, post-transfer confirmation and a separate wired receiver route.
 - **`/api/system/host_update`** (desktop) / **`/api/system/update`** (Pi): host update status and triggers.
 - **`/api/sync/*`**: [Cloud Sync](#cloud-sync).
 - **`/api/inventory/[id]/reprocess-profile`**: runs `process_firing_profiles.py` for one item.
@@ -97,7 +99,7 @@ All under `src/pages/api/`. Full list in [API reference](API-Reference). Highlig
 
 ## Cloud Sync
 
-`src/util/cloudSync/` pushes local data **to** the Cloud Builder account (device → cloud, last-write-wins, idempotent). The order is inventory → firing profiles → receivers → shows (inventory refs remapped, audio uploaded to Storage) → racks. Cloud IDs and content hashes are kept in a local `sync_state` table, so unchanged rows are skipped. Settings → **Cloud** drives it through `/api/sync/login`, `status`, `push` and `logout`.
+`src/util/cloudSync/` pushes local data **to** the Cloud Builder account (device → cloud, last-write-wins, idempotent). The order is inventory → firing profiles → receivers → shows (inventory refs remapped, audio uploaded to Storage) → racks. Cloud IDs and content hashes are kept in a local `sync_state` table, so unchanged rows are skipped. An import can clear mappings. Check audio transfer warnings separately. See [Library and cloud](Library-and-Cloud). Settings → **Cloud** drives it through `/api/sync/login`, `status`, `push` and `logout`.
 
 ## Show import
 

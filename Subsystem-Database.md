@@ -1,6 +1,6 @@
 # Subsystem: Database (SQLite)
 
-Backyard Hero stores its persistent data in one SQLite file, **`$BYH_DATA_DIR/backyardhero.db`**. That is `/data/backyardhero.db` in Docker (host path `host/data/backyardhero.db`) and the per-user data dir in the desktop app. The Next.js app opens it with `better-sqlite3`, and `host/byh_app/backyardhero/src/util/sqldb.js` owns the schema. API routes reach it through the SQLite repository adapter (`src/data/sqlite/`), never directly. The hosted Cloud Builder uses a Supabase adapter with the same interface instead. See [Web app → Deploy profiles](Subsystem-Web-App#deploy-profiles).
+Backyard Hero stores its persistent data in one SQLite file, **`$BYH_DATA_DIR/backyardhero.db`**. That is `/data/backyardhero.db` in Docker (host path `host/data/backyardhero.db`) and the per-user data dir in the desktop app. The Next.js app opens it with `better-sqlite3`, and `host/byh_app/backyardhero/src/util/sqldb.js` owns the schema. Most data routes use the SQLite repository adapter (`src/data/sqlite/`). Local backup, restore and desktop readiness also use the database helpers directly. The hosted Cloud Builder uses a Supabase adapter with the same interface instead. See [Web app → Deploy profiles](Subsystem-Web-App#deploy-profiles).
 
 The Python daemon also reads from it (via `sqlite3` stdlib) for show data and receiver definitions, but the schema is owned by `sqldb.js`.
 
@@ -12,6 +12,8 @@ The connection is opened **lazily**: the first `getDb()` call (the first API req
 2. Runs idempotent `ALTER TABLE ADD COLUMN` migrations (catches "duplicate column name" errors and ignores them).
 3. Runs `migrateInventoryRemoveLegacyTypeCheck()` if the inventory table still has the old `type IN (...)` CHECK constraint (rebuilds the table without it).
 4. Runs `seedReceiversFromSystemCfgIfEmpty()` — if the `Receivers` table is empty, parses the legacy `receivers` block from `/config/systemcfg.json` and inserts a row per receiver. Migration path for existing installs.
+
+**Source preview** — `getDb()` sets a five-second busy timeout, requests WAL and `synchronous=NORMAL` unless `BYH_SQLITE_WAL=0`, and logs a warning if WAL setup fails. Initialization errors close and clear the cached connection. Use a SQLite backup while the host is running so committed WAL data is included.
 
 There is no separate migration runner. Schema changes are made by editing `sqldb.js` and shipping it.
 
@@ -39,7 +41,7 @@ The complete description of one firework show.
 | `receiver_locations` | `TEXT` | JSON: lat/lng for each receiver, plus map view metadata. |
 | `receiver_labels` | `TEXT` | JSON: receiver id → display label (legacy parallel map; kept in sync from `show_receivers`). |
 | `show_receivers` | `TEXT` | JSON: `[{ id, kind, cues, label? }, ...]`, the per-show receiver target grid. Bilusocn zones live here, not in `Receivers`. |
-| `show_config` | `TEXT` | JSON: show type (`timeline` / `manual_sequence`), fire key, and steps. `NULL` = timeline show. |
+| `show_config` | `TEXT` | JSON for manual steps and fire key, or timeline beat flashes. A default timeline can use `NULL`. |
 | `archived_at` | `TIMESTAMP` | Set when the show is archived (hidden from the default show list). `NULL` = active. |
 
 ### `inventory`
@@ -60,7 +62,7 @@ Each pyro product known to the system. Cakes, single shells, fountains, fuses, e
 | `youtube_link` | `TEXT` | Optional reference video. |
 | `image` | `TEXT` | Optional image URL or relative path. |
 | `youtube_link_start_sec` | `INTEGER` | Where in the video the product fires. |
-| `metadata` | `TEXT` | JSON: any other fields (notably, `shells: [...]` for shell packs and cakes). |
+| `metadata` | `TEXT` | JSON including `pack_shell_data.shells` for packs or `segments` for sections. See [Inventory metadata](Database-Schema#inventory_metadata). |
 | `source` | `TEXT DEFAULT 'user_created'` | `user_created` or `catalog` (for catalog imports). |
 | `unit_cost` | `REAL` | Price per unit. |
 
@@ -117,6 +119,8 @@ Source of truth for the dongle's poll list.
 | `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` | |
 | `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` | |
 
+The receiver row also stores `radio` when reported. The host uses the board type and radio together for product-aware version comparisons.
+
 ### Cloud Sync tables
 
 `src/util/cloudSync/state.js` creates two more tables the first time Cloud Sync is used:
@@ -144,17 +148,20 @@ Source of truth for the dongle's poll list.
 
 ## Backups
 
-**From the UI:** Settings → Data → *Backup and transfer* (`/api/system/data`). **Export** downloads the live database file. **Import** uploads a `.db` (200 MB max). The import checks that `Show`, `inventory`, `Receivers` and `racks` exist, keeps the current file as `backyardhero.db.backup-<timestamp>`, closes the connection, swaps the file in, and reopens. Use this to move a host to another machine. Uploaded audio and images are **not** part of the export.
+For the user workflow see [Backup and transfer](Library-and-Cloud). The following describes the source preview in `src/pages/api/system/data.js`, `src/util/libraryArchive.js` and `src/util/sqldb.js`.
 
-There's no automatic backup. To snapshot from a shell:
+1. **Export** uses SQLite backup to make a temporary snapshot. Only that copy switches to DELETE journaling, drops `cloud_sync_account` and `sync_state` and runs VACUUM. A database download contains no uploaded files. The media archive also includes available referenced local audio and inventory images, plus `missing-media.json`.
+2. **Prepare** checks SQLite integrity and the presence of `Show` and `inventory`. A staged copy is checked for unexpected views or triggers, migrated without legacy receiver seeding and validated with prepared queries, integrity and foreign-key checks.
+3. **Restore** backs up the current database as `backyardhero.db.backup-<timestamp>`, attaches the staged copy and replaces `Show`, `inventory`, `Receivers`, `racks` and `inventoryFiringProfile` in one immediate transaction. It clears sync mappings and leaves the destination account in place. The connection stays open. The UI reloads after success.
+4. **Version changes** use separate backups. Electron keeps three `backyardhero.db.preupdate-*` snapshots. The Pi update path uses `preserve_data.py --backup` and keeps three verified `data/update-backups/library-*.db` files. These local copies can contain sensitive state and do not preserve uploaded files.
+
+**Known issue in the source preview** — the import cleanup in `src/pages/api/system/data.js` keeps the five newest filenames that begin with `backyardhero.db.backup-`. That includes the staged `.tmp` file and SQLite `-wal` and `-shm` companion files. In a restore test with seven existing snapshots, only two complete snapshots remained after cleanup. The restored library and both retained snapshots passed integrity checks. Keep a separate copy outside this folder before each import.
+
+For a manual snapshot from the repository root on a Docker host with the SQLite CLI installed, use a new destination filename.
 
 ```bash
-sqlite3 host/data/backyardhero.db ".backup /tmp/backyardhero-$(date +%Y%m%d).db"
+sqlite3 host/data/backyardhero.db ".backup /tmp/backyardhero-$(date +%Y%m%d-%H%M%S).db"
 ```
-
-(Or just copy the file — SQLite is single-file and `WAL` mode isn't enabled by default, so a plain copy works as long as no transaction is in progress.)
-
-To restore by hand: replace `$BYH_DATA_DIR/backyardhero.db` and restart the container or app.
 
 ## Schema evolution
 

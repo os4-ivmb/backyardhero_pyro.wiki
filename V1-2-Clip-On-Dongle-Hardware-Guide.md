@@ -18,9 +18,6 @@ for operators running a show, not for firmware developers.
 <img width="1164" height="1076" alt="SCR-20260617-owls" src="https://github.com/user-attachments/assets/02cd53d8-4f84-4bf2-a507-37d6fcbcd1ee" />
 
 
-<!-- Operator photo of the dongle face goes here. -->
-![Dongle face — status LEDs and switches](images/dongle-face.jpg)
-
 The face carries a row of **7 RGB status lights (NeoPixels)** plus the three
 control switches (see [Section 2](#2-switches)).
 
@@ -105,7 +102,7 @@ hints at the source:
 
 > At boot, if the 2.4 GHz radio hardware does not respond, this light goes
 > **solid red** while the dongle retries every few seconds. If it stays red,
-> see [Troubleshooting](#5-troubleshooting-by-light).
+> see [Troubleshooting](#6-troubleshooting-by-light).
 
 #### Light 7 — Arm state
 | State | Meaning |
@@ -154,9 +151,6 @@ Engages live manual‑firing mode.
 ---
 
 ## 3. Antenna Connectors
-
-<!-- Operator photo of the two antenna connectors goes here. -->
-![Antenna connectors](images/dongle-antennas.jpg)
 
 The dongle has **two separate radios**, each with its own antenna connector.
 They are **not** interchangeable — each antenna serves a different radio and

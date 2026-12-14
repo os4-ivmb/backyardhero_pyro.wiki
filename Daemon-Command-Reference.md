@@ -8,7 +8,7 @@ echo '{"type":"reload_receivers"}' > /tmp/d_cmd/$(date +%s%N).json
 
 (works fine from inside the container if you want to test directly).
 
-The daemon reads and deletes the file, dispatches by `type`, and runs the matching handler. Long commands (`load_show`, `unload_show`, `reload_receivers`, `ota_flash_start`, `dongle_flash_start`, and `fetch_receiver_config` with no `ident`) go to a one-at-a-time **slow lane**, so `stop_show`, `abort_show_load` and `manual_fire` never wait behind them. A second `load_show` while one is queued or running is refused. Unknown types are logged and ignored. All values not marked optional are required.
+The daemon reads and deletes the file, dispatches by `type`, and runs the matching handler. Long commands (`receiver_usb_start`, `load_show`, `unload_show`, `reload_receivers`, `ota_flash_start`, `dongle_flash_start`, and `fetch_receiver_config` with no `ident`) go to a one-at-a-time **slow lane**, so `stop_show`, `abort_show_load` and `manual_fire` never wait behind them. A second `load_show` while one is queued or running is refused. Unknown types are logged and ignored. All values not marked optional are required.
 
 ## Show lifecycle
 
@@ -110,7 +110,7 @@ When `do_it = false`, clicking Launch in the UI starts the show immediately with
 Override the current schedule (debug; rare).
 
 ```json
-{ "type": "schedule", "schedule": [ ... ] }
+{ "type": "schedule", "schedule": [] }
 ```
 
 ### `stop_schedule`
@@ -141,6 +141,15 @@ Re-send `sync` to one receiver.
 { "type": "retry_receiver", "ident": "RX146" }
 ```
 
+### Receiver selection
+
+| Command | Fields | Meaning |
+| --- | --- | --- |
+| `set_receiver_scope` | `{ idents, show_id? }` | Array of nonempty ID strings, or null to clear. An empty array selects none. Optional integer show ID. |
+| `set_receiver_ignored` | `{ ident, ignored }` | String ID and boolean. Changes host polling. Locked while scoped, loading or loaded. |
+
+[Staging](Show-Lifecycle#phase-2-stage) can change the receiver scope for all clients on the same host. [Hide Ignored](UI-Receivers-Page#ignore-hide-or-disable) only changes the display.
+
 ### `fetch_receiver_config`
 
 Request a `RECEIVER_CONFIG_RESPONSE` for one receiver, or broadcast to all.
@@ -154,13 +163,15 @@ Request a `RECEIVER_CONFIG_RESPONSE` for one receiver, or broadcast to all.
 | `ident` | string\|null | If null/missing, broadcasts to all connected `BKYD_TS_24_1` receivers. |
 | `fire_duration_ms` | int (50–5000), optional | If present, the receiver writes this to NVS before responding. |
 
+The optional `tx_power_dbm` and `rx_gain` fields accept integers on supported radios.
+
 Refused for `BILUSOCN_433_TX_ONLY` (no uplink) or offline receivers.
 
 ## OTA
 
 ### `ota_flash_start`
 
-Begin OTA flash for one receiver.
+Receiver OTA job. The following examples show the core fields. In the source preview the [firmware job API](API-Reference#firmware) also supplies an `expected` record with product, version, radio, digest and job ID for transfer and [version confirmation](Subsystem-PC-Daemon#version-confirmation).
 
 ```json
 {
@@ -177,7 +188,7 @@ Begin OTA flash for one receiver.
 | `image_path` | string | Path to the .bin file inside the container. The Next.js handler stages this. |
 | `rate` | int (0–2) | 0 = 250 kbps, 1 = 1 Mbps, 2 = 2 Mbps. |
 
-Refused if the dongle link is `wireless` (receiver OTA needs USB), a show is loaded, the system is armed, the receiver is unknown, offline, or `BILUSOCN_433_TX_ONLY`, or the image file is unreadable. The image must also be a valid ESP32 app image whose descriptor `project_name` matches the receiver's board type: `os4_receiver` for a dedicated receiver, `byh_omni` for an Omni. If the board type isn't known yet, only `os4_receiver` is accepted.
+Refused if the dongle link is `wireless` (receiver OTA needs USB), a show is loaded, the system is armed, the receiver is unknown, offline, or `BILUSOCN_433_TX_ONLY`, or the image file is unreadable. The image must also be a valid ESP32 app image whose descriptor `project_name` matches the receiver's board type: `os4_receiver` for a dedicated receiver, `byh_omni` for an Omni. The source preview requires a known product for this job.
 
 ### `ota_flash_abort`
 
@@ -188,6 +199,22 @@ Abort an in-flight OTA flash.
 ```
 
 ## RF
+
+### Radio capabilities and tracing
+
+These are the input checks in `cmd_daemon.js`. Availability depends on the connected board, radio and firmware. A question mark marks an optional field.
+
+| Command | Fields | Meaning |
+| --- | --- | --- |
+| `set_rf_trace` | `{ level }` | Trace level 0, 1 or 2. |
+| `set_dongle_radio_power` | `{ tx_power_dbm?, rx_gain? }` | At least one integer. TX −18 to 0, gain 0 to 31. |
+| `set_radio_power_cap` | `{ cap_dbm }` | System cap, integer −18 to −3. |
+| `provision_dongle_key` | No extra fields | USB only. The daemon reads the key locally. |
+| `stage_rf_settings` | `{ channel, profile }` | Pending RF settings. Channel 0–100, profile 0–3, both integers. |
+| `commit_rf_switch` | `{ delay_ms?, force? }` | Optional integer delay 600–10000 ms and boolean flag. |
+| `cancel_rf_stage` | No extra fields | Discard the pending RF change. |
+
+The daemon timestamps trace records on receipt. `$BYH_DATA_DIR/log/rf_trace.log` rotates to `.1` at 8 MiB. See [API reference](API-Reference) for the log endpoints.
 
 ### `set_rf_channel`
 
@@ -221,6 +248,8 @@ Refused if a show is loaded or armed (the scan blocks RF for ~250 ms – 1 s).
 
 ## Settings
 
+Read effective values from `fw_state.settings`. UI fallback values apply while the host value is missing.
+
 ### `set_brightness`
 
 Set the dongle's LED brightness.
@@ -243,7 +272,7 @@ Set the dongle's "no contact = offline" threshold.
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `timeout_ms` | int (60000–21600000) | Default 30000. Clamped by the dongle. |
+| `timeout_ms` | number | UI minimum 1000 ms. Fallback 30000 ms. |
 
 ### `set_command_response_timeout`
 
@@ -255,7 +284,7 @@ Set the per-command response window on the dongle.
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `timeout_ms` | int (5–500) | Default 100. |
+| `timeout_ms` | number | UI minimum 25 ms, fallback 100 ms. The daemon starts at 50 ms. |
 
 ### `set_clock_sync_interval`
 
@@ -267,7 +296,7 @@ Set the dongle's clock-sync poll cadence.
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `interval_ms` | int (50–30000) | Default 2000. |
+| `interval_ms` | number | UI minimum 100 ms, fallback 200 ms. The daemon starts at 2000 ms. |
 
 ### `set_debug_mode`
 
@@ -281,17 +310,9 @@ Toggle debug verbosity on both daemon and dongle.
 |-------|------|-------|
 | `debug_mode` | int (0 or 1) | |
 
-### `set_fire_repeat`
+### `set_rf433_repeat`
 
-Set the per-cue fire-repeat count for 433 MHz cues.
-
-```json
-{ "type": "set_fire_repeat", "repeat_ct": 6 }
-```
-
-| Field | Type | Notes |
-|-------|------|-------|
-| `repeat_ct` | int | 0 is silently set to 6 (the default). |
+The numeric field `repeat_ct` applies to 433 MHz. The daemon clamps the count to 1–10 and defaults to 8.
 
 ### `select_serial`
 
@@ -299,6 +320,9 @@ Reconfigure the serial bridge: a different USB port, or a switch between USB and
 
 ```json
 { "type": "select_serial", "device": "/dev/tty.usbmodem01", "baud": 115200 }
+```
+
+```json
 { "type": "select_serial", "device": "/dev/tty.usbmodem01", "baud": 115200, "link": "wireless", "host": "192.17.76.1" }
 ```
 
@@ -341,10 +365,13 @@ The status bar shows an override strip while any override is active. This is a b
 
 ### `dongle_flash_start` / `dongle_flash_continue` / `dongle_flash_abort`
 
-Drive a USB flash of the dongle from the Debug tab. `mode` is `app` or `full`. `files` maps a flash offset to a staged path inside the daemon's filesystem (written by `/api/system/dongle_flash` under `/tmp/ota_staging`). Refused while a show is loaded, the system is armed, or a receiver OTA is in flight.
+The [Flash panel](UI-Settings-Page#flash) tracks the base job. `mode` is `app` or `full`. `files` maps a flash offset to a staged path inside the daemon's filesystem (written by `/api/system/dongle_flash` under `/tmp/ota_staging`). Refused while a show is loaded, the system is armed, or a receiver OTA is in flight.
 
 ```json
 { "type": "dongle_flash_start", "mode": "app", "files": { "65536": "/tmp/ota_staging/job/os4_dongle_v29.bin" } }
+```
+
+```json
 { "type": "dongle_flash_continue", "port": "/dev/tty.usbmodem01" }
 ```
 
@@ -352,9 +379,19 @@ Drive a USB flash of the dongle from the Debug tab. `mode` is `app` or `full`. `
 
 `db_query` used to run raw SQL from this drop box. It is gone. `/api/system/cmd_daemon` returns 403 if a client still sends it.
 
+### Internal jobs
+
+These types enter the command directory from the desktop supervisor or firmware job handlers. They are separate from the generic `cmd_daemon` allowlist.
+
+| Type | Source and purpose |
+| --- | --- |
+| `resync_dongle` | After sleep, the desktop supervisor requests clock synchronization and receiver registration on the existing link. |
+| `receiver_usb_start` | Source preview [wired receiver job](API-Reference#firmware). The daemon checks the expected job ID, queues the work on the slow lane and publishes `fw_state.receiver_usb`. |
+| `receiver_usb_abort` | Requests cancellation only for the matching active job ID. |
+
 ## State the daemon publishes (not commands)
 
-Independent of the command interface, the daemon publishes a JSON state snapshot to `/data/state` (and to the WS server via `/tmp/byh_state.sock`). The full schema is documented in [Subsystem: PC daemon → State publishing](Subsystem-PC-Daemon#state-publishing).
+The daemon publishes a JSON snapshot to `$BYH_DATA_DIR/state`. The WebSocket server also gets datagrams via `$BYH_RUN_DIR/byh_state.sock` on Unix or loopback UDP port 8091 on Windows. See [State publishing](Subsystem-PC-Daemon#state-publishing).
 
 Top-level keys consumed by the UI:
 

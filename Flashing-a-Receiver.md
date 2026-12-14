@@ -43,26 +43,16 @@ devices/utils/build_receiver.sh
 ```
 
 This script:
-- Reads the current `FW_VERSION` from `devices/os4_receiver/os4_receiver.ino` (currently `30`). The website's Flash Latest still serves [v25](Firmware-Receiver-v25) until a newer binary is published.
+- Reads `FW_VERSION` from `devices/os4_receiver/firmware_version.h`.
 - Runs `arduino-cli compile --fqbn esp32:esp32:lolin_s2_mini`.
 - Copies four `.bin` files into `devices/os4_receiver/bin/`:
-  - `os4_receiver_v<N>.bin` — the app partition (~340 KB), flashed at `0x10000`.
+  - `os4_receiver_v<N>.bin` — the app partition image, flashed at `0x10000`.
   - `os4_receiver_v<N>.bootloader.bin` — chip bootloader, flashed at `0x1000` during `--full`.
   - `os4_receiver_v<N>.partitions.bin` — partition table, flashed at `0x8000` during `--full`.
   - `os4_receiver_v<N>.boot_app0.bin` — OTA "next-app" pointer, flashed at `0xe000` on every flash.
 - Updates `bin/latest.*` symlinks pointing at the newest version.
 
-If `arduino-cli` complains about the ESP32 core, follow the bootstrap commands the script prints (one-time setup):
-
-```bash
-arduino-cli config init --overwrite
-arduino-cli config set directories.data ~/Library/Arduino15
-arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-arduino-cli core update-index
-arduino-cli core install esp32:esp32
-```
-
-> **Important:** the receiver firmware uses additional Arduino libraries (`RF24`, `Adafruit_NeoPixel`). If you've ever built the sketch in the Arduino IDE on this machine they're already installed. Otherwise install them via the Library Manager in the Arduino IDE once.
+Check [source build requirements](Firmware-Downloads#source-build-requirements) for the exact CLI, core and library versions. The wrapper uses the shared profile in `devices/utils/firmware.py`.
 
 ## Step 2 — Flash with `flash_receiver.py`
 
@@ -198,14 +188,14 @@ After a successful build:
 
 ```
 devices/os4_receiver/bin/
-├── os4_receiver_v30.bin
-├── os4_receiver_v30.bootloader.bin
-├── os4_receiver_v30.partitions.bin
-├── os4_receiver_v30.boot_app0.bin
-├── latest.bin               -> os4_receiver_v30.bin
-├── latest.bootloader.bin    -> os4_receiver_v30.bootloader.bin
-├── latest.partitions.bin    -> os4_receiver_v30.partitions.bin
-└── latest.boot_app0.bin     -> os4_receiver_v30.boot_app0.bin
+├── os4_receiver_v<N>.bin
+├── os4_receiver_v<N>.bootloader.bin
+├── os4_receiver_v<N>.partitions.bin
+├── os4_receiver_v<N>.boot_app0.bin
+├── latest.bin               -> os4_receiver_v<N>.bin
+├── latest.bootloader.bin    -> os4_receiver_v<N>.bootloader.bin
+├── latest.partitions.bin    -> os4_receiver_v<N>.partitions.bin
+└── latest.boot_app0.bin     -> os4_receiver_v<N>.boot_app0.bin
 ```
 
 `flash_receiver.py` always picks the highest-versioned matching bin. To force a specific binary, use `--bin`. Older versions are kept on disk so you can roll back.

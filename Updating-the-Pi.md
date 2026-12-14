@@ -1,249 +1,85 @@
 # Updating the Pi
 
-There are four things that can drift on a Pi install:
+Use this guide for an installed Raspberry Pi host. An update can restart the whole host and interrupt every browser connected to it. Set aside downtime and save work first. For the Mac or Windows app see [Desktop updates](Host-Installer-Downloads#updates).
 
-1. **Host-side source code** — `install.sh`, `start.sh`, `update.sh`, the AP scripts, configs, anything under `host/run/pi/` and `host/tcp_serial_bridge/`. Lives in the git checkout at `/opt/backyardhero/`.
-2. **The Docker app image** — `os4ivmb/backyardhero:latest`. This is where the actual Next.js app, daemon, and websocket server live in production. Pulled from Docker Hub.
-3. **System-level state** — the systemd units, udev rules, hostapd / dnsmasq config, NAT rules. Created by the installer.
-4. **The running stack** — the live `byh-host.service` process, which won't pick up new code / image / system state until it's restarted.
+## Before updating
 
-`host/run/pi/update.sh` is the one-button script that does **all four** in the right order. Most of the time you just run it and walk away.
+1. Verify you are on the intended Pi. Record the host version at the bottom of Settings. Check that nobody else is using the system.
+2. [Back up the library and media](Library-and-Cloud). Keep a separate copy of `host/config/systemcfg.user.json`. Older containers can hold the only copy of uploaded media. See [storage by mode](Production-vs-Development-Mode#switching-modes) before stopping an older container.
+3. Check the Pi's internet connection. A phone connected to the Pi hotspot can reach the app even if the Pi cannot reach the update servers.
 
----
+## Updating from the UI
 
-## TL;DR
+1. Go to **Settings → Network → System update → Open updater**. Network is Pi-specific. The update is blocked with a loaded show or an armed system.
+2. Check connectivity and review **Update steps**. The standard selection updates host source, the Docker image and system configuration. An administrator can skip individual steps. An image update can still fail even if GitHub and Docker Hub both respond.
+3. Choose **Restart host service** for a normal restart, **Reboot the Pi** for a full reboot or **Don't restart** to defer activation. With deferred activation the running version stays unchanged for now.
+4. Select **Start update** only when ready. Watch for the status and log. Brief disconnection during restart is expected. After a reboot rejoin the WiFi network and reopen the app.
+5. [Verify the running host](#verifying-the-update-worked). Capture the last step, error and request ID before retrying a failed job.
+
+## Command line
+
+For a standard installation, the interactive command is
 
 ```bash
 sudo /opt/backyardhero/host/run/pi/update.sh
 ```
 
-That runs, in order:
-
-1. `git pull --ff-only` in `/opt/backyardhero` (source).
-2. `docker compose -f host/run/pi/docker-compose.yml pull` (image).
-3. `install.sh -y` (re-apply system state — idempotent).
-4. `systemctl restart byh-host` (live stack picks up everything).
-
-Pass `-y` to skip the confirmation prompt. The script prints what it's about to do up-front and asks "Continue? [Y/n]".
-
-> **Uploaded audio and images.** Show audio and inventory images uploaded in the UI are stored inside the container (`/app/byh_app/public/uploads`), not in `host/data`. An image update recreates the container, and those files are gone afterwards. Shows keep their track references but the audio won't play. Re-upload after updating, or copy them out first with `docker cp firework-system:/app/byh_app/public/uploads ./uploads-backup`.
-
----
+Review the proposed changes before confirming. The UI calls the same script through the host's update service. Use `--help` on the installed version to check its flags.
 
 ## Selective flags
 
-For the times you know one of the four things didn't change, skip it:
-
-```text
---no-source    Skip git pull (use what's already on disk).
---no-image     Skip docker compose pull (keep current image).
---no-install   Skip re-running install.sh.
---no-restart   Leave the service alone; new image queues for next boot.
---reboot       Replace step 4 with a full reboot (use after udev / systemd
-               changes if you're not sure the restart picks them up).
---branch X     Switch to branch X before pulling.
--y, --yes      Non-interactive.
-```
-
-### Common combinations
-
-**Pull a newer container image only** (host scripts and system state are fine — most common scenario after a Docker Hub release):
-
-```bash
-sudo /opt/backyardhero/host/run/pi/update.sh --no-source --no-install
-```
-
-**Pull host scripts only** (you've edited `install.sh` or `start.sh` upstream but the app image is fine):
-
-```bash
-sudo /opt/backyardhero/host/run/pi/update.sh --no-image
-```
-
-**Pull from a feature branch and rebuild everything**:
-
-```bash
-sudo /opt/backyardhero/host/run/pi/update.sh --branch experiment/my-thing
-```
-
-**Full reboot after a system-state change** (new systemd units, new udev rules):
-
-```bash
-sudo /opt/backyardhero/host/run/pi/update.sh --reboot
-```
-
----
+| Option | Effect |
+| --- | --- |
+| `--no-source` | Keep the checkout. Image selection and validation can still run. |
+| `--no-image` | Skip the release image download. A source update follows the Git branch. |
+| `--no-install` | Skip reapplying system configuration. New system units or rules may then be missing. |
+| `--no-restart` | Defer the restart. |
+| `--reboot` | Reboot the Pi. Mutually exclusive with `--no-restart`. |
+| `--branch NAME` | Follow a selected branch. If updating the image too, the resulting commit must match the release. |
+| `-y`, `--yes` | Skip the interactive prompt. |
 
 ## What each step actually does
 
-### Step 1 — `git pull --ff-only`
+**Source preview** — check the installed scripts. Older versions follow the Git branch and pull a tagged image. The reviewed `host/run/pi/update.sh` uses a signed release for image updates.
 
-Runs in `/opt/backyardhero`. Bails if your working tree has local edits that can't fast-forward (e.g. you've been editing `install.sh` on the Pi itself). If that happens, either commit / stash the changes or pass `--no-source`.
+1. **Select a release.** `devices/utils/release.py host` checks the signed [desktop manifest](https://backyard-hero.com/download/desktop/manifest.json) and returns the version, Git commit and immutable Docker image digest. A trusted release key and signed record are required. A tag name alone cannot authorize this update.
+2. **Match the source.** With default options the updater fetches `host-<version>`, checks its commit and fast-forwards the checkout. It temporarily preserves local system configuration. Local modifications or diverged history can prevent that fast-forward.
+3. **Preserve data.** `host/run/preserve_data.py --backup` copies legacy uploads and retains three checked SQLite backups under `host/data/update-backups`. These database snapshots exclude media. A preservation failure stops the update before the pull.
+4. **Pull and install.** The script pulls the selected digest and checks the image's `BYH_HOST_VERSION`. It reapplies `install.sh -y --no-docker-pull` and records the selected digest in `host/run/pi/.release-image`. The launcher reads this pin before falling back to `BYH_IMAGE` or `:latest`. It can start a cached selected image offline.
+5. **Restart and check health.** On a service restart the script checks the actual container image ID and health up to 90 times, two seconds apart. A deferred restart or full reboot needs a separate check after startup.
 
-Sources for "what changes here matter":
+### How UI requests reach the Pi
 
-* `host/run/pi/install.sh` — system-level state. Will be re-run in step 3.
-* `host/run/pi/start.sh` — the systemd unit's ExecStart. Step 4 picks it up.
-* `host/run/pi/docker-compose.yml` — what the stack actually mounts and exposes. Step 4 picks it up.
-* `host/tcp_serial_bridge/` — the host-native bridge. Step 4 picks it up.
-* `host/byh_app/`, `host/pythings/` — these are baked into the Docker image in prod mode, so source changes here **only matter in dev** (`start-dev.sh`). Step 2 is what picks them up in prod.
-
-### Step 2 — `docker compose pull`
-
-Pulls `os4ivmb/backyardhero:latest` (or whatever tag the compose file specifies). If the Pi has no upstream internet at the moment (AP-only deployment), the script warns and continues using the cached image. Useful when you want a quick re-apply without an internet detour.
-
-### Step 3 — `install.sh -y`
-
-Re-runs the installer non-interactively. Every step is idempotent so this is safe to run repeatedly — at worst it rewrites a few files that already say the right thing. It picks up:
-
-* New systemd units committed in the repo.
-* Changes to `hostapd.conf` / `dnsmasq.conf` defaults.
-* New udev rules (but you may need `--reboot` for udev to act on a brand-new rule mid-running).
-* Newly required apt packages (the installer's `apt install -y` line).
-
-Pass `--no-install` if you know nothing system-level changed and want a faster cycle. Skipping it after a `git pull` that did move install.sh is the most common cause of "the new feature isn't showing up" head-scratching.
-
-### Step 4 — `systemctl restart byh-host`
-
-Bounces the actual stack. This is what swaps the running container from the old image to the new one. The bridge restarts too — you'll see a brief gap in `journalctl -u byh-host -f` and the dongle will reconnect within a second or two.
-
-If you'd rather defer the restart to the next boot (e.g. you're mid-show and don't want to risk a hiccup), pass `--no-restart`. The new image will be used the next time `byh-host` starts.
-
----
-
-## Updating from the UI
-
-If you're connected to the Pi's AP and don't want to drop into SSH, the same update can be triggered from the web UI:
-
-**Settings → Network → System update → Check for updates → Apply update**.
-
-Under the hood this is the same `byh-update` pipeline as the AP-apply flow:
-
-```text
-Browser  ─────► POST /api/system/update  (Next.js, in container)
-                  │
-                  │  Writes payload to /data/byh_update_request.json
-                  ▼
-              systemd path watcher  (byh-update.path)
-                  │
-                  ▼
-              byh-update.py  (root, on the host)
-                  │  - parses request (--no-source / --no-image / etc.)
-                  │  - shells out to /opt/backyardhero/host/run/pi/update.sh
-                  │  - streams stdout/stderr to /data/byh_update_status.json
-                  ▼
-              Next.js polls /data/byh_update_status.json
-                  │
-              UI renders progress (current phase, last log line)
-                  ▼
-              When step 4 restarts byh-host, the UI's WS / API
-              connections drop briefly and reconnect to the new
-              container automatically.
-```
-
-The UI version is just `update.sh -y` with no extra flags. For surgical updates (skip image, override branch, etc.), SSH in and run the script directly.
-
----
-
-## Updating dongle firmware on the Pi
-
-The Pi can also flash its plugged-in dongle from a fresh git checkout:
-
-```bash
-sudo /opt/backyardhero/host/run/pi/update_dongle.sh
-```
-
-That script (also under `host/run/pi/`) does:
-
-1. `git pull` in the repo (for the latest firmware source).
-2. `devices/utils/build_dongle.sh` to compile the new `.bin`.
-3. `devices/utils/flash_dongle.py` to flash it via esptool over `/dev/byh_dongle`.
-
-See [Flashing a Dongle](Flashing-a-Dongle) for the full background. You can also flash from the UI (**Settings → Debug → Base firmware update**). **Flash latest** downloads the newest published image for the board, and **Open flasher** takes a `.bin` you choose. Neither needs a local build.
-
----
+`POST /api/system/update` writes `/data/byh_update_request.json` and returns 202 with a request ID. The host's `byh-update.path` activates `byh-update.service`. The helper records steps and recent output in `/data/byh_update_status.json`. The browser polls the GET route and reconnects after the service restarts. Both files survive container replacement.
 
 ## Verifying the update worked
 
-After running `update.sh`:
+Check the host version in Settings, open an existing show and confirm its media and inventory. Compare the status bar with the state before the update. An administrator can use the following read-only checks on the Pi.
 
 ```bash
-# Has the source changed?
-cd /opt/backyardhero && git log --oneline -5
-
-# Is the image fresh?
-docker images --format '{{.Repository}}:{{.Tag}} {{.CreatedSince}}' \
-  | grep backyardhero
-
-# Did the service come back?
 sudo systemctl status byh-host
-
-# Watch live logs for the first 30 seconds (look for the daemon's
-# "ready" line and the bridge's "Serial connected" line):
-sudo journalctl -u byh-host -f
+sudo journalctl -u byh-host -n 60 --no-pager
+sudo docker inspect --format '{{.Config.Image}} {{.State.Health.Status}}' firework-system
 ```
-
-In the UI, the version footer at the bottom of every Settings tab shows the running host version (`host_version`) and dongle firmware, and whether a newer dongle firmware is published.
-
----
 
 ## Rolling back
 
-You have three options, in order of preference:
+If the service restart or health check fails after an image change, the source preview attempts to restore the previous image selection and restart the service. The command still reports failure. Check the actual running image and logs. This recovery does not revert Git changes, system configuration or library data.
 
-**1. Pin a previous Docker image.** Find the previous tag at <https://hub.docker.com/r/os4ivmb/backyardhero/tags>, then:
-
-```bash
-BYH_IMAGE=os4ivmb/backyardhero:v0.07 \
-  sudo systemctl restart byh-host
-```
-
-(Permanent: edit `docker-compose.yml`'s `image:` line.)
-
-**2. Roll back the git checkout.**
-
-```bash
-cd /opt/backyardhero
-git log --oneline -10        # find the commit you want
-git reset --hard <sha>
-sudo /opt/backyardhero/host/run/pi/install.sh -y
-sudo systemctl restart byh-host
-```
-
-This rolls back host scripts but **doesn't** roll back the Docker image. Combine with option 1 if both need to revert together.
-
-**3. Reinstall from scratch on a clean Pi OS.** Heavy-handed, but the surest: flash a fresh Raspberry Pi OS (64-bit) card and re-run the [Pi install script](Pi-Install-Script). Back up `/opt/backyardhero/host/data/` and `/opt/backyardhero/host/config/systemcfg.user.json` first (Settings → Data → Export also gives you the database), then drop them back in after the reinstall.
-
----
+Keep the backup, the previous pin if present (`.release-image.previous`) and the failed job log. A shell variable passed to `systemctl restart` does not override a service's saved image pin. Have the host administrator match the source revision, image and database format before reverting versions.
 
 ## Common problems
 
-### "git pull failed"
+| What happened | What to check |
+| --- | --- |
+| Release verification failed | Check the installed release key, signed manifest and connectivity. A development checkout can lack a configured key. |
+| Checkout differs from the release | Check the selected branch, local edits and the release tag's commit. Preserve edits before reconciling the checkout. |
+| Preservation failed | Check disk space and conflicting uploaded files. Keep both versions until you have compared them. |
+| Image pull failed | Check the network and registry. Starting a cached image and completing an update are different operations. |
+| UI still looks the same | Check for deferred activation or automatic recovery. Verify the running version before refreshing the browser. |
 
-Either:
+## Updating dongle firmware on the Pi
 
-* **Working tree has local changes.** Run `git status` to see what's edited. Either commit/stash, or pass `--no-source`.
-* **No internet on the Pi.** Check `ping github.com`. If you're on AP-only deployment, plug in ethernet or share an upstream WiFi connection.
+Host updates and base firmware updates are separate jobs. The source preview of `update_dongle.sh` uses the signed dedicated-base release by default. Its development path uses a local toolchain. See [Flashing a dongle](Flashing-a-Dongle) and [Firmware downloads](Firmware-Downloads) for scope and compatibility.
 
-### "docker compose pull failed (offline?)"
-
-Same — usually no upstream. The script warns and continues with the cached image, so this is non-fatal. Take the Pi to internet, run `update.sh --no-source --no-install` once, then it's good to go offline again.
-
-### "install.sh failed"
-
-`install.sh` prints the failing step. The most common offenders:
-
-* `apt` operation failed because the package list is stale: `sudo apt update` first, then retry.
-* hostapd can't be reconfigured because something is holding `wlan0`: `sudo systemctl restart NetworkManager` and retry.
-
-### Service restarts but UI looks the same
-
-You probably skipped `--no-install` and `install.sh` reverted a change you'd made by hand. The installer's `byh_ap_current.json` write, for example, will overwrite manual edits to that file. If you made local config edits, commit them upstream so the installer preserves them.
-
----
-
-## See also
-
-* [Pi install script](Pi-Install-Script) — what `install.sh` actually does in detail.
-* [WiFi Access Point](WiFi-Access-Point) — the AP-apply pipeline that mirrors `byh-update`.
-* [Flashing a Dongle](Flashing-a-Dongle) — `update_dongle.sh` and the UI flash flow.
-* [Production vs Development Mode](Production-vs-Development-Mode) — when source changes do vs. don't matter.
+[Pi installation](Pi-Install-Script) · [WiFi access point](WiFi-Access-Point) · [Deployment modes](Production-vs-Development-Mode)

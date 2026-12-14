@@ -1,8 +1,8 @@
 # Flashing an Omni
 
-USB flashing for the [BYH Omni](BYH-Omni) (`devices/byh_omni/`). Current source is **`FW_VERSION` 34**. The same binary is a receiver, a USB dongle, or a hub dongle; the output header chooses, and flashing does not. See [Omni host dongle](Omni-Host-Dongle) for the host module. Field boards that are already running `os4_receiver` use [Flashing a receiver](Flashing-a-Receiver) or [OTA flashing](OTA-Flashing) instead. Omni artifacts are a different binary (`byh_omni_v<N>.bin`); do not OTA an `os4_receiver` image onto an Omni or the reverse.
+USB flashing for the [BYH Omni](BYH-Omni) (`devices/byh_omni/`). See [Firmware downloads](Firmware-Downloads) for published builds and radio compatibility. The same binary is a receiver, a USB dongle, or a hub dongle; the output header chooses, and flashing does not. See [Omni host dongle](Omni-Host-Dongle) for the host module. Field boards that are already running `os4_receiver` use [Flashing a receiver](Flashing-a-Receiver) or [OTA flashing](OTA-Flashing) instead. Omni artifacts are a different binary (`byh_omni_v<N>.bin`); do not OTA an `os4_receiver` image onto an Omni or the reverse.
 
-Receiver OTA **to** an Omni that is running as a receiver works from a mask-on dongle over USB, the same as any other receiver. The laptop refuses receiver OTA while its dongle link is the Omni's Wi-Fi hub.
+Receiver OTA depends on a compatible board, image and radio. The host requires a USB link to the base for this feature. See [OTA flashing](OTA-Flashing) for the requirements on older boards.
 
 ## TL;DR
 
@@ -16,7 +16,7 @@ devices/utils/flash_omni.py                           # later updates; NVS kept
 
 ## Requirements
 
-Same host tools as the receiver: `arduino-cli`, board `esp32:esp32:lolin_s2_mini`, and `flash_omni.py`, which bootstraps `devices/utils/.venv` with `pyserial` and `esptool` the same way `flash_receiver.py` does.
+See [source build requirements](Firmware-Downloads#source-build-requirements). The tools include `arduino-cli`, board `esp32:esp32:lolin_s2_mini`, and `flash_omni.py`, which bootstraps `devices/utils/.venv` with `pyserial` and `esptool` the same way `flash_receiver.py` does.
 
 If the board does not enumerate, hold BOOT, tap RESET, release BOOT, then retry. That is the ROM bootloader, same as the receiver.
 
@@ -48,6 +48,6 @@ Hub Wi-Fi settings are separate commands (`wifi_get`, `wifi_set`, `wifi_reset`) 
 
 ## After flashing
 
-**As a receiver.** Add it in the UI as a receiver whose ident matches what you provisioned (`RX12`, or whatever you passed to `--ident`). The dongle must be running a **mask-on** firmware (hosted [v29](Firmware-Dongle-v29), or source [v30](Firmware-Dongle-v30)). A rescue dongle (v25 / v27) uses the old address scheme and will not connect. Cue modules on the output header select this role; the board-count ADC has to read below 7000.
+**As a receiver on legacy nRF24.** Add it in the UI as a receiver whose ident matches what you provisioned (`RX12`, or whatever you passed to `--ident`). The dongle must be running a **mask-on** firmware (hosted [v29](Firmware-Dongle-v29), or [v30](Firmware-Dongle-v30)). A rescue dongle (v25 / v27) uses the old address scheme and will not connect. Cue modules on the output header select this role; the board-count ADC has to read below 7000.
 
 **As a dongle.** Plug in the host module instead of cue modules and power-cycle. Hub switch open: USB, and the laptop connects as it would to a clip-on dongle. Hub switch closed: the Wi-Fi hub, and either the [mobile app](Mobile-Hub-App) or the laptop's wireless link connects. The boot log prints `Role:` so you can confirm which one you got.

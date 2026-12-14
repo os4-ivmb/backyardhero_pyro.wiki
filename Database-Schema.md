@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS Show (
 | `receiver_locations` | `TEXT` | JSON per-receiver lat/lng + map viewport. → [shape](#show_receiver_locations) |
 | `receiver_labels` | `TEXT` | JSON receiver id → label (legacy duplicate of `show_receivers[].label`). → [shape](#show_receiver_labels) |
 | `show_receivers` | `TEXT` | JSON per-show receiver list. → [shape](#show_show_receivers) |
-| `show_config` | `TEXT` | JSON show type + manual-sequence config. → [shape](#show_show_config) |
+| `show_config` | `TEXT` | JSON show type, beat settings and manual-sequence config. → [shape](#show_show_config) |
 | `archived_at` | `TIMESTAMP` | Archive time, or `NULL` for an active show. Archived shows are hidden from the default list. `POST /api/shows/[id]/archive` archives a show and can deduct its non-shell inventory use from `available_ct`. `DELETE` un-archives. |
 
 ---
@@ -210,6 +210,7 @@ CREATE TABLE IF NOT EXISTS Receivers (
   fw_version INTEGER,        -- (added via migration)
   board_version INTEGER,     -- (added via migration)
   board_type INTEGER,        -- (added via migration)
+  radio INTEGER,             -- reported radio family, nullable
   cues_available INTEGER,    -- (added via migration)
   config_data TEXT NOT NULL DEFAULT '{}', -- JSON (added via migration)
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -230,6 +231,7 @@ CREATE TABLE IF NOT EXISTS Receivers (
 | `board_version` | `INTEGER` | Same. |
 | `board_type` | `INTEGER` | Product family from the config response: `0` = dedicated `os4_receiver`, `1` = Omni. Picks the OTA image for **Flash latest**. `NULL` until the first `rxcfg`. |
 | `cues_available` | `INTEGER` | Receiver-reported usable cues (its own `NUM_BOARDS` detection). |
+| `radio` | `INTEGER` | Reported radio family when known. Use with board type for update matching. |
 | `config_data` | `TEXT NOT NULL DEFAULT '{}'` | JSON writable per-receiver runtime config. → [shape](#receivers_config_data) |
 | `created_at` | `TIMESTAMP` | |
 | `updated_at` | `TIMESTAMP` | Bumped on every UPDATE. |
@@ -422,10 +424,11 @@ Native entries must reference a row in the global `Receivers` table. Bilusocn en
 <a id="show_show_config"></a>
 ## `Show.show_config`
 
-JSON **object** (`src/util/showConfig.js`). `NULL` means a timeline show.
+JSON **object** (`src/util/showConfig.js`). `NULL` means a default timeline show. A timeline with beat flashes also has a configuration object.
 
 | Field | Type | Meaning |
 |-------|------|---------|
+| `beatSyncFlashes` | integer | Optional timeline beat indicator count, normalized to 0–64. Defaults to 0. |
 | `showType` | `"timeline"` \| `"manual_sequence"` | Timeline shows load and run on the daemon. Manual-sequence shows are fired step by step from the console. |
 | `fireKey` | `{ code, key, label }` \| null | Keyboard key (or clicker) that fires the next step. Manual-sequence only. |
 | `steps` | array | Ordered steps: `{ id, fireMode, intervalMs }`. `fireMode` is `simultaneous` (all cues at once) or `staggered` (cues in item order, `intervalMs` apart, 1–60000, default 100). |
@@ -446,7 +449,7 @@ In a manual-sequence show every `display_payload` item carries a `stepId` pointi
 <a id="inventory_metadata"></a>
 ## `inventory.metadata`
 
-JSON extras. The only sub-key written by current code is `pack_shell_data` (for `AERIAL_SHELL` items edited in the Shell Pack Editor). Cakes/fountains store nothing here. `NULL` for most items.
+Shell packs use `pack_shell_data`. Cake, fountain and compound entries can also use `segments`, an ordered array of `{ id, name, duration, color }` objects. A cue stores its parent `itemId` and stable `segmentId`. Hydrating the cue looks up the current duration and color. When counting whole pieces, the maximum count among its sections determines the section usage. See [Inventory](UI-Inventory-Page).
 
 ```json
 {
@@ -550,7 +553,7 @@ JSON free-form bag, defaults to `{}`. In practice only populated by the legacy `
 <a id="receivers_config_data"></a>
 ## `Receivers.config_data`
 
-JSON writable per-receiver runtime config, defaults to `{}`. Two keys are used today:
+JSON writable per-receiver runtime config, defaults to `{}`. Common keys include the following.
 
 ```json
 { "fire_duration_ms": 250, "force_cues_available": 16 }

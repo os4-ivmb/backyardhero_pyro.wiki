@@ -1,13 +1,13 @@
 # Connecting the dongle
 
-The dongle is the host's interface to the rest of the system. It's a small USB-C-attached box that contains:
+The dedicated clip-on dongle is the USB base described below. For the wireless option see [Omni hub](#an-omni-hub-instead-of-usb). This model includes the following components.
 - An ESP32-S2 microcontroller running [`os4_dongle.ino`](Dongle-Firmware).
 - An nRF24L01+ radio for the 2.4 GHz custom protocol.
 - A 433 MHz transmitter for legacy Bilusocn one-way receivers.
 - Three switches the operator interacts with: **start/stop**, **arm**, and **manual fire**.
 - 7 NeoPixel status LEDs.
 
-The host computer talks to the dongle exclusively over **USB-CDC at 115200 8N1**.
+The host computer talks to the clip-on base over **USB-CDC at 115200 8N1**.
 
 ## How the host actually reaches the dongle
 
@@ -57,7 +57,7 @@ A slightly wrong port often still works. If the configured port won't open, the 
 On a Pi installed with [`host/run/pi/install.sh`](Pi-Install-Script), the installer drops a udev rule that creates the stable symlink `/dev/byh_dongle` pointing at whatever `/dev/ttyACM*` slot the dongle landed on. The installer also writes this path into `systemcfg.user.json`, so a fresh Pi just works:
 
 ```json
-"dongle_port": "/dev/byh_dongle"
+{ "system": { "dongle_port": "/dev/byh_dongle" } }
 ```
 
 Reasons to prefer the symlink over the raw `/dev/ttyACM*` path:
@@ -68,7 +68,9 @@ Reasons to prefer the symlink over the raw `/dev/ttyACM*` path:
 
 ## Confirming the connection
 
-After running the platform's launcher (`host/run/pi/start.sh`, `host/run/osx/start.sh`, or `host/run/windows/start.bat`), the bridge log will print:
+On desktop open [Settings → Base → Connection](UI-Settings-Page#base) and compare the selected device with the status bar. **Apply** reopens the link.
+
+After running the platform's launcher (`host/run/pi/start.sh`, `host/run/osx/start.sh`, or `host/run/windows/start.bat`), you can check the bridge log for messages like these.
 
 ```
 Serial connected: /dev/tty.usbmodem01 at 115200 baud
@@ -84,7 +86,7 @@ In the web UI's status bar (bottom of every page), you should see:
 - **Base**: the active protocol (e.g. `BKYD_TS_HYBRID`), a TX activity pulse, and the command-queue gauge.
 
 If **Base** shows **Silent** for more than about 10 s after start, the daemon is connected to the bridge but isn't getting per-second status frames back from the dongle. Likely causes:
-- Wrong serial port in `systemcfg.json`.
+- The selected serial port differs from the one the operating system assigned.
 - Dongle firmware not flashed (USB enumerates but no JSON comes back). See [Flashing a Dongle](Flashing-a-Dongle).
 - Bad cable. Try another USB-C cable — some are charging-only and don't carry data.
 

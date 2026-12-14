@@ -1,5 +1,7 @@
 # Getting Started — macOS
 
+> **Testing the app only?** Start with [the practice show](Getting-Started). The source and hardware instructions below are for a full host setup. For a simulated base, see the [dev container](Production-vs-Development-Mode#dev-container).
+
 This page walks you from "freshly-imaged Mac" to "Backyard Hero web UI open at `http://localhost:1776`". Tested on macOS 13 Ventura and newer, on both Intel and Apple Silicon Macs.
 
 > **On an Apple Silicon Mac and just want to run and use the system?** You probably don't need this page. Grab the **one-click installer** instead — no Docker, no Python, no Homebrew. See [Host installer downloads](Host-Installer-Downloads). This from-source build guide is for when you **intend to develop** Backyard Hero, or for **Intel Macs** (which have no desktop installer build).
@@ -41,15 +43,9 @@ Both ship with macOS' Command Line Tools. Force the install if you've never comp
 xcode-select --install
 ```
 
-### (Only if you'll flash your own firmware) arduino-cli
+### Optional firmware toolchain
 
-```bash
-brew install arduino-cli
-```
-
-You don't need this if you already received pre-flashed hardware or only ever plan to flash receivers over-the-air with the [OTA flasher](OTA-Flashing).
-
----
+The web host and desktop tests need no Arduino installation. For a firmware development build, see [source build requirements](Firmware-Downloads#source-build-requirements) before installing a CLI or board libraries.
 
 ## Step 2 — Decide between production and development
 
@@ -73,7 +69,7 @@ git clone https://github.com/os4-ivmb/backyardhero_pyro ~/byh
 cd ~/byh
 ```
 
-You can in principle delete `byh_app/`, `pythings/`, and `devices/` after first run if you only ever plan to run prod (the container ships its own copy), but they're useful to keep around for firmware flashing.
+Keep the checkout intact. Production launchers also need the host-side bridge and shared setup scripts.
 
 ---
 
@@ -88,7 +84,7 @@ ls /dev/tty.usbmodem*
 
 If you see nothing, the dongle's firmware might be missing — flash it (see [Flashing a Dongle](Flashing-a-Dongle)).
 
-Set the port **after** the stack is up (Step 6), in **Settings → Base → Connection**: link **USB**, serial port `/dev/tty.usbmodem01`. Saving writes it to `host/config/systemcfg.user.json` and switches the bridge immediately. You don't need to edit the git-tracked `systemcfg.json`. To set it before first start, create `host/config/systemcfg.user.json`:
+Set the port **after** the stack is up (Step 6), in **Settings → Base → Connection**: link **USB**, serial port `/dev/tty.usbmodem01`. **Apply** writes it to `host/config/systemcfg.user.json` and switches the bridge immediately. You don't need to edit the git-tracked `systemcfg.json`. To set it before first start, create `host/config/systemcfg.user.json`:
 
 ```json
 {
@@ -146,27 +142,11 @@ To stop everything cleanly: `Ctrl-C` in the terminal — the script will tear do
 
 ## Step 7 — Open the UI and add your receivers
 
-Open <http://localhost:1776> in your browser. You'll see the dark Backyard Hero shell with the **Console** tab selected.
+Open `http://localhost:1776` on the host. Confirm that **Console** opens. For the app test, go straight to Step 8. For registry setup use [Receivers → Edit → Add Receiver](UI-Receivers-Page#edit-mode). **Fetch cfg** requires a connected device. Check the saved label and reported count.
 
-1. Click **Receivers** in the top nav. You'll see an empty fleet.
-2. Click the **lock** to enter edit mode, then **Add receiver**, and fill in:
-   - **ID:** `RX` + the number you flashed (e.g. `RX146`).
-   - **Label:** optional; defaults to the ID.
-   - **Type:** *BYH Receiver* (`BKYD_TS_24_1`).
-3. Save. Within a few seconds the receiver should turn **green** in the list. Battery, latency and success rate start filling in. The cue count comes from the receiver itself: use **Fetch config** on the card if it isn't shown yet. You don't type it in.
-4. If it never goes online, see the troubleshooting section in [Flashing a Receiver](Flashing-a-Receiver#troubleshooting).
+## Step 8 — Verify the host
 
----
-
-## Step 8 — Run a test fire
-
-Now hop to [End-to-end show example](Example-Show-End-to-End) for a complete walkthrough. The short version:
-
-1. **Inventory** tab → add at least one shell.
-2. **Editor** tab → create a show, drop the shell on the timeline, point it at a real cue.
-3. **Console** tab → stage the show. Turn the **ARM key** on with the **start switch** off, click **Load show**, and type the auth code from the editor. When the receivers confirm, turn the **start switch** on. The button becomes **Launch**; click it. The 25 s countdown begins, then the receiver fires.
-
-Don't actually wire up real pyro until you've done a blind dry-run with no e-matches connected.
+Use a test library and [save and reopen a practice show](Getting-Started#2-make-a-practice-show). Verify [status](UI-Status-Bar-and-Modes) separately from saved data. Record any unexpected message in the [tester checklist](Testing-and-Reporting).
 
 ---
 
@@ -175,4 +155,4 @@ Don't actually wire up real pyro until you've done a blind dry-run with no e-mat
 - **"docker compose: command not found"**: the launchers use the `docker compose` plugin that ships with current Docker Desktop. They don't fall back to the old standalone `docker-compose`, so update Docker Desktop.
 - **Permission denied on /dev/tty.usbmodem01** — macOS doesn't usually require special permissions for USB-CDC. If you see this, close any other terminal/Arduino IDE that might be holding the port.
 - **Bridge keeps logging "auto-reconnect attempt N failed"** — the dongle isn't enumerating. Try a different USB-C cable (some "charging only" cables don't carry data) and a different port.
-- **macOS Gatekeeper blocks the launcher script** — `chmod +x host/run/osx/start.sh` and `xattr -d com.apple.quarantine host/run/osx/start.sh` if needed.
+- **macOS blocks the launcher** — verify its source and record the warning before continuing.

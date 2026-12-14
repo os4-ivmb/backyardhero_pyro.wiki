@@ -7,7 +7,7 @@ Configuration is two files. `host/config/systemcfg.json` is the git-tracked base
 | Install | Directory |
 |---------|-----------|
 | Docker / Pi | `host/config/`, mounted at `/config` |
-| Desktop app | `BYH_CONFIG_DIR`: `~/Library/Application Support/Backyard Hero/config` (macOS) or `%APPDATA%\Backyard Hero\config` (Windows). The base file is copied from the bundle on first run. |
+| Desktop app | `BYH_CONFIG_DIR`: `~/Library/Application Support/Backyard Hero/config` (macOS) or `%APPDATA%\Backyard Hero\config` (Windows). The app refreshes the bundled defaults at startup, migrating legacy user settings if needed and keeping up to three prior base files. |
 
 Every reader looks in `BYH_CONFIG_DIR` (default `/config`). The host-native bridge also falls back to the repo's `host/config`. The JS reader is `src/util/systemcfg.js` and the Python one is `pythings/pc_daemon/config_loader.py`.
 
@@ -18,7 +18,7 @@ The base file, `host/config/systemcfg.json` (abridged):
 ```json
 {
   "_README": "Git-tracked BASE config. Operator overrides ... live in systemcfg.user.json ...",
-  "host_version": "0.30.27",
+  "host_version": "0.40.8",
   "system": {
     "dongle_port": "/dev/tty.usbmodem01",
     "dongle_baud": 115200,
@@ -63,7 +63,7 @@ A typical `systemcfg.user.json`:
 
 ### Top level
 
-- **`host_version`** (string): the host release, currently `"0.30.27"`. The release script (`deploy_host <version>`) writes it together with `host/desktop/package.json`. It tags the Docker image (`:v<version>`), names the desktop release, and is shown in the Settings version footer. In the desktop app, `BYH_HOST_VERSION` (the Electron app version) is what's reported.
+- **`host_version`** is the host release. The reviewed config is `0.40.8`. [Release CI](Production-vs-Development-Mode#publishing-a-release-maintainers) checks it against the desktop package and lockfile. Desktop reports the Electron app version via `BYH_HOST_VERSION`.
 - **`caps`**: deploy-profile flags. At runtime `/api/system/config` replaces them with the server's own `caps` (from `BYH_PROFILE`), so the file value is only a default.
 
 ### `system` block
@@ -77,7 +77,7 @@ A typical `systemcfg.user.json`:
 - **`dongle_protocol`** (string): only `BKYD_TS_HYBRID` is supported.
 - **`dongle_link`** (string): `usb` (default) or `wireless` (an [Omni hub](Omni-Host-Dongle) over Wi-Fi). Receiver OTA and dongle flashing need `usb`.
 - **`dongle_hub_host`** (string): the hub's IPv4 or hostname, with no scheme or port. Default `192.17.76.1`. Only used when `dongle_link` is `wireless`.
-- **`hostAudio`** (object, user file only): host-device show audio for the [audio player](System-Architecture#host-audio-player-python-docker-only). `enabled` (bool), `deviceId` (`"default"` or an ALSA device string from `/api/system/audio_devices`), `deviceLatencyMs` (start this many ms early to hide player startup). While it's enabled, the browser console mutes its own playback during a live show.
+- **`hostAudio`** (object, user file only): host-device show audio for the [audio player](System-Architecture#host-audio-player). `enabled` (bool), `deviceId` (`"default"` or an ALSA device string from `/api/system/audio_devices`), `deviceLatencyMs` (start this many ms early to hide player startup). While it's enabled, the browser console mutes its own playback during a live show.
 
 ### `protocols` block
 
@@ -125,12 +125,12 @@ Old configs had a block like this:
 }
 ```
 
-This is the **legacy format** from before the `Receivers` SQL table existed. It's only used to **seed** the SQL table the very first time the database is empty (`seedReceiversFromSystemCfgIfEmpty()` in `sqldb.js`). After that:
+This is the **legacy format** from before the `Receivers` SQL table existed. It's only used to **seed** the SQL table when the Receivers table is empty at initialization (`seedReceiversFromSystemCfgIfEmpty()` in `sqldb.js`). After that:
 - All edits go through the UI (which writes to `Receivers`).
 - `POST /api/system/config` strips this block.
 - Adding a receiver to the file by hand has no effect on a database that already has any rows.
 
-To bulk-import receivers on a fresh start, add the block to `systemcfg.json`, delete `backyardhero.db`, and start the system. The seed runs once. Bilusocn zones are no longer receiver rows; they're stored on each show (`show_receivers` entries with `kind: "bilusocn"`).
+Use [Receivers](UI-Receivers-Page) to add records to an existing library. Keep the database intact. Bilusocn zones live in each show’s `show_receivers` array with `kind: "bilusocn"`.
 
 ## Files in this directory
 
@@ -141,15 +141,14 @@ To bulk-import receivers on a fresh start, add the block to `systemcfg.json`, de
 
 
 
-## Other configurable knobs (not in this file)
+## Settings outside the base config
 
-These live in the SQL `Receivers` table or the daemon's settings file (`$BYH_DATA_DIR/leddata`) and are edited from the UI:
+| Value | Where to look |
+| --- | --- |
+| Receiver labels, enabled state, capabilities and per-device settings | SQLite `Receivers`. The [registry](UI-Receivers-Page) and the [per-show Target Grid](UI-Editor-Page#target-grid) are distinct. |
+| Brightness, Bilusocn repeats, receiver scope, scope show ID and ignored IDs | Source preview `$BYH_DATA_DIR/host_preferences.json` under `settings`. When absent, the daemon reads legacy preferences from `state` and saves the separate file. |
+| Receiver timeout, response timeout and clock sync interval | [Settings → Debug → Daemon timing](UI-Settings-Page#debug). Read current values from `fw_state.settings`. |
+| Switch overrides | Runtime state. See [Status bar](UI-Status-Bar-and-Modes#override-banner). |
+| Default show location | User override `default_location`. An existing show's saved map can take precedence. |
 
-- **LED brightness** — `Settings → Base → Brightness`.
-- **Fire repetition count** — `Settings → Base → Transmit repetition`. How many times to send each `433fire` to overcome 433 MHz noise.
-- **Receiver inactivity timeout** — `Settings → Debug → Daemon → Receiver timeout`. The dongle's "no contact = offline" threshold (default 30 s).
-- **Command response timeout** — `Settings → Debug → Daemon → Response timeout`.
-- **Clock sync interval** — `Settings → Debug → Daemon → Clock sync`. Default 2000 ms.
-- **Debug mode** — `Settings → Base → Debug mode`. Enables verbose logging on both daemon and dongle.
-- **Per-receiver fire duration** — `Receivers → (edit)` and `Settings → Receivers → Broadcast`. Default 1000 ms; range 50–5000 ms.
-- **Default map location** — `Settings → Show config → Default location`. Top-level `default_location` in the user overrides, not a `show` block. Used as the initial center of the spatial layout map for new shows.
+The library download excludes these host files. See [Backup and transfer](Library-and-Cloud).

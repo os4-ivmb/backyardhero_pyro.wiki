@@ -8,7 +8,7 @@ If something in the docs or UI doesn't make sense, look here first.
 
 **Dongle** — the RF master. Holds both a 2.4 GHz nRF24L01+ for talking to BYH receivers and a 433 MHz transmitter for one-way Bilusocn-style fire commands. Provides the three operator switches (start/stop, arm, manual fire). One per system. The clip-on board is USB-only ([dongle firmware](Dongle-Firmware)). An [Omni with the host module](Omni-Host-Dongle) does the same job over USB, or over its own Wi-Fi when the hub switch is closed at power-up.
 
-**Omni** — the v10 receiver PCB running `devices/byh_omni/byh_omni.ino`. Cue modules on the output header make it a receiver. The host module makes it a dongle. See [BYH Omni](BYH-Omni).
+**Omni** — a board running `byh_omni` firmware in receiver, USB base or Wi-Fi hub mode. Board revision, firmware version and radio family are separate properties. See [BYH Omni](BYH-Omni).
 
 **Host module** — the board that plugs into an Omni's output header and turns it into a dongle: arm, start, and manual switches, a hub switch that selects the Wi-Fi AP at power-up, four momentary buttons (inputs 5–8) that can be bound to sequence step-fire, a 433 MHz keying output, and seven status pixels.
 
@@ -38,7 +38,13 @@ If something in the docs or UI doesn't make sense, look here first.
 
 **Show receivers** — the list of receivers a particular show uses, with their cue counts. Stored on the show row (column `show_receivers`). Distinct from the global `Receivers` table — a show "owns" its target grid so renaming or removing a global receiver doesn't silently break old shows.
 
-**Stage / staged show** — the show the operator has selected in the Console as the show to load next. Persisted to localStorage as `stagedShowId`. Different from "loaded" — a staged show isn't on the receivers yet.
+**Stage / staged show** — the plan selected for Console, Editor and Loadout. Creating a show stages it. The browser remembers `stagedShowId`. Loading is a separate operation.
+
+**Receiver scope** — which receiver records a host monitors for the staged show. Other clients on that host can be affected. **Ignore** changes polling. **Hide Ignored** filters the display. See [Receivers](UI-Receivers-Page).
+
+**Draft** — temporary edits that may be recoverable in the same browser tab. A **library backup** is a separate downloaded copy of saved records. See [Library and cloud](Library-and-Cloud).
+
+**Section** — a named part of an inventory item with its own duration and color. The saved cue points to it using `segmentId`. See [Inventory](UI-Inventory-Page).
 
 **Load / loaded show** — pushed to the receivers via `startload` + `showloadn` commands. The receivers store the per-cue schedule in their own RAM and report `loadComplete=true` when they've received every cue.
 

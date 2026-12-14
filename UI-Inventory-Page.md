@@ -1,97 +1,41 @@
-# UI: Inventory page
+# Inventory
 
-Where you manage your pyro stock — every cake, shell, fountain, fuse, and shell pack. Anything that can show up on a timeline starts here as an inventory row.
+[App guide](App-Guide) · [Editor](UI-Editor-Page) · [Loadout](UI-Loadout-Page)
 
-> 📷 *Screenshot placeholder: the Inventory list with several types of items, search bar at top, edit form on the right.*
+Use the top-level **Inventory** tab to manage the library shared by your shows. The **Inventory** tab inside Editor lets you place items from this library into the current plan.
 
-## Layout
+![Inventory showing five sample Multishot rows, quantities, prices, category tabs and total value](images/app/inventory.png)
 
-Two-column:
-- **Left**: a searchable, sortable list of inventory items, split into **tabs by type** (Multishot, Artillery, Fuse). Each tab has its own columns (quantity, unit cost, source, …). Cakes with missing details are flagged for attention.
-- **Right**: the editor for the selected item, or the "new item" form.
+## Add a practice item
 
-**Hide out of stock** (remembered per browser) hides items with `available_ct` ≤ 0. Aerial shells and fuses are always shown, because shells are counted per pack and fuse isn't counted per use.
+Use a test library. This example adds one reusable record and does not need an open show.
 
-Archiving a show from the Console can deduct the items it used from `available_ct`. See [Console → Show details](UI-Console-Page).
+1. Select **Add item** at the top right. Set **Type** to **200G Cake**. The fields change with the type.
+2. Enter **Golden garden** for **Name**, **3** for **Quantity available** and **18** for **Unit cost**. Leave the optional image blank.
+3. Scroll **inside the form**. Enter **12** for **Duration (seconds)**. Leave the optional video fields empty.
+4. Choose **Add item** at the bottom. Under **Multishot**, find **Golden garden** and check the quantity and price. This item contributes $54 to total value.
 
-## Item types
+![Add item dialog with the sample name, quantity and unit cost filled in](images/app/add-item.png)
 
-The `type` field is a free-form string, but the UI's create/edit forms understand a fixed set:
+## Find or edit a record
 
-| Type | What it is | Notable fields |
-|------|-----------|-----------------|
-| `AERIAL_SHELL` | Aerial shell, including a shell pack edited in the Shell Pack Editor. | `duration`, `lift_delay`, `fuse_delay`. Pack contents live in `metadata.pack_shell_data.shells[]`. |
-| `CAKE_FOUNTAIN` | Ground fountain. | `duration`. Often has a YouTube link for shot-timing analysis. |
-| `CAKE_200G` / `CAKE_350G` / `CAKE_500G` | Cake by cake size. | `duration`. |
-| `COMPOUND_CAKE` | Compound cake. | `duration`. |
-| `FUSE` | Fuse cord (reference inventory used by racks). | `burn_rate` (seconds per foot). |
-| `GENERIC` | Placeholder. | Free-form. |
+- Choose **Multishot**, **Artillery** or **Fuse**. Select a sortable column heading to change the order. If a cake seems missing, clear **Hide out of stock**. The filter is remembered by the browser and leaves shells and fuse visible.
+- Use the pencil marked **Edit item**, change the fields, then select **Save changes**. A blank cost means unknown. Review any affected plans in Editor, especially before deleting a record. Show references are not protected by a database foreign key.
+- **Timeline colour** changes the default appearance. **Reset** returns to the type color. For **Image**, paste a URL or choose **Upload** on a local host. A remote URL still depends on its original source.
+- To bring stock from the catalog, choose **Import**. Expand the filters, search by name, brand or description, check the desired rows, then verify the count on **Import … Item(s)**. **Refresh Catalog** needs network access and the host crawler. This is separate from [importing a show](UI-Console-Page#importing-a-show).
 
-`SHELL` and `SHELL_PACK` are not types the current UI writes. The `metadata` JSON column is empty for cakes and fountains. The Shell Pack Editor writes `pack_shell_data` on an `AERIAL_SHELL` row. See [Database schema](Database-Schema#inventory_metadata).
+## Sections, packs and profiles
 
-## Adding items
+| Feature | Use it for |
+| --- | --- |
+| **Break down into sections** | Give a cake, fountain or compound ordered sections with their own names, durations and colors. When different sections of one product appear in a plan, check the whole-piece count in Loadout. |
+| Shell pack editor | Review the individual shells on an Artillery record. Paste descriptions and use **Parse and Create Shells**. Review the entries before saving. The local parser is available without a cloud key. **Use AI Parser** sends the descriptions for processing and needs a configured host. |
+| **Generate shot profile** / **View shot profile** | Analyze an item's linked video, then review the shot windows and colors that appear on the timeline. Video processing requires the host tools and network access. |
+| **Estimate lift delay from video** | For a shell with a video, inspect the proposed value. Only a saved change updates the record. |
+| **Batch tools → Start batch** | Reprocess eligible profiles together. Review the options and scope before starting. |
 
-Three paths:
+**Stock and show cost are separate.** Placing an item on a timeline does not deduct it from the library. Read the **Update inventory** preview when [archiving a show](UI-Console-Page#show-details-and-archive). Un-archiving does not restore stock.
 
-### 1. Manual add
+## Technical notes
 
-Click **+ Add item**. Fill in the form: name, type, duration, lift delay, color, available count, optional YouTube link, optional unit cost, and optional image.
-
-**Image:** paste a URL, or on a local install, **upload** a file. Uploads go through `/api/inventory/upload-image` and are stored as `/uploads/images/<file>`. In Docker that's the container's `public/uploads`, which doesn't survive the container being recreated. In the desktop app it's `$BYH_DATA_DIR/uploads`.
-
-### 2. Add from library (catalog)
-
-Click **Add from library** to open `ImportCatalogModal`. Loads `/api/catalog`, which serves `$BYH_DATA_DIR/catalog.json` (the cached crawl from `backyard-hero.com/catalog.json`).
-
-If the catalog is stale or empty, the modal can trigger a refresh — POSTs `/api/catalog/refresh`, which spawns `pythings/inv_crawl/crawl_catalog.py` in the background. The modal polls progress (`GET /api/catalog/refresh`) and re-renders when the crawl finishes.
-
-Filter by brand, type, color. Click **Import** on each row you want — creates an inventory row with `source = 'catalog'`.
-
-### 3. Auto-parse shell descriptions
-
-Click **Parse shell descriptions**. Paste a list of human-readable shell descriptions (e.g. from a wholesaler's invoice or a forum recommendation). The form POSTs to `/api/inventory/parse-shell-descriptions` which calls OpenAI (via `OPENAI_API_KEY`) to turn the text into structured shell rows: name, size, color, effect, duration estimate. Review and import.
-
-## YouTube firing profiles
-
-If an item has a `youtube_link` and an optional `youtube_link_start_sec`, the system can analyze the audio of the video to extract per-shot timestamps. This is what the **firing profile** is.
-
-The flow:
-1. From the inventory list, click **Generate firing profile** on an item with a YouTube link.
-2. POSTs `/api/inventory/[id]/reprocess-profile`.
-3. The Next.js handler spawns `pythings/fp_gen/process_firing_profiles.py`. The script:
-   - Uses `yt-dlp` to download the video's best audio track.
-   - Uses `ffmpeg` to trim from `youtube_link_start_sec` and convert to WAV.
-   - Uses `librosa` for RMS envelope analysis and `scipy.signal.find_peaks` for shot detection.
-   - Writes results to `inventoryFiringProfile.shot_timestamps` as `[[start_ms, end_ms, "#hexcolor"], ...]`.
-4. The UI auto-updates once the profile is saved.
-
-There's also a **Reprocess all** button to batch-regenerate all profiles for items that have YouTube links.
-
-You can manually edit a profile in the **`ShotProfileModal`** — load the YouTube IFrame API for visual playback, drag shot windows around, fix detection misses.
-
-The firing profile is what makes the timeline preview accurate for cakes — instead of one solid bar from `t` to `t+duration`, you see each individual shot at its real time. Critical for music synchronization.
-
-## Editing items
-
-Click an item in the list. Edit any field, click Save. Changes propagate everywhere immediately.
-
-Deleting an item:
-- DELETEs from `/api/inventory/[id]`.
-- The handler also deletes the matching `inventoryFiringProfile` row (FK CASCADE).
-- Items in shows or racks that reference the deleted item render as "deleted item" with the original name preserved on the timeline. Best practice: replace references first, then delete.
-
-## Shell packs
-
-A shell pack is one `AERIAL_SHELL` row whose `metadata.pack_shell_data.shells` lists each break. The Shell Pack Editor edits that array (description, colors, effects).
-
-In the show editor, when you place a shell pack, you reference `(packId, shellIndex)` rather than just an inventory id, so the timeline can color each individual shell correctly.
-
-## Implementation
-
-- `host/byh_app/backyardhero/src/components/inventory/InventoryManager.jsx` — main page.
-- `host/byh_app/backyardhero/src/components/inventory/InventoryList.jsx` — list/search.
-- `host/byh_app/backyardhero/src/components/inventory/ImportCatalogModal.jsx` — catalog import.
-- `host/byh_app/backyardhero/src/components/inventory/ShellPackEditor.jsx` — shell pack composition.
-- `host/byh_app/backyardhero/src/components/inventory/ShotProfileModal.jsx` — firing profile editor.
-- `host/pythings/inv_crawl/crawl_catalog.py` — the catalog fetch.
-- `host/pythings/fp_gen/process_firing_profiles.py` — YouTube → firing profile.
+`InventoryManager.jsx` owns the form and `InventoryList.jsx` owns the table. `metadata.segments` holds ordered sections and `metadata.pack_shell_data.shells` holds a pack's entries. A firing profile has a separate `inventoryFiringProfile` row. See [Schema](Database-Schema#inventory_metadata), [Inventory API](API-Reference#inventory) and [backup options](Library-and-Cloud).

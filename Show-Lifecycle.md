@@ -22,7 +22,7 @@ The Console's main button always shows the **one** next action, worked out from 
 
 You build the show in the **Editor**. You place inventory on a timeline (optionally synced to audio tracks), give each cue a `zone:target` (a receiver and a cue number), and set the show's name, authorization code, receiver list, and optional rack and spatial layout.
 
-At this point the show exists only as a SQL `Show` row. Nothing is preloaded.
+**Save show** creates the `Show` row and stages it. Later changes can also exist in a browser draft. Wait for **Saved** before checking from another browser. Saving does not preload equipment.
 
 **Mode badge:** `Design`.
 
@@ -32,7 +32,7 @@ At this point the show exists only as a SQL `Show` row. Nothing is preloaded.
 
 On the **Console**, pick the show and click **Stage**. The browser saves `stagedShowId` in localStorage and the Console switches to the show's timeline (read-only), receiver health, and the load workflow. You can **Preview** the timeline and its audio here, scrubbing the cursor.
 
-Staging is UI-only. The daemon isn't involved, and you can stage with no dongle connected.
+You can stage with no dongle connected. On a local host, `useReceiverScopeSync` sends `set_receiver_scope` with unique native receiver IDs, falling back to item zones for older shows. Unstaging or selecting a show with no qualifying IDs clears scope with `null`. Opening a browser with no selection sends nothing initially. A host can retain scope across restarts. See [Host preferences](Subsystem-PC-Daemon#host-preferences).
 
 ---
 
@@ -63,7 +63,7 @@ What happens on the daemon:
 2. Add the show's Bilusocn 433 MHz zones as ephemeral receivers.
 3. Group 2.4 GHz cues by receiver. Duplicate positions are collapsed, keeping the earliest.
 4. Per receiver, send `startload <ident> <count> <showId>`, then `showloadn` frames of up to 6 cues each. With a dongle that acks commands this goes out as one windowed batch.
-5. Wait. The **load supervisor** re-sends to any receiver that is quiet for 3 s. After 4 attempts or 60 s the load fails and names that receiver.
+5. The load supervisor checks every 250 ms. It waits the longer of 3 seconds and twice the reported clock-sync interval (fallback 2000 ms) before retrying a quiet receiver. The limit is four attempts per receiver. The overall deadline is the greater of 60 seconds and 2 seconds per asynchronous target.
 6. The show is **loaded** when every receiver reports `loadComplete` for this `showId`.
 
 While receivers confirm, the button changes to **Cancel load** (`abort_show_load`). A failure shows as a red banner and in `daemon.err`.
@@ -160,6 +160,6 @@ There is no preload, no countdown and no receiver-side schedule. See [Console â†
 
 ## See also
 
-- [End-to-end show example](Example-Show-End-to-End): a concrete run with two receivers and four cues.
+- [Garden rehearsal](Example-Show-End-to-End) follows eight sample assignments through Editor, Console and Loadout.
 - [UI Console page](UI-Console-Page): the operator's view of every phase.
 - [PC daemon](Subsystem-PC-Daemon): `load_show`, `run_show`, stop and pause.

@@ -1,5 +1,7 @@
 # Omni host dongle
 
+This page describes the v10 nRF24 module. For the host’s radio-aware update checks, see [Firmware downloads](Firmware-Downloads). For a phone browser connected to a web host, see [Mobile web](UI-Mobile-Web).
+
 The v10 receiver PCB — the [BYH Omni](BYH-Omni) — runs one firmware, `devices/byh_omni/byh_omni.ino`. What is plugged into the output header decides the role:
 
 | Plugged into the output header | Role | Who drives it |
@@ -243,7 +245,7 @@ Differences from the clip-on dongle are the ones this page is about:
 * `gpio_status` adds the eight-wide `inputs` array so buttons 5–8 can step a sequence.
 * 433 MHz edges are sent with interrupts off for each bit, so Wi-Fi or USB cannot stretch the pulse widths a Bilusocn receiver decodes.
 
-Radio parameters match a current mask-on dongle: nRF24 at 250 kbps, the entropy mask `0xA3C5E1B400`, channel and system id hot-swappable from the host JSON. A receiver-role Omni pairs with that same mask. See [RF protocol details](RF-Protocol-Details).
+On this revision the radio parameters match a mask-on nRF24 dongle, nRF24 at 250 kbps, the entropy mask `0xA3C5E1B400`, channel and system id hot-swappable from the host JSON. A receiver-role Omni pairs with that same mask. See [RF protocol details](RF-Protocol-Details).
 
 ## Boot log
 

@@ -1,5 +1,7 @@
 # Getting Started — Linux
 
+> **Testing the app only?** Start with [the practice show](Getting-Started). The source and hardware instructions below are for a full host setup. For a simulated base, see the [dev container](Production-vs-Development-Mode#dev-container).
+
 Tested on Ubuntu 22.04 / 24.04, Debian 12, and Raspberry Pi OS Bookworm. Other distros work but you'll need to translate the package names.
 
 > **Running on a Raspberry Pi?** Use **[`host/run/pi/install.sh`](Pi-Install-Script)** instead of this manual guide. The script installs Docker, the Backyard Hero stack, the WiFi AP, NAT, mDNS, the dongle udev rule, and the systemd auto-start unit — all in one command.
@@ -48,19 +50,9 @@ newgrp dialout
 
 Log out and back in once if `groups` doesn't show `dialout` and `docker`.
 
-### (Only if you'll flash your own firmware) arduino-cli
+### Optional firmware toolchain
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
-sudo mv bin/arduino-cli /usr/local/bin/
-arduino-cli core update-index
-arduino-cli config init
-arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-arduino-cli core update-index
-arduino-cli core install esp32:esp32
-```
-
----
+The web host and desktop tests need no Arduino installation. For a firmware development build, see [source build requirements](Firmware-Downloads#source-build-requirements) before installing a CLI or board libraries.
 
 ## Step 2 — Decide between production and development
 
@@ -75,7 +67,7 @@ git clone https://github.com/os4-ivmb/backyardhero_pyro.git ~/byh
 cd ~/byh/host
 ```
 
-(Production mode could in principle skip the `byh_app/`, `pythings/`, and `devices/` folders, but on Linux you usually want everything.)
+Keep the checkout intact. Production launchers also need the host-side bridge and shared setup scripts.
 
 ---
 
@@ -89,7 +81,7 @@ dmesg | tail -20    # confirms the USB enumeration line
 
 On Raspberry Pi 4/5 the dongle usually shows up as `/dev/ttyACM0`. On x86 Linux, same.
 
-Set the port **after** the stack is up (Step 6), in **Settings → Base → Connection**: link **USB**, serial port `/dev/ttyACM0`. Saving writes it to `host/config/systemcfg.user.json` and switches the bridge immediately. You don't need to edit the git-tracked `systemcfg.json`. To set it before first start, create `host/config/systemcfg.user.json`:
+Set the port **after** the stack is up (Step 6), in **Settings → Base → Connection**: link **USB**, serial port `/dev/ttyACM0`. **Apply** writes it to `host/config/systemcfg.user.json` and switches the bridge immediately. You don't need to edit the git-tracked `systemcfg.json`. To set it before first start, create `host/config/systemcfg.user.json`:
 
 ```json
 {
@@ -152,23 +144,17 @@ Both scripts:
 
 To stop cleanly: `Ctrl-C`.
 
-### Linux: passing the serial device through Docker (optional)
+### Linux host connection
 
-On Linux, the daemon container could in principle talk to the serial device directly via a `--device` mapping. The default Backyard Hero stack instead uses the host-native TCP-to-serial bridge so the same architecture works on macOS and Windows (where Docker Desktop runs in a VM and direct device passthrough isn't easy). You can keep the bridge — there's no functional downside — or modify `docker-compose.yml` to add `devices: - /dev/ttyACM0` and bypass it. The protocol handler accepts both paths.
-
----
+The Compose stack expects a separate native [bridge](Subsystem-TCP-Serial-Bridge). A serial device mount alone does not replace the daemon's TCP endpoint.
 
 ## Step 7 — Open the UI and add your receivers
 
-Browse to `http://<your-host-ip>:1776` (or `http://localhost:1776` if you're sitting at the machine).
+Open `http://localhost:1776` on the host. Confirm that **Console** opens. For the app test, go straight to Step 8. For registry setup use [Receivers → Edit → Add Receiver](UI-Receivers-Page#edit-mode). **Fetch cfg** requires a connected device. Check the saved label and reported count.
 
-Add your receivers from the **Receivers** tab. Same flow as macOS — see [Getting Started — macOS, Step 7](Getting-Started-macOS#step-7--open-the-ui-and-add-your-receivers).
+## Step 8 — Verify the host
 
----
-
-## Step 8 — Run a test fire
-
-[End-to-end show example](Example-Show-End-to-End) walks you through a full show.
+Use a test library and [save and reopen a practice show](Getting-Started#2-make-a-practice-show). Verify [status](UI-Status-Bar-and-Modes) separately from saved data. Record any unexpected message in the [tester checklist](Testing-and-Reporting).
 
 ---
 
@@ -183,6 +169,6 @@ Add your receivers from the **Receivers** tab. Same flow as macOS — see [Getti
 ## Common problems on Linux
 
 - **`/dev/ttyACM0: Permission denied`** — you're not in the `dialout` group. Re-check `groups` after logging out/in.
-- **Docker container can't reach `host.docker.internal`** — older Docker engines on Linux don't auto-add this hostname. Either upgrade to a current Docker (it's added by default since 20.10), or add `extra_hosts: - "host.docker.internal:host-gateway"` to the firework-system service in your compose file.
+- **Container cannot reach the bridge** — the Pi Compose file already maps `host.docker.internal` to the Docker host gateway. Verify that the launcher started the native bridge and selected the matching gateway.
 - **Bridge says "auto-reconnect attempt N failed"** — try `sudo dmesg | tail` to see if the dongle keeps re-enumerating (bad cable / power issue), or whether it's just not appearing at all (try a different USB port).
 - **OTA flashes hang on Pi** — the SD card is too slow. Either upgrade to a USB-attached SSD or run OTA at the lower `--rate 1` (1 Mbps) instead of 2 Mbps; see [OTA flashing](OTA-Flashing).

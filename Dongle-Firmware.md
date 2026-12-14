@@ -140,8 +140,7 @@ Every ~1 second (when not mid-OTA), the dongle emits one big JSON line on serial
       "l": 1, "r": 1, "t": 1715680000050,
       "x": 4, "sp": 99.5, "c": [18446744073709551615, 0],
       "fw": 23, "bv": 9, "nb": 1, "nbd": false, "ca": 8, "fd": 1000
-    },
-    ...
+    }
   ]
 }
 ```
@@ -152,7 +151,7 @@ Field meanings:
 |-----------|---------|
 | `timestamp` | dongle-local ms |
 | `q`, `qmax` | command queue depth, capacity |
-| `fw` | dongle FW_VERSION (currently 16) |
+| `fw` | Dongle `FW_VERSION` |
 | `ch` | active RF channel |
 | `csim` | post-clamp clock-sync interval in ms |
 | `l` | aggregate average latency across recent samples |
@@ -266,6 +265,6 @@ A solid red on pixel 5 during boot indicates the radio failed to initialize.
 
 ## Versioning
 
-`#define FW_VERSION 30` at the top of the .ino. Reported in the aggregate `status` frame as the top-level `fw` key. The hosted download is still [v29](Firmware-Dongle-v29). `#define BOARD_VERSION 2` marks the V2 dongle board; that value is compile-time, unlike the receiver's NVS board version.
+`FW_VERSION` comes from `devices/os4_dongle/firmware_version.h`. The aggregate `status` frame reports it as `fw`. `BOARD_VERSION` identifies the PCB separately. See [Firmware downloads](Firmware-Downloads) for the published version.
 
 Dongle and receiver versions do not have to be the same number, but the **address mask has to match**. A mask-on dongle talks to receiver v24+ (and Omni). A pre-mask dongle, or rescue v25/v27, talks to receiver v23 and older. v30 on both ends is what adds 16-bit ids; older dongles still parse a v30 status frame as long as they ignore the extra trailing high byte, and command payloads did not change. The full matrix is on [Firmware downloads](Firmware-Downloads#pairing-matrix).

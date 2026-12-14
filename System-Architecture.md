@@ -19,7 +19,7 @@ A high-level map of every process and every piece of hardware in a running Backy
 │  └──────▲───────┘                  │  + BYHProtocolHandler│              │
 │         │ WS (local)               │  + OtaFlashDriver   │               │
 │  ┌──────┴───────┐                  │  + DongleFlashDriver│               │
-│  │ audio-player │ (Docker only)    └──────┬──────┬───────┘               │
+│  │ audio-player │ (host output)    └──────┬──────┬───────┘               │
 │  │  ffplay/ALSA │                         │      │ HTTP :9001 (flash)    │
 │  └──────────────┘                         │ TCP :9000 (lines)            │
 │                                    ┌──────▼──────▼───────┐               │
@@ -46,16 +46,16 @@ A high-level map of every process and every piece of hardware in a running Backy
 
 ## Ways to run the host
 
-The same services run in four ways. Only the process supervisor and the data locations change.
+The same application runs under several supervisors. Desktop confines its browser and status listeners to loopback. A network-accessible Docker or Pi host can serve the [phone layout](UI-Mobile-Web).
 
 | Install | Supervisor | Services | Data / config / run dirs |
 |---------|-----------|----------|--------------------------|
-| **Desktop app** (macOS / Windows), see [installers](Host-Installer-Downloads) | Electron main process (`host/desktop/src/supervisor.js`) | `app`, `ws`, `daemon`, `bridge` | Per-user app-data dir (`BYH_DATA_DIR`, `BYH_CONFIG_DIR`, `BYH_RUN_DIR`) |
+| **Desktop app** (macOS / Windows), see [installers](Host-Installer-Downloads) | Electron main process (`host/desktop/src/supervisor.js`) | `app`, `ws`, `daemon`, `audio`, `bridge` | Per-user app-data dir (`BYH_DATA_DIR`, `BYH_CONFIG_DIR`, `BYH_RUN_DIR`) |
 | **Docker** on macOS / Windows (`host/run/osx`, `host/run/windows`) | supervisord in `os4ivmb/backyardhero` + host-native bridge | `websock`, `firework-daemon`, `audio-player`, `byh-app` | `host/data` → `/data`, `host/config` → `/config`, `/tmp` |
 | **Raspberry Pi** (`host/run/pi`, `byh-host.service`) | Same image + host-native bridge, started by systemd | Same as Docker | Same as Docker, plus AP / update / time-sync systemd helpers |
 | **Dev container** (`.devcontainer/`) | supervisord with `supervisord.devcontainer.conf` | Same, with `mock-bridge` in place of the real bridge | Bind-mounted source with Next.js HMR |
 
-In Docker, every program runs as the unprivileged `node` user except `audio-player`, which needs `/dev/snd`. The image has a healthcheck on `http://127.0.0.1:1776/`. `docker-entrypoint.sh` keeps one old copy of `command.log`, `firing_profiles.log` and `daemon.err` (`.1`) instead of truncating them.
+In Docker, every program runs as the unprivileged `node` user except `audio-player`, which needs `/dev/snd`. `healthcheck.js` checks HTTP on port 1776, a TCP connection to 8090 and a daemon state file no more than 15 seconds old. `docker-entrypoint.sh` keeps one old copy of `command.log`, `firing_profiles.log` and `daemon.err` (`.1`) instead of truncating them.
 
 ## Each component, what it does
 
@@ -79,7 +79,7 @@ The core of the system. It:
 - Reads commands from `$BYH_RUN_DIR/d_cmd/` (file watcher plus 50 ms poll), and runs long ones on a separate slow lane.
 - Enforces the start/stop, arm and manual-fire interlocks reported by the dongle.
 - Runs receiver OTA and dongle USB flashes.
-- Pushes state to the WS server's Unix datagram socket on every change, and writes `$BYH_DATA_DIR/state` at most every 1.5 s.
+- Pushes state to the WS server's datagram listener on every change, and writes `$BYH_DATA_DIR/state` at most every 1.5 s.
 
 See [Subsystem: PC daemon](Subsystem-PC-Daemon).
 
@@ -89,11 +89,11 @@ See [Subsystem: PC daemon](Subsystem-PC-Daemon).
 
 A thin fan-out. It takes state from the daemon's socket (with a file-watch fallback), adds the playback cursor/firing files, the daemon error tail and host CPU/memory/temperature, and sends to every browser at up to 30 Hz. Static receiver config goes as a separate `_rcfg` message. See [Subsystem: WS server](Subsystem-WS-Server).
 
-### Host audio player (Python, Docker only)
+### Host audio player
 
 `host/pythings/audio_player/audio_player.py`
 
-Plays the loaded show's soundtrack out of the **host's own** audio output (ALSA). Bluetooth A2DP sinks are listed only where `bluealsa-aplay` (bluez-alsa) is available. Neither the image nor the Pi install script installs it. It watches the same WebSocket as the browser and schedules `ffplay` from the daemon's show start time (`sst`). It is enabled and trimmed through `system.hostAudio` (`enabled`, `deviceLatencyMs`) from Settings → Show config. The desktop app doesn't run it; there the browser plays the audio.
+Docker uses the `audio-player` service and Electron starts `audio`. The player follows the status stream, reads the show manifest and schedules playback when `system.hostAudio.enabled` is set. Default output uses `ffplay`. A specific ALSA output uses `ffmpeg`. Availability depends on the host binaries and output devices. Check `GET /api/system/audio_players` and [Settings → Show config](UI-Settings-Page#show-config). With host output disabled the Console handles playback.
 
 ### TCP-to-serial bridge (Python, ports 9000 / 9001)
 
@@ -142,7 +142,7 @@ That's the entire control loop.
 
 The same firing loop can run with the phone as the host. An [Omni](BYH-Omni) that boots with the host module fitted and the hub switch closed becomes a Wi-Fi access point (`192.17.76.1`) and serves the dongle line protocol on a WebSocket. The [mobile hub app](Mobile-Hub-App) joins that AP, and from then on it sends the commands the daemon would have sent (`msync`, `sync`, `startload`, `showloadn`, `showstart`, `fire`, `433fire`). Native cues still preload onto the receivers and fire from the receivers' clocks. 433 MHz cues are still timed by whoever is holding the WebSocket — here, the phone.
 
-The laptop stack can use that same socket. Settings → Base → Wireless points `tcp_serial_bridge` at `ws://192.17.76.1/ws` instead of a serial device; the daemon is unchanged above the bridge. Receiver OTA stays on the USB link. Switches, the hub switch, and the bindable buttons are in [Omni host dongle](Omni-Host-Dongle).
+The laptop stack can use that same socket. Settings → Base → Connection → Wireless points `tcp_serial_bridge` at `ws://192.17.76.1/ws` instead of a serial device; the daemon is unchanged above the bridge. Receiver OTA stays on the USB link. Switches, the hub switch, and the bindable buttons are in [Omni host dongle](Omni-Host-Dongle).
 
 ## File system layout
 
@@ -153,7 +153,8 @@ Paths are shown for Docker. Each base dir can be moved with an env var, and the 
 | `/app/byh_app/` | — | Next.js app (built; `npm run start`) |
 | `/app/pythings/` | — | Daemon, WS server, audio player, crawl, profile generator |
 | `/data/` | `BYH_DATA_DIR` | Persistent volume (`host/data`): SQLite DB, `state`, `byh_show_state`, `last_scan.json`, `catalog.json`, logs, Pi AP / update request + status files |
-| `/app/byh_app/public/uploads/{audio,images}` | — | Uploaded show audio and inventory images in Docker. **Not on a volume**, so they don't survive the container being recreated (image update). The desktop app stores them under `$BYH_DATA_DIR/uploads/` instead. |
+| `/data/uploads/{audio,images}` | `BYH_DATA_DIR` | Source preview production Compose and Electron use persistent media under the data directory. Without this variable the blob store falls back to `public/uploads` in the web app. See [container storage](Production-vs-Development-Mode#switching-modes). |
+| `/data/host_preferences.json` | `BYH_DATA_DIR` | Source preview daemon preferences, stored separately from runtime state. |
 | `/config/` | `BYH_CONFIG_DIR` | `systemcfg.json`, `systemcfg.user.json` |
 | `/tmp/d_cmd/` | `BYH_RUN_DIR` | Command drop box |
 | `/tmp/ota_staging/` | `BYH_RUN_DIR` | Staged receiver / dongle firmware |
@@ -166,8 +167,9 @@ Paths are shown for Docker. Each base dir can be moved with an env var, and the 
 |------|----------|---------|
 | **1776** | Next.js (`byh-app`) | Web UI + REST API |
 | **8090** | WS server | WebSocket state stream |
+| **8091 UDP** | WS server, local only | Windows daemon snapshots by default, configurable with `BYH_STATE_UDP_PORT` |
 | **9000** | tcp_serial_bridge (host-native) | Line protocol to the dongle |
-| **9001** | bridge flash server (host-native) | Dongle USB flashing |
+| **9001** | bridge flash server (host-native) | USB flashing and serial monitoring |
 | **80** | Pi compose only | Same UI as 1776, so `http://backyardhero/` works on the AP |
 
 The compose files expose 1776 and 8090 (and 80 on the Pi). 9000 and 9001 are host-only. The container reaches them as `host.docker.internal`, and the Pi binds them to the docker bridge gateway so AP clients can't.
@@ -176,4 +178,4 @@ The compose files expose 1776 and 8090 (and 80 on the Pi). 9000 and 9001 are hos
 
 - Read [Glossary and terms](Glossary-and-Terms) for the vocabulary used everywhere.
 - Read [Show lifecycle](Show-Lifecycle) for a temporal walkthrough of "what happens when you load and fire a show".
-- Read [End-to-end show example](Example-Show-End-to-End) for a concrete two-receiver run.
+- [Garden rehearsal](Example-Show-End-to-End) shows how one saved plan appears in three views.

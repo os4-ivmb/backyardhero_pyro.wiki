@@ -1,8 +1,15 @@
-# UI: Loadout page
+# Loadout
 
 The packing list for the field: what to bring and where each item goes. The tab is only in the navigation while a show is staged. The Receivers page header also links here.
 
-> 📷 *Screenshot placeholder: the Loadout view with one card per receiver, listing items per cue, rack loadouts, and the spatial map.*
+![Show Loadout with Garden left assignments and Print, Wire Labels and Export PDF in the header](images/app/loadout.png)
+
+## Review a plan
+
+1. Choose **Console → Stage** on the correct card. Select **Loadout** and check the name under **Show Loadout**.
+2. Compare the cards with [Editor → Target Grid](UI-Editor-Page#target-grid). In the sample, Garden left has four assigned slots and four marked **No item assigned**. Read the printed slot numbers because the upper row runs in reverse order.
+3. Scroll to **Rack Loadouts**, **Shells**, **Items to Pack** and **Spatial Layout**. Sections depend on the data in the show. Empty rack and shell lists are normal for the practice show.
+4. If an assignment is wrong, correct it in Editor, save and reopen Loadout. Check the preview before printing or exporting.
 
 ## What's on the page
 
@@ -13,7 +20,7 @@ For the staged show, top to bottom:
 One card for each receiver (or Bilusocn zone) that has cues in the show:
 
 - Header: label, ident and zone.
-- A **2×4 grid of cues**. Each cue shows:
+- A **numbered grid of cues**. Each cue shows:
   - The cue number.
   - The item: image thumbnail if there is one, name, type and duration.
   - For a **fused line** on one cue, the line's label and the step list, with each step's delay on the right.
@@ -29,7 +36,7 @@ The aerial shells to pack, grouped by shell pack, then shell number and descript
 
 ### Items to pack
 
-Cakes and fountain cakes only, as a card grid with photo, name, type and **Count**.
+Cake and fountain cards show photo, name, type and **Count**. Counts include multiples and eligible items in lines. For a product divided into sections, the most-used section determines the number of whole pieces needed for those sections. One use each of two different sections can come from one piece.
 
 ### Spatial layout
 
@@ -38,13 +45,14 @@ The same `SpatialLayoutMap` the Editor uses, with the show's saved receiver posi
 ## Export
 
 - **Print**: opens the browser print dialog. A print stylesheet hides the app chrome and adds a "Generated on <date>" header.
+- **Wire Labels** opens a separate print layout with a fold-over label for each assigned cue. Empty slots are skipped. If nothing is assigned, the app explains why there are no labels.
 - **Export PDF**: builds an A4 portrait PDF in the browser with `html2canvas` + `jspdf`, section by section, so racks don't split across pages. It downloads as `<show_name>_loadout.pdf`.
 
-Both run entirely in the browser; nothing is uploaded.
+The browser generates these outputs. Export a fresh copy after changing the plan.
 
 ## Mobile
 
-On a phone, `MobileShowLoadout` shows the same data as stacked, collapsible cards. That's handy for checking a cue while standing at a rack.
+The [phone layout](UI-Mobile-Web) uses stacked, collapsible cards. Use a wide screen for printing and export. That's handy for checking a cue while standing at a rack.
 
 ## When the page is hidden
 

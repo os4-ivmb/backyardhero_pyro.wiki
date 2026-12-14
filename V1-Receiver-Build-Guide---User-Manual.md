@@ -1,12 +1,9 @@
-### Build Guide
-TODO.
+# V1 receiver owner notes
 
+These historical notes cover the first-generation board. The original build guide was never completed. For the software, start with [Getting started](Getting-Started). For other revisions, see [Hardware and firmware](Hardware-and-Firmware).
 
-### User Manual
-Incomplete, but will cover high level points
-
-### Dont-do's
-- Dont grab or otherwise move a v1 receiver by the antenna. The antennas, while each is custom-tuned and performant, are inherently cheap and will break if handled aggressively. Later iterations will use nicer antennas, and if you want to use a different one, go for it - The mount is an SMA (Not RP-SMA)
+## Handling
+- Don't grab or otherwise move a v1 receiver by the antenna. The antennas, while each is custom-tuned and performant, are inherently cheap and will break if handled aggressively. Later iterations will use nicer antennas, and if you want to use a different one, go for it - The mount is an SMA (Not RP-SMA)
 - Don't submerge in water. It won't like that.
 
 ### Charging a receiver

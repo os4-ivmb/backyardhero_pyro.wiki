@@ -128,6 +128,8 @@ Possible `reason`s: `dongle offline`, `dongle write error`, `dongle is being fla
 
 **Write.** Lines are written as they arrive. If the link is down, the line is **dropped** (not queued) and counted in `tx_dropped`. The OTA driver's retries and the daemon's protocol handler don't assume delivery.
 
+In the source preview, the daemon and bridge limit buffered TCP input without a complete line to 1 MiB. The hub WebSocket client limits reassembled frames to 64 KiB.
+
 ## Flash server (port 9001)
 
 `flash_server.py` runs inside the bridge process because the bridge owns the USB port. To flash, it closes its own handle (`flashing = True`), runs `esptool`, and hands the port back. The normal auto-reconnect then picks the dongle up after the post-flash reset. While a flash runs, outbound lines are dropped with reason `dongle is being flashed`.
@@ -142,6 +144,21 @@ Possible `reason`s: `dongle offline`, `dongle write error`, `dongle is being fla
 The daemon's `DongleFlashDriver` calls these at `BYH_FLASH_HOST:BYH_FLASH_PORT` (default `host.docker.internal:9001`) and polls status at about 5 Hz. The firmware is sent inline as base64, so the bridge never needs to see the container's `/tmp/ota_staging`. See [Flashing a dongle](Flashing-a-Dongle).
 
 If `esptool` or `dongle_flasher` can't be imported, the flash server logs a warning and stays down. The forwarder still runs.
+
+### Health and serial monitor
+
+The bridge HTTP service also provides `GET /healthz`. The app proxies the monitor through `/api/system/serial_monitor`. Its bridge routes are implemented in `serial_monitor.py` and the HTTP handler.
+
+| Method | Bridge routes |
+| --- | --- |
+| GET | `/serial_monitor/ports`, `/serial_monitor/list`, `/serial_monitor/tail` |
+| POST | `/serial_monitor/start`, `/serial_monitor/send`, `/serial_monitor/stop` |
+
+See [Settings → Debug](UI-Settings-Page#debug) for the UI and [API reference](API-Reference) for request details.
+
+### Wired receiver jobs
+
+The source preview adds `GET /flash_receiver/ports`, `POST /flash_receiver` and `POST /flash_receiver/abort` for a separate wired receiver path. See [API reference](API-Reference#firmware). These endpoints require matching host components.
 
 ## Bootstrap
 

@@ -268,4 +268,4 @@ Country `US` legally allows channels 1–11 on 2.4 GHz. Country `JP` allows 1–
 * [Pi install script](Pi-Install-Script) — how the AP gets set up in the first place.
 * [Updating the Pi](Updating-the-Pi) — pulling new versions onto the controller.
 * [Connecting the dongle](Connecting-the-Dongle) — the friendly URLs (above) only resolve to the Pi gateway, not the dongle.
-* [UI Settings page](UI-Settings-Page#tab-3--network-pi-only) — the in-app AP configuration form.
+* [UI Settings page](UI-Settings-Page#network) — the in-app AP configuration form.

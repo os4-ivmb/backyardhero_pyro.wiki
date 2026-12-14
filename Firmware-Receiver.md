@@ -1,10 +1,10 @@
 # Receiver firmware releases
 
-All historical receiver firmware releases. The latest is at the top.
+Release notes through v30. For source versions, published images and radio compatibility, see [Firmware downloads](Firmware-Downloads).
 
 | Version | Date | Highlights | Pairs with dongle |
 |---------|------|------------|-------------------|
-| **[v30](Firmware-Receiver-v30)** *(current in source)* | 2026-08 | 16-bit `NODE_ID` (1–65535). Low byte stays in the old field; high byte is appended. NVS `node_id16`, legacy `node_id` mirrored for IDs ≤ 255. | v30 (mask-on) |
+| **[v30](Firmware-Receiver-v30)** | 2026-08 | 16-bit `NODE_ID` (1–65535). Low byte stays in the old field; high byte is appended. NVS `node_id16`, legacy `node_id` mirrored for IDs ≤ 255. | v30 (mask-on) |
 | [v29](Firmware-Receiver-v29) | 2026-08 | Removes the v26 once-per-second battery serial print. | mask-on v20+ |
 | [v28](Firmware-Receiver-v28) | 2026-08 | Board-v10 battery divider when NVS board version ≥ 10. | mask-on v20+ |
 | [v27](Firmware-Receiver-v27) | 2026-08 | Board version in NVS. `GETBOARD` / `SETBOARD`. Optional board version on `SETID`. | mask-on v20+ |
@@ -19,7 +19,7 @@ All historical receiver firmware releases. The latest is at the top.
 | [v13](Firmware-Receiver-v13) | 2026-05 | Relax disconnect tolerance (8 s floor, 6× adaptive, 90 s ceiling). | v8+ |
 | [v12](Firmware-Receiver-v12) | 2026-05 | Don't abort the show on radio dropout + clock-domain fix for disconnect detection. | v8+ |
 | [v11](Firmware-Receiver-v11) | 2026-05 | Adaptive disconnect detection + ACK-payload freshness flush. | v8+ |
-| [v10](Firmware-Receiver-v10) | 2026-05 | Fix RF address aliasing (`BASE+N` instead of `BASE|N`). | v8+ |
+| [v10](Firmware-Receiver-v10) | 2026-05 | Fix RF address aliasing (`BASE+N` instead of `BASE\|N`). | v8+ |
 | [v9](Firmware-Receiver-v9) | 2026-04 | ACK-payload protocol overhaul. Dynamic payloads, packed `SHOW_LOADN`, configurable RF channel. | v4+ |
 | v8 | — | Previous baseline (not separately documented). | v3+ |
 | [v7](Firmware-Receiver-v7) | 2025-01 | Migrated from RF24Mesh to pure RF24 with deterministic addressing. | v3+ |
@@ -45,7 +45,6 @@ Already-deployed receivers can be upgraded **over the air** from the UI — see 
 
 ## How to add a new release page
 
-1. Build and publish the firmware with `ownerutils/deploy_receiver_firmware`.
-2. Confirm the four `.bin` files are available under `https://backyard-hero.com/download/firmware/receiver/`.
-3. Add a row at the top of the table above and create a `Firmware-Receiver-v<N>.md` page modeled after [v30](Firmware-Receiver-v30) with the new release notes. If the binary is not published yet, say so and point at `devices/utils/build_receiver.sh` instead of a download URL.
-4. Update the **Latest releases** section of [Firmware downloads](Firmware-Downloads).
+1. Check the version header and [build profile](Firmware-Downloads#source-build-requirements). The source preview uses `.github/workflows/release-firmware.yml` for tagged releases. A manually built candidate may be unpublished.
+2. Check that the product feed and linked files correspond to the published version. Keep unpublished changes labeled as source only.
+3. Add an entry to this index and create a page modeled on [v30](Firmware-Receiver-v30). Record the change, date, radio family and compatibility. Update the dated table in [Firmware downloads](Firmware-Downloads).

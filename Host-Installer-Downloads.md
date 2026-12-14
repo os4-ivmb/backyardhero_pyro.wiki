@@ -1,105 +1,64 @@
-# Host installer downloads
+# Install Backyard Hero
 
-One-click desktop installers for the Backyard Hero host on **macOS** and **Windows**. Double-click to install, launch, and the UI opens at `http://localhost:1776` — **no Docker, no system Python, no WSL, no manual COM-port setup**. The installer ships a self-contained Electron bundle (the Next.js UI, the websocket/daemon/serial-bridge Python services, and an embedded CPython) so there are no prerequisites to install first.
-
-> **If you just want to run and use the system**, use the installer for your OS below — this is the easiest path. **If you intend to develop Backyard Hero** (modify the UI, daemon, or firmware), follow the from-source build instructions instead ([macOS](Getting-Started-macOS) / [Windows](Getting-Started-Windows)). The from-source flows are also the path for unsupported architectures (e.g. an Intel Mac — see [below](#which-build-do-i-need)).
-
-All installers are hosted at:
-
-```
-https://backyard-hero.com/download/desktop/
-```
-
-## Latest release
-
-### **v0.40.8** — current
-
-| Platform | File | Download |
-|----------|------|----------|
-| **macOS** (Apple Silicon, M1+) | `Backyard Hero-0.40.8-arm64.dmg` | [Download](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.40.8-arm64.dmg) |
-| **Windows 10/11** (x64) | `Backyard Hero Setup 0.40.8.exe` | [Download](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.40.8.exe) |
-
-The machine-readable index for the latest release (used by the website and the in-app update check) lives at [`download/desktop/manifest.json`](https://backyard-hero.com/download/desktop/manifest.json).
+The desktop installer includes the web app, Python services and runtime. No Docker, terminal, Python installation or cloud account is required. Use the computer where you want to keep your library.
 
 ## Which build do I need?
 
-| You're on… | Get | Notes |
-|------------|-----|-------|
-| **Apple Silicon Mac** (M1/M2/M3/M4) | the `.dmg` above | The supported macOS build. |
-| **Intel Mac** | *no installer* | Not currently built (the embedded audio stack has no Intel wheels). Use the [macOS from-source guide](Getting-Started-macOS) with Docker instead. |
-| **Windows 10/11 (x64)** | the `.exe` above | Per-user NSIS installer — no admin rights required. |
-| **Raspberry Pi** | *not here* | Use the [Pi install script](Pi-Install-Script). |
-| **Linux (desktop)** | *not here* | Follow the [Linux from-source guide](Getting-Started-Linux). |
+The [project download index](https://backyard-hero.com/download/desktop/manifest.json) listed **0.40.8** on 14 December 2026. If you are testing a particular build, use the version your coordinator assigned.
 
-## A note on "untrusted" / "unknown developer" warnings
+| Computer | Download or guide |
+| --- | --- |
+| Mac with Apple silicon (M-series) | [Backyard Hero 0.40.8 for Mac (.dmg)](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.40.8-arm64.dmg) |
+| Windows 10 or 11, x64 | [Backyard Hero Setup 0.40.8 (.exe)](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.40.8.exe) |
+| Intel Mac | [macOS source guide](Getting-Started-macOS) |
+| Linux PC | [Linux source guide](Getting-Started-Linux) |
+| Raspberry Pi | [Pi installer](Pi-Install-Script) |
 
-The first time you open the app, your OS may warn that it's from an **unidentified developer** (macOS) or an **unknown source / unrecognized publisher** (Windows SmartScreen). This is expected and safe to bypass for these builds:
-
-- The installers are built straight from the **as-is source in this repo** by the project's CI — nothing extra is bundled or injected. You can read the exact build procedure and code in the repository.
-- The server hosting the installers is **private and secured**, so the files you download are the ones CI produced.
-- The warnings appear simply because the builds aren't yet code-signed/notarized with a paid developer certificate, not because anything is wrong with the app.
-
-If you'd rather not bypass the warning, you can always build it yourself from source ([macOS](Getting-Started-macOS) / [Windows](Getting-Started-Windows)).
+On a Mac, **Apple menu → About This Mac** shows the chip or processor. In Windows, **Settings → System → About** shows the system type.
 
 ## Installing
 
 ### macOS
 
-1. Download the `.dmg`, open it, and drag **Backyard Hero** to **Applications**.
-2. First launch: right-click the app → **Open** (or approve it under **System Settings → Privacy & Security**) the first time. macOS will say it's from an unidentified developer — see [the note above](#a-note-on-untrusted--unknown-developer-warnings).
-3. The app starts the host services and opens the UI. Plug in the dongle and head to [Connecting the dongle](Connecting-the-Dongle).
-
-> **If macOS says the app "is damaged and can't be opened":** this only affects older builds. macOS quarantined the download and the app wasn't ad-hoc signed. Clear the quarantine flag once, then open it normally:
->
-> ```bash
-> xattr -dr com.apple.quarantine "/Applications/Backyard Hero.app"
-> ```
+1. Open the downloaded **.dmg** file in Downloads.
+2. Drag **Backyard Hero** into **Applications**.
+3. Open **Applications → Backyard Hero**. Wait for the Console window.
 
 ### Windows
 
-1. Download and run `Backyard Hero Setup <version>.exe`. It's a per-user install — **no admin prompt**.
-2. SmartScreen may warn about an unknown publisher: click **More info → Run anyway** — see [the note above](#a-note-on-untrusted--unknown-developer-warnings).
-3. Windows Defender Firewall may prompt to allow the bundled services on the local network — **Allow** on private networks.
-4. Launch from the Start menu / desktop shortcut. Plug in the dongle and head to [Connecting the dongle](Connecting-the-Dongle).
+1. Open **Backyard Hero Setup 0.40.8.exe** in Downloads.
+2. Follow the installer prompts for your Windows account.
+3. Open **Backyard Hero** from Start if it did not open automatically.
 
-## Where your data lives
+If your computer blocks the file, reports damage or shows an unfamiliar publisher, record the message and confirm the file and source with the project team before continuing. See [Windows installer codes](Windows-Installer-Exit-Codes) if an installer exits with a number.
 
-The desktop app keeps mutable state (shows, inventory, the receivers DB, audio uploads, config) in the per-user app-data directory, **not** inside the app bundle — so reinstalling or updating never wipes your data:
-
-| | macOS | Windows |
-|---|-------|---------|
-| Data | `~/Library/Application Support/Backyard Hero/data` | `%APPDATA%\Backyard Hero\data` |
-| Config | `…/Backyard Hero/config/systemcfg.json` and `systemcfg.user.json` | `…\Backyard Hero\config\systemcfg.json` and `systemcfg.user.json` |
-
-| Logs | `…/Backyard Hero/data/log/{app,ws,daemon,bridge}.log` (previous run kept as `.log.1`) | `…\Backyard Hero\data\log\…` |
-| Uploads | `…/Backyard Hero/data/uploads/{audio,images}` | `…\Backyard Hero\data\uploads\…` |
-
-The UI writes operator changes (dongle port and link, safety knobs, host audio, default location) to `systemcfg.user.json`. Reinstalling doesn't wipe that directory. **Settings → Data → Export** downloads the database to move to another machine. Uploads are not included in the export.
-
-## What runs inside the app
-
-The Electron main process supervises four services and restarts any that crash, with a capped backoff:
-
-| Service | What | Port |
-|---------|------|------|
-| `app` | Next.js UI (standalone build on Electron's Node) | 1776 |
-| `ws` | WebSocket server | 8090 |
-| `daemon` | Firing daemon | — |
-| `bridge` | Serial bridge + dongle flash server (direct USB) | 9000 / 9001 (loopback) |
-
-At launch it auto-detects the dongle's serial port. There's no Docker and no host audio player; show audio plays in the app window. See [System architecture → Ways to run the host](System-Architecture#ways-to-run-the-host).
+**Next** — [save a practice show](Getting-Started#2-make-a-practice-show). You can leave equipment disconnected. The installed app opens its own local page at `http://127.0.0.1:1776/`. Close any competing Docker host before launching it.
 
 ## Updates
 
-The app updates itself. It checks the feed at `https://backyard-hero.com/download/desktop/` 15 s after launch and then every 6 hours, and downloads new versions in the background. The Settings **version footer** shows *checking*, *downloading* or *update ready*, and has **Check for updates** and **Restart & install**. A downloaded update also installs the next time you quit. (On macOS the updater needs a signed build.)
+Look at the bottom of **Settings** for the host version. Use **Check for updates**. The desktop updater also checks about 15 seconds after launch and every six hours. A self-updating build downloads in the background and offers **Restart & install** or installation at quit. A Mac build without self-update offers **Download** instead. Save work and [back up your library](Library-and-Cloud) before changing versions.
 
-## Verifying the download
+**Source preview** — the desktop app tries to back up an existing library before starting a different, newer version. If you see **Database backup failed**, startup has stopped. Check free space and record the full message. A downgrade warning means a newer app has already used this library. Keep a copy before changing versions.
 
-The `.dmg`/`.exe` link is published alongside electron-builder's `latest-mac.yml` / `latest.yml` feed files and `.blockmap`s in the same folder. To confirm you grabbed the current release, check the version in [`manifest.json`](https://backyard-hero.com/download/desktop/manifest.json) matches the file you downloaded.
+## Where your data lives
 
-## See also
+| Platform | Per-user folder |
+| --- | --- |
+| macOS | `~/Library/Application Support/Backyard Hero/` |
+| Windows | `%APPDATA%\Backyard Hero\` |
 
-* **[Getting Started](Getting-Started)** — the overview that points you at the right install path.
-* **[Getting Started — macOS](Getting-Started-macOS)** / **[Windows](Getting-Started-Windows)** — the from-source / Docker flows (development, or Intel Macs).
-* **[Connecting the dongle](Connecting-the-Dongle)** — the next step once the app is running.
-* **[Production vs Development Mode](Production-vs-Development-Mode)** — what the bundled app runs and why.
+Open the folder with Finder's **Go → Go to Folder** or paste the Windows path into File Explorer. Inside it you will find the following.
+
+| Path | Contents |
+| --- | --- |
+| `data/backyardhero.db` | Library and receiver records |
+| `data/uploads/audio`, `data/uploads/images` | Local media |
+| `data/log` | Service logs for troubleshooting |
+| `config/systemcfg.json`, `config/systemcfg.user.json` | Installed defaults and local overrides |
+| `run` | Temporary service files |
+
+Use **Settings → Data** to take a snapshot. Copying only a running database file can miss recent writes. See [Backup and transfer](Library-and-Cloud) for media and restore instructions.
+
+## What starts with the app
+
+The Electron supervisor runs the Next.js app (1776), live status server (8090), daemon, host audio player and serial bridge (9000 and 9001). Desktop web and status listeners use loopback. For a shared phone browser use a network-accessible host such as the Pi. See [System architecture](System-Architecture#ways-to-run-the-host) and [startup troubleshooting](Testing-and-Reporting).

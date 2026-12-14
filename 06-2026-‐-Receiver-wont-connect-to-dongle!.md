@@ -1,3 +1,5 @@
+> **Historical advisory for May–June 2026 hardware.** The paths below use the original UI. On the current wide source build, the firmware panels moved from Debug to [Settings → Flash](UI-Settings-Page#flash). Check the [current image requirements](Firmware-Downloads) before relying on a historical release.
+
 With some hardware shipped in May/June 2026, a dongle that has the RF address entropy mask turned on (dongle **v20 and later normal builds**: v21, v26, v28, v29, and source v30) cannot hear a receiver that predates the mask (**v23 and older**). The mask landed in dongle v20 / receiver v24. Dongle v21 is the `startload` parser fix on top of that mask; it is not a separate radio change. Because receivers are most easily updated over the air, a dongle that has already moved to a mask-on build cannot reach them to do that update. The workaround is a **rescue dongle** with the mask compiled out ([v25](Firmware-Dongle-v25) or [v27](Firmware-Dongle-v27)), described below.
 
 
@@ -40,6 +42,3 @@ After the update, turn each receiver on/off, and then on the receivers page, hit
 
 ### Sorry
 Sorry that I made a non-backwards compatible change right in the middle of shipping out a batch of test hardware....
-
-
-

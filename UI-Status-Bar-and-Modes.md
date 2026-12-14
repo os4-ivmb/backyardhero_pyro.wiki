@@ -1,10 +1,16 @@
-# UI: Status bar and modes
+# Status bar and modes
 
-Two pieces of chrome appear on every page: the **mode badge** in the top bar and the **status bar** at the bottom. Together they tell the operator whether the system is healthy and what it's doing, from any page.
+Read the **mode badge** next to the logo, then the **status bar** at the bottom. On a local software test the library can work even when live status is unavailable.
 
-> 📷 *Screenshot placeholder: the full Backyard Hero shell with the mode badge top-right and the status bar across the bottom.*
+![The practice show on Console with Disconnected beside the logo and Reconnect, Daemon, Base and Receivers below](images/app/console.png)
 
-## The mode badge (top right)
+- **Reconnect** concerns this browser's link to the status server.
+- **Daemon** is the background host service. **Base** is a separate connection to the device.
+- **Receivers** is an online count. **Show** reflects host state. A saved, staged show can still have a dash here.
+
+For test notes, include the badge and the bottom row together. See [Report a problem](Testing-and-Reporting).
+
+## The mode badge
 
 A one-word summary of the whole system. `TopBar.jsx` renders it through `ModeBadge.jsx`. The `useAppMode` hook (`src/design/useAppMode.js`) computes it from **daemon state only**.
 
@@ -52,14 +58,14 @@ The dongle, or an Omni acting as the host dongle. An icon shows the link (USB or
 Also in this group:
 
 - A **TX** dot that pulses while the daemon is sending (`device_is_transmitting`).
-- An **Update vN** badge when the running dongle firmware is older than the latest published one. Flash it from Settings → Debug → Base firmware update.
+- An **Update vN** badge when a newer compatible base release is available. See [Settings → Flash](UI-Settings-Page#flash) for version details and differences between builds.
 - An 8-segment **command-queue** bar (`dongle_cmd_queue.depth / capacity`), shown when the dongle reports `qmax`.
 
 If **Restart** doesn't help, see [Connecting the dongle](Connecting-the-Dongle).
 
 ### Receivers
 
-`online / total`. Only pollable receivers count: enabled rows that aren't a TX-only type, so Bilusocn units are left out. A receiver is online if its `lmt` is under 10 s old, by the server clock. The tone is ok when all are online, warn when some are, and danger when none are.
+`online / total`. The total excludes disabled, ignored and one-way entries. The UI compares the age of the last contact (`lmt`) with the configured receiver timeout, which defaults to 30 seconds. See [freshness colors](UI-Receivers-Page#what-online-means). The tone is ok when all are online, warn when some are, and danger when none are.
 
 ### Show
 
@@ -83,7 +89,7 @@ New entries in `fire_check_failures`, `proto_handler_errors`, `fw_error` and `fw
 
 ## Mobile
 
-Below 768 px the status bar becomes `MobileStatusBar`: a compact strip (Link, Receivers, Show) with a swipe-up sheet for the rest. It opens the same WebSocket.
+In the [phone layout](UI-Mobile-Web) the status bar becomes `MobileStatusBar`: a compact strip (Link, Receivers, Show) with a swipe-up sheet for the rest. It opens the same WebSocket.
 
 ## Behavior during disconnect
 
@@ -94,7 +100,7 @@ If the WebSocket drops:
 - Components keep the last good payload.
 - The browser reconnects with backoff.
 
-The Editor, Inventory and most of Settings keep working, because they don't need live state. Console actions still POST successfully (the command file is written), but nothing happens until the daemon is back.
+Editor and Inventory can continue to save while HTTP is available. A lost status stream does not tell you whether a command reached the host. Avoid repeating a command based on the badge alone.
 
 ## Implementation files
 

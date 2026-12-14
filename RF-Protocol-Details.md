@@ -104,6 +104,27 @@ Receiver firmware **cannot** hot-swap. To change the receiver fleet's channel, y
 3. Reflash every receiver — over USB or, if they're still reachable on the old channel, [OTA](OTA-Flashing).
 4. Update the dongle to match: `{"rf_channel": <new value>}`.
 
+### Omni SX1280 (v45): staged switch
+
+SX1280 Omni receivers on v45 can change channel and link profile over the air,
+from **Settings → Receivers → Radio power → Channel and link profile**:
+
+1. **Prepare** sends each connected SX1280 receiver the new channel and profile
+   under a generation number (`rxcfg <ident> sgen <gen> sch <ch> sprof <prof>`).
+   Each receiver shows *ready* once it reports that generation as staged.
+2. **Switch now** has the base broadcast RF_SWITCH with a 2.5 s countdown
+   (`rfswitch`). Every receiver holding the generation, and the base, move at
+   the same moment. The base saves the new setting.
+3. A receiver that hears the base on the new settings within 8 s keeps them;
+   one that doesn't goes back to the old settings by itself, and is listed as
+   *not confirmed*. Move it with another switch, or switch everyone back.
+
+It is refused while armed or while a show is loaded. A receiver that was off
+during the change stays on the old settings until it is moved (automatic
+rendezvous is planned, not built). SX1280 channels are 2400 + ch MHz, so stay
+at or below channel 82 to remain inside the 2.4 GHz ISM band; the UI won't
+stage anything higher.
+
 ## Sharing a channel with WiFi
 
 Channel 85 = 2485 MHz, which is above standard WiFi (2.412–2.484 GHz for 2.4 GHz channels 1–14). On most installs WiFi doesn't interfere meaningfully, even at high traffic. If you do see degradation, try channel 90+ (above all WiFi).

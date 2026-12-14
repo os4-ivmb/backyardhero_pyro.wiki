@@ -1,9 +1,9 @@
-# Receiver firmware v30 (current in source)
+# Receiver firmware v30
 
 | | |
 |---|---|
 | **Released** | 2026-08-16 |
-| **Status** | Current in the repo (`#define FW_VERSION 30`). Not in the hosted download set yet — build it with `devices/utils/build_receiver.sh`. The site's `latest.json` still points at [v25](Firmware-Receiver-v25). |
+| **Status** | Historical source milestone. See [Firmware downloads](Firmware-Downloads) for the current source and published feeds. |
 | **Pairs with dongle** | [v30](Firmware-Dongle-v30) for 16-bit IDs. RF addressing still uses the entropy mask, so the dongle must be a normal (mask-on) build: v20–v22, v26, v28, v29, or v30. Rescue dongles [v25](Firmware-Dongle-v25) and [v27](Firmware-Dongle-v27) cannot talk to this receiver. |
 | **Predecessor** | [v29](Firmware-Receiver-v29) |
 

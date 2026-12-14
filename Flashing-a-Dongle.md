@@ -3,10 +3,10 @@
 You have three paths for putting new firmware on the dongle, all of which use the same `esptool` underneath:
 
 1. **CLI on a dev box** — `devices/utils/build_dongle.sh` + `devices/utils/flash_dongle.py`. Same shape as `flash_receiver.py` — self-bootstrapping Python venv, auto-port-detection, auto-retry on auto-reset failure.
-2. **One-button on the Pi** — `sudo host/run/pi/update_dongle.sh`. Pulls the latest firmware from the repo, builds it on the Pi, flashes whatever's plugged in at `/dev/byh_dongle`. Use this when the Pi is the controller and the dongle is physically attached to it.
-3. **From the web UI**: **Settings → Debug → Base firmware update**. The daemon talks to a host-side flash server which drives the same esptool. No SSH session required. This is the "operator updates the dongle from their phone" flow.
+2. **Installed Pi** — `host/run/pi/update_dongle.sh` manages updates of the dedicated base independently of the host app.
+3. **From the web UI** — [Settings → Flash](UI-Settings-Page#flash) on the wide source build, **Settings → Debug** on mobile and earlier versions. Look for **Base firmware update**.
 
-Unlike receivers, the dongle has no `NODE_ID` and no NVS-backed state — `rfChannel`, `rfSystemId`, and `debugMode` are RAM-only and re-pushed by the host on every reconnect. So **every flash mode is safe with respect to dongle-side state**. There's nothing analogous to receiver provisioning.
+These notes cover the dedicated base. The host reapplies runtime settings after reconnection. An Omni has its own stored identity and product-specific image. See [Firmware downloads](Firmware-Downloads).
 
 ---
 
@@ -36,26 +36,16 @@ devices/utils/build_dongle.sh
 
 What it does:
 
-* Reads the current `FW_VERSION` constant out of `devices/os4_dongle/os4_dongle.ino`.
+- Reads `FW_VERSION` from `devices/os4_dongle/firmware_version.h`.
 * Runs `arduino-cli compile --fqbn esp32:esp32:lolin_s2_mini`.
 * Copies four `.bin` files into `devices/os4_dongle/bin/`:
-  * `os4_dongle_v<N>.bin` — the app partition (~340 KB), flashed at `0x10000`.
+  * `os4_dongle_v<N>.bin` — the app partition image, flashed at `0x10000`.
   * `os4_dongle_v<N>.bootloader.bin` — chip bootloader, flashed at `0x1000` during `--full`.
   * `os4_dongle_v<N>.partitions.bin` — partition table, flashed at `0x8000` during `--full`.
   * `os4_dongle_v<N>.boot_app0.bin` — OTA "next-app" pointer, flashed at `0xe000` on **every** flash.
 * Updates `bin/latest.*` symlinks pointing at the newest version.
 
-Unlike `build_receiver.sh`, this script **auto-installs its toolchain** on first run:
-
-* Missing `arduino-cli` → fetched from Arduino's official installer, installed to `/usr/local/bin` (with sudo) or `~/.local/bin` (without).
-* Missing `esp32:esp32` core → `arduino-cli core install`.
-* Missing libraries (`RF24`, `Adafruit NeoPixel`, `ArduinoJson`) → `arduino-cli lib install`.
-
-Pass `--no-auto-install` if you'd rather manage the toolchain yourself (typical on a CI runner with locked dependencies).
-
-> **Why differs from `build_receiver.sh`?** Historical. `build_receiver.sh` assumes you've already done the arduino-cli setup. `build_dongle.sh` was added later and inherits the lesson that "the toolchain is the worst part of the experience"; the Pi installer would otherwise need 20 lines of apt-and-arduino-cli setup just so `update_dongle.sh` could call into it.
-
----
+See [source build requirements](Firmware-Downloads#source-build-requirements). The default build checks the pinned toolchain offline.
 
 ## Step 2 — Flash with `flash_dongle.py`
 
@@ -126,26 +116,14 @@ When the Pi is the host and the dongle is connected to it, you have a one-button
 sudo /opt/backyardhero/host/run/pi/update_dongle.sh
 ```
 
-That script runs, in order:
-
-1. **`git pull --ff-only`** in `/opt/backyardhero` — get the latest firmware source.
-2. **`devices/utils/build_dongle.sh`** — compile to `devices/os4_dongle/bin/`.
-3. **`devices/utils/flash_dongle.py`** — flash whatever's plugged into `/dev/byh_dongle`.
-
-It briefly stops `byh-host.service` so the bridge isn't holding the serial port during the esptool run, then restarts it after the flash. Total downtime is ~10 seconds.
-
-> **Why a separate script vs. just `update.sh`?** `update.sh` updates the **host** software (the Backyard Hero stack). `update_dongle.sh` updates **firmware** on the connected hardware. These are independent — you might want a fresh dongle on an old host, or vice versa.
-
----
+In the source preview the script checks the signed dedicated-base release before pausing the host service. It restores the previous service state on exit. The separate `--from-source` development path uses the [pinned toolchain](Firmware-Downloads#source-build-requirements). A checkout without a release key cannot verify a signed update. See [Updating the Pi](Updating-the-Pi) for the host software itself.
 
 ## From the UI: Dongle firmware update panel
 
-Open **Settings → Debug → Base firmware update**. This lets an operator update the dongle (or an Omni host dongle) from the browser, even from a phone:
+**Settings → Flash → Base firmware update** (under **Debug** on mobile and older builds) compares the running base with the compatible [product feed](Firmware-Downloads). In the source preview, **Flash latest** rechecks the selected version and digest. An unknown board type requires explicit confirmation of dedicated hardware. If the product is unclear, cancel.
 
-1. **Pick the image.** The panel shows the dongle's running version and board type, and the latest published version for that product (`os4_dongle` or `byh_omni`).
-   - **Flash latest** (`POST /api/system/flash_latest`, `device: "dongle"`) downloads that image from `backyard-hero.com/download/firmware/`, checks the `0xE9` magic, and stages it. It refuses if the board type hasn't been reported yet, or if the running version is newer than the latest of that product. That usually means a pre-v35 Omni reporting as a dedicated dongle.
-   - **Open flasher** → choose a local app image (4 MB max) → **Start flash** (`POST /api/system/dongle_flash`).
-   The flash is **app-only** (one `.bin` at `0x10000`). For bootloader/partitions, use `flash_dongle.py --full`.
+1. The [firmware API](API-Reference#firmware) validates the published release or locally selected application image. Local images also require a matching descriptor, radio and checksum. An Omni job includes the pinned boot helper.
+
 2. The API stages the file under `$BYH_RUN_DIR/ota_staging/<job>/` and queues `dongle_flash_start`.
 3. The daemon (`DongleFlashDriver`) reads the staged file and POSTs it **inline as base64** to the bridge's flash server at `http://host.docker.internal:9001/flash_dongle` (`127.0.0.1:9001` in the desktop app). No shared folder is needed between the container and the host. The flash server is part of the `tcp_serial_bridge` process on the host, because the dongle's USB device lives there.
 4. The flash server releases the bridge's serial port so esptool has the dongle to itself, then runs the same esptool helper `flash_dongle.py` uses. The daemon polls `GET /flash_dongle/status` at about 5 Hz and publishes it as `dongle_ota`, which the UI renders.
@@ -162,7 +140,7 @@ Blocked while a show is loaded, while armed, or during a receiver OTA. The UI do
 | `erasing`, `writing`, `verifying` | esptool's standard progress phases. The progress bar fills as the app `.bin` is uploaded. |
 | `rebooting` | esptool ran `--after hard_reset` and the chip is coming back. |
 | `needs_manual_reset` | Both auto-reset attempts failed. UI shows "Hold BOOT, tap RESET, release BOOT, then click Continue." |
-| `done` | Flash succeeded. The bridge auto-reconnects to the now-rebooted dongle within 1–3 s. |
+| `done` | In the source preview the daemon waits for [version confirmation](Subsystem-PC-Daemon#version-confirmation) before reporting success. |
 | `error` / `aborted` | See the error message; check the job's `log_tail` for the esptool output. |
 
 ### When the UI says "click Continue"
@@ -181,14 +159,14 @@ After a successful build:
 
 ```text
 devices/os4_dongle/bin/
-├── os4_dongle_v30.bin
-├── os4_dongle_v30.bootloader.bin
-├── os4_dongle_v30.partitions.bin
-├── os4_dongle_v30.boot_app0.bin
-├── latest.bin               -> os4_dongle_v30.bin
-├── latest.bootloader.bin    -> os4_dongle_v30.bootloader.bin
-├── latest.partitions.bin    -> os4_dongle_v30.partitions.bin
-└── latest.boot_app0.bin     -> os4_dongle_v30.boot_app0.bin
+├── os4_dongle_v<N>.bin
+├── os4_dongle_v<N>.bootloader.bin
+├── os4_dongle_v<N>.partitions.bin
+├── os4_dongle_v<N>.boot_app0.bin
+├── latest.bin               -> os4_dongle_v<N>.bin
+├── latest.bootloader.bin    -> os4_dongle_v<N>.bootloader.bin
+├── latest.partitions.bin    -> os4_dongle_v<N>.partitions.bin
+└── latest.boot_app0.bin     -> os4_dongle_v<N>.boot_app0.bin
 ```
 
 `flash_dongle.py` always picks the highest-versioned matching `.bin`. To force a specific binary use `--bin`. Older versions are kept on disk so you can roll back.
@@ -200,8 +178,8 @@ devices/os4_dongle/bin/
 | Scenario | Recommended path |
 |----------|------------------|
 | You're developing on a Mac / Linux box and have the dongle plugged into your laptop. | CLI: `build_dongle.sh && flash_dongle.py` |
-| You're running on a Pi controller, SSH'd in, want to upgrade the dongle's firmware to whatever the upstream repo currently says. | `sudo update_dongle.sh` |
-| You're a non-technical operator at the launch site, the Pi is the controller, and you got a "please update the dongle firmware to v17" instruction. | UI: Settings → Debug → Base firmware update → **Flash latest** |
+| Installed Pi, dedicated base, published release | [Pi update script](#on-the-pi-update_donglesh) |
+| Review available versions in the app | Settings → Flash → Base firmware update |
 | First-time flash on a brand-new chip you just soldered, or recovery after a partition-table corruption. | CLI: `flash_dongle.py --full` |
 | Dongle is firmly bricked and won't respond to anything. | CLI: `flash_dongle.py --full` after manually mashing BOOT+RESET to force ROM bootloader entry. |
 
@@ -212,13 +190,13 @@ devices/os4_dongle/bin/
 ```bash
 git clone https://github.com/os4-ivmb/backyardhero_pyro.git
 cd backyardhero_pyro
-devices/utils/build_dongle.sh        # auto-installs arduino-cli + core + libs
+devices/utils/build_dongle.sh        # requires the pinned CLI, core and libraries
 ls devices/os4_dongle/bin/           # should see os4_dongle_v<N>.{bin,bootloader.bin,...}
 # Plug the dongle in.
 devices/utils/flash_dongle.py        # auto-picks the port, auto-retries on reset failure
 ```
 
-If you're on a Pi with the installer already run, you can skip the toolchain bootstrap — `update_dongle.sh` calls all of the above and handles the bridge-stop / bridge-start dance for you.
+See [Source build requirements](Firmware-Downloads#source-build-requirements) before a local build.
 
 ---
 
@@ -245,7 +223,7 @@ Then, once a second:
 {"timestamp":12345,"q":0,"qmax":128,"fw":30,"ch":85,...}
 ```
 
-The `M+` banner text is a fixed string in the sketch (`v4: ACK-payloads`). It does not track `FW_VERSION`. `fw` in the status JSON is the firmware version that just got flashed. If it matches the `os4_dongle_v<N>.bin` you built, you're good. Source is currently 30; the hosted Flash Latest binary is [v29](Firmware-Dongle-v29).
+The startup banner is a fixed string. Compare `fw` in the status JSON with the version in the build artifact’s filename. For the published version see [Firmware downloads](Firmware-Downloads).
 
 Quit `screen` with **Ctrl-A then `k`**. (Or you may need to release the port if `byh-host` is supposed to use it next — `sudo systemctl restart byh-host` does that cleanly.)
 
@@ -290,13 +268,7 @@ devices/utils/flash_dongle.py --bin devices/os4_dongle/bin/os4_dongle_v15.bin
 
 ### The build script claims a library is "already installed" but `arduino-cli compile` still complains
 
-You probably have two arduino-cli config directories — one from `brew install arduino-cli` and another from `build_dongle.sh`'s auto-install. Pick one and stick with it:
-
-```bash
-arduino-cli config dump | grep directories
-```
-
-Make sure the directories listed match what `build_dongle.sh` is using. Usually the fix is `unset ARDUINO_CLI_CONFIG_DIR` and just deleting the duplicate config.
+Check `arduino-cli version` and compare the active CLI's core and library versions with the [build profile](Firmware-Downloads#source-build-requirements). Inspect the active paths with `arduino-cli config dump`. Keep existing configurations until you know which one the build uses.
 
 ### "fw" version in the dongle status doesn't match what I just flashed
 

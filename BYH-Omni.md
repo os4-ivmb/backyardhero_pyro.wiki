@@ -1,10 +1,10 @@
 # BYH Omni
 
-`devices/byh_omni/` is one firmware, `byh_omni.ino`, for the v10 receiver PCB. **`FW_VERSION` is 34** in the current source. The same board is a cue receiver, a USB dongle, or a Wi-Fi hub dongle. The output header picks the role at power-up.
+The Omni can act as a receiver, a USB base or a Wi-Fi hub. The version is declared in `devices/byh_omni/omni_version.h`. See [Firmware downloads](Firmware-Downloads) for the published feed. The following hardware notes describe the v10 nRF24 board. Newer host code also recognizes SX1280. Match the radio family as well as the product.
 
 | Plugged into the output header | Role |
 |--------------------------------|------|
-| Cue modules (board-count ADC below 7000) | Receiver. Speaks the masked nRF24 protocol, so it pairs with a mask-on dongle (v20–v22, v26, v28, v29, or source v30). Rescue dongles v25 and v27 will not see it. |
+| Cue modules (board-count ADC below 7000) | Receiver. Speaks the masked nRF24 protocol, so it pairs with a mask-on dongle (v20–v22, v26, v28, v29, or v30). Rescue dongles v25 and v27 will not see it. |
 | [Host module](Omni-Host-Dongle), hub switch open | USB dongle. Same line protocol as [`os4_dongle`](Dongle-Firmware), over USB serial. |
 | Host module, hub switch closed | Hub dongle. Same protocol over a Wi-Fi AP and a WebSocket, for the [mobile hub app](Mobile-Hub-App) or for the laptop app on that Wi-Fi. |
 | Nothing | USB dongle. An empty header reads high on the board-count ADC, which is the dongle threshold. |

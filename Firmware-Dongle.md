@@ -1,10 +1,10 @@
 # Dongle firmware releases
 
-All historical dongle firmware releases. The latest is at the top.
+Release notes through v30. For source versions, published images and radio compatibility, see [Firmware downloads](Firmware-Downloads).
 
 | Version | Date | Highlights | Pairs with receiver |
 |---------|------|------------|---------------------|
-| **[v30](Firmware-Dongle-v30)** *(current in source)* | 2026-08 | 16-bit receiver IDs in the poll table and RF address. ACK high byte is optional. Command payloads unchanged. Mask on. | v30 (talks to any v24+) |
+| **[v30](Firmware-Dongle-v30)** | 2026-08 | 16-bit receiver IDs in the poll table and RF address. ACK high byte is optional. Command payloads unchanged. Mask on. | v30 (talks to any v24+) |
 | **[v29](Firmware-Dongle-v29)** *(hosted latest)* | 2026-06 | Re-query receiver config after ~4 missed polls (8 s floor), not only on registration. Mask on. | v24+ |
 | [v28](Firmware-Dongle-v28) | 2026-06 | Restores the address mask after the v27 rescue. Same bits as v26. | v24+ |
 | [v27](Firmware-Dongle-v27) | 2026-06 | Rescue. Mask off, so stranded v23 units can be OTA'd. Cannot talk to v24+. | ≤ v23 |
@@ -43,11 +43,10 @@ The dongle has no over-the-air update path — it's wired-only, but updates are 
 
 ## How to upgrade
 
-See [Flashing a dongle](Flashing-a-Dongle). The host won't talk to a dongle running an incompatible firmware version — when in doubt, upgrade both ends to the latest pair.
+See [Flashing a dongle](Flashing-a-Dongle) and [Firmware downloads](Firmware-Downloads) for compatible products and radio families.
 
 ## How to add a new release page
 
-1. Build and publish the firmware with `ownerutils/deploy_dongle_firmware`.
-2. Confirm the four `.bin` files are available under `https://backyard-hero.com/download/firmware/dongle/`.
-3. Add a row at the top of the table above and create a `Firmware-Dongle-v<N>.md` page modeled after [v30](Firmware-Dongle-v30) with the new release notes. If the binary is not published yet, say so and point at `devices/utils/build_dongle.sh` instead of a download URL.
-4. Update the **Latest releases** section of [Firmware downloads](Firmware-Downloads).
+1. Check the version header and [build profile](Firmware-Downloads#source-build-requirements). The source preview uses `.github/workflows/release-firmware.yml` for tagged releases. A manually built candidate may be unpublished.
+2. Check that the product feed and linked files correspond to the published version. Keep unpublished changes labeled as source only.
+3. Add an entry to this index and create a page modeled on [v30](Firmware-Dongle-v30). Record the change, date, radio family and compatibility. Update the dated table in [Firmware downloads](Firmware-Downloads).

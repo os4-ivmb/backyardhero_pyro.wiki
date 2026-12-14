@@ -122,7 +122,7 @@ Every command from the dongle gets an auto-ACK. The receiver loads its uplink st
 |-------|------|---------|
 | `type` | u8 | 19 |
 | `nodeID` | u8 | |
-| `fwVersion` | u8 | `FW_VERSION`. 30 in current source. |
+| `fwVersion` | u8 | `FW_VERSION`. See [source and published versions](Firmware-Downloads). |
 | `boardVersion` | u8 | From NVS `board_ver` since v27. Default 9 when unset. |
 | `numBoards` | u8 | Detected from analog ladder |
 | `noBoardsDetected` | u8 | 1 if ladder reads ~0 |
@@ -246,6 +246,6 @@ This is deliberate: the receiver's main loop touches several blocking peripheral
 
 ## Versioning
 
-`#define FW_VERSION 30` at the top of the .ino. Encoded into the boot sequence's status LED display, the `RECEIVER_CONFIG_RESPONSE.fwVersion` field, and the build artifact filename (`os4_receiver_v30.bin`). The hosted download set is still [v25](Firmware-Receiver-v25) until a newer binary is published.
+`FW_VERSION` comes from `devices/os4_receiver/firmware_version.h`. Look for it in `RECEIVER_CONFIG_RESPONSE.fwVersion` and the `os4_receiver_v<N>.bin` filename. See [Firmware downloads](Firmware-Downloads) for the published version.
 
 Board revision is no longer a `#define`. Since v27 it is NVS key `board_ver` (`DEFAULT_BOARD_VERSION` 9 when empty) and it selects pin-adjacent calibration, including the battery divider. `GETBOARD` / `SETBOARD` change it without a new firmware build.

@@ -1,9 +1,9 @@
-# Dongle firmware v30 (current in source)
+# Dongle firmware v30
 
 | | |
 |---|---|
 | **Released** | 2026-08-16 |
-| **Status** | Current in the repo (`#define FW_VERSION 30`). Not in the hosted download set yet — build it with `devices/utils/build_dongle.sh`. The site's `latest.json` still points at [v29](Firmware-Dongle-v29). |
+| **Status** | Historical source milestone. See [Firmware downloads](Firmware-Downloads) for the current source and published feeds. |
 | **Pairs with receiver** | [v30](Firmware-Receiver-v30) for 16-bit IDs. Mask is **on**, so this dongle talks to receiver v24+ (including an [Omni](BYH-Omni) in receiver role) and does **not** talk to v23 and older. |
 | **Predecessor** | [v29](Firmware-Dongle-v29) |
 

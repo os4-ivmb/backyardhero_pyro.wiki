@@ -1,8 +1,10 @@
 # Getting Started — Windows
 
+> **Testing the app only?** Start with [the practice show](Getting-Started). The source and hardware instructions below are for a full host setup. For a simulated base, see the [dev container](Production-vs-Development-Mode#dev-container).
+
 Tested on Windows 10 and 11 (x64). Everything below uses **PowerShell** unless noted otherwise.
 
-> **Just want to run and use the system?** You probably don't need this page. Grab the **one-click installer** instead — no Docker, no Python, no WSL. See [Host installer downloads](Host-Installer-Downloads). This from-source build guide is for when you **intend to develop** Backyard Hero, or for advanced setups.
+> For the [Windows installer](Host-Installer-Downloads), skip this guide. The steps below run a prebuilt container. Use the [dev container](Production-vs-Development-Mode#dev-container) to edit the application source.
 
 If you already have Docker Desktop and Python installed, jump to [Step 3](#step-3--get-the-source).
 
@@ -32,27 +34,9 @@ python --version
 
 Download from <https://git-scm.com/download/win> and install with defaults.
 
-### (Only if you'll flash your own firmware) arduino-cli
+### Optional firmware toolchain
 
-Easiest via Scoop or Chocolatey:
-
-```powershell
-# Scoop:
-scoop install arduino-cli
-
-# Or Chocolatey:
-choco install arduino-cli
-```
-
-Then once:
-
-```powershell
-arduino-cli core update-index
-arduino-cli config init
-arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-arduino-cli core update-index
-arduino-cli core install esp32:esp32
-```
+The web host and desktop tests need no Arduino installation. For a firmware development build, see [source build requirements](Firmware-Downloads#source-build-requirements) before installing a CLI or board libraries.
 
 ### USB-to-serial driver
 
@@ -84,7 +68,7 @@ cd byh
 
 Plug the dongle into a USB port. Open **Device Manager** → **Ports (COM & LPT)** and look for an entry like `USB Serial Device (COM5)` or `Silicon Labs CP210x USB to UART Bridge (COM7)`. Note the **COMn** number.
 
-Set the port **after** the stack is up (Step 6), in **Settings → Base → Connection**: link **USB**, serial port `COM5`. Saving writes it to `host\config\systemcfg.user.json` and switches the bridge immediately. You don't need to edit the git-tracked `systemcfg.json`. To set it before first start, create `host\config\systemcfg.user.json`:
+Set the port **after** the stack is up (Step 6), in **Settings → Base → Connection**: link **USB**, serial port `COM5`. **Apply** writes it to `host\config\systemcfg.user.json` and switches the bridge immediately. You don't need to edit the git-tracked `systemcfg.json`. To set it before first start, create `host\config\systemcfg.user.json`:
 
 ```json
 {
@@ -146,21 +130,17 @@ To stop everything: close the main window (or `Ctrl-C` it), then close the BYH-B
 
 ### Development
 
-The Windows folder currently only ships a single `start.bat` that always rebuilds the image from local source. Use that for both prod-pull (just rerun and it'll pull) and dev workflows.
+The Windows launcher pulls the prebuilt image with `docker compose pull` and starts it with `up`. It does not compile local changes. Use the [development container](Production-vs-Development-Mode#dev-container) to test changes to the source.
 
 ---
 
 ## Step 7 — Open the UI and add your receivers
 
-Browse to <http://localhost:1776>.
+Open `http://localhost:1776` on the host. Confirm that **Console** opens. For the app test, go straight to Step 8. For registry setup use [Receivers → Edit → Add Receiver](UI-Receivers-Page#edit-mode). **Fetch cfg** requires a connected device. Check the saved label and reported count.
 
-Add your receivers from the **Receivers** tab. Same flow as macOS — see [Getting Started — macOS, Step 7](Getting-Started-macOS#step-7--open-the-ui-and-add-your-receivers).
+## Step 8 — Verify the host
 
----
-
-## Step 8 — Run a test fire
-
-[End-to-end show example](Example-Show-End-to-End) walks through a full show start to finish.
+Use a test library and [save and reopen a practice show](Getting-Started#2-make-a-practice-show). Verify [status](UI-Status-Bar-and-Modes) separately from saved data. Record any unexpected message in the [tester checklist](Testing-and-Reporting).
 
 ---
 
@@ -170,12 +150,12 @@ Add your receivers from the **Receivers** tab. Same flow as macOS — see [Getti
 - **`docker compose` is unrecognized** — Docker Desktop ships the `docker compose` plugin. Make sure your install is up to date; older `docker-compose.exe` standalone installs are deprecated.
 - **The bridge window crashes immediately** — usually a wrong COM port. Double-check Device Manager and update the port in Settings → Base (or `dongle_port` in `host\config\systemcfg.user.json`).
 - **COM port number changes after replug** — Windows assigns COM numbers per USB serial number. If you have several similar dongles, the order can vary. Either always plug into the same physical USB port, or use a USB hub with stable port numbering.
-- **Antivirus quarantines `flash_receiver.py`** — it talks to a USB serial device with `pyserial` and shells out to `esptool.py`, which some AVs misclassify. Add the `devices\utils\` folder to your AV exclusions.
-- **Firewall popup the first time you run `start.bat`** — Windows Defender Firewall prompts to allow `python.exe` to listen on TCP 9000 (the bridge) and 8090 (websocket server). Allow on private networks.
+- **Installer or script blocked** — record the warning and verify the file with the project team before continuing.
+- **Port conflicts** — check for a second desktop or Docker instance before restarting the launcher.
 - **Browser refuses to connect to localhost:1776** — confirm the docker container is actually up: `docker ps` should show `firework-system`. If not, scroll the main window for the failure (usually a bad serial port string in `systemcfg.user.json`).
 
 ---
 
 ## Native Windows note
 
-There is no fully native (no-Docker) Windows path today. The web app would run fine under Node directly, and the daemon under Python, but supervisord is Linux-only, and we'd need to rewrite the launchers. If you want this, see the roadmap at the bottom of `README.md` in the repo and feel free to contribute.
+For an installation without Docker, use the [Windows desktop installer](Host-Installer-Downloads#windows).

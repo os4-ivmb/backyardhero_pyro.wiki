@@ -1,10 +1,6 @@
 # OTA flashing receivers
 
-Once a receiver is online and reachable from the dongle, you can update its firmware **over the air** instead of plugging in a USB cable. This is the right tool when:
-
-- Receivers are mounted in their enclosures and inconvenient to open.
-- You're at a show site without a laptop and serial cable.
-- You're updating an entire fleet at once and don't want to handle each unit.
+The host can transfer an update to a compatible online receiver through a USB-connected base. Check the [board and radio family](Firmware-Downloads) first. A version number alone cannot establish compatibility. A legacy single-radio image may be incompatible with an SX1280 board.
 
 The OTA path uses the same artifact that USB flashing uses: `os4_receiver_v<N>.bin` for a dedicated receiver, `byh_omni_v<N>.bin` for an Omni (the app partition only, written at offset `0x10000`). An Omni must run firmware v35 or later to be OTA'd with a `byh_omni` image, because older Omni firmware reports board type 0; flash those over USB once (see [Flashing an Omni](Flashing-an-Omni)). NVS — and therefore the receiver's `NODE_ID` and ident — is preserved.
 
@@ -18,8 +14,8 @@ The OTA path uses the same artifact that USB flashing uses: `os4_receiver_v<N>.b
 
 OTA lives in the web UI:
 
-1. Open the **Settings** page → **Debug** tab.
-2. Find the **OTA firmware flash** panel. It lists the latest published firmware next to each receiver's running version.
+1. Open [Settings → Flash](UI-Settings-Page#flash) on the wide source preview. Earlier releases and the phone layout use **Settings → Debug**.
+2. Find **OTA firmware flash** and **Open flasher**. The available version depends on the reported board and radio.
 3. Pick the target receiver from the dropdown. Only online `BKYD_TS_24_1` receivers are listed.
 4. Either:
    - **Flash latest**: the host downloads the newest published image for that receiver's **board type** (`os4_receiver` for a dedicated receiver, `byh_omni` for an Omni) from `backyard-hero.com/download/firmware/`, checks it, and starts the OTA. This needs internet on the host and a known board type, so fetch the receiver's config first if it's never reported one.
@@ -37,19 +33,19 @@ The progress bar streams live updates from the daemon. A typical 340 KB receiver
 
 Sequence:
 
-1. The UI uploads the `.bin` to `$BYH_RUN_DIR/ota_staging/<filename>` (via `POST /api/system/ota_flash`), or `flash_latest` downloads it there. The daemon then checks that it is an ESP32 app image (`0xE9` magic) built for the project that matches the receiver's board type (`os4_receiver` or `byh_omni`), so a dongle or wrong-board image is refused before any chunk goes out.
+1. The [firmware API](API-Reference#firmware) checks the submitted app or published release against the selected product and radio. It stages the image under `$BYH_RUN_DIR/ota_staging/<job>/`. The source preview passes the expected digest and version along with the job.
 2. The daemon's [`OtaFlashDriver`](Subsystem-PC-Daemon#ota-flash-driver) reads the entire image into memory and computes its CRC32.
 3. The daemon issues a **`flash_begin`** command to the dongle: `flash_begin <ident> <total_size> <total_chunks> <crc32_hex> <rate>`.
-4. The dongle relays an `OTA_BEGIN` frame to the target receiver over nRF24. The receiver allocates an `Update.begin()` write region, switches to the requested data rate, and replies `begin_ok` via ACK payload.
-5. For each 29-byte chunk: `flash_data <idx> <hex>` → dongle relays `OTA_DATA` → receiver writes to its OTA partition → ACK payload reports state. **Strict ACK gating** — chunk N+1 isn't sent until chunk N is acked.
+4. The dongle relays an `OTA_BEGIN` frame to the target receiver over the radio. The receiver allocates an `Update.begin()` write region, switches to the requested data rate, and replies `begin_ok` via ACK payload.
+5. The host sends one chunk at a time and waits up to 5 s for acknowledgement. `OtaFlashDriver.py` accepts a reported size of 29–4096 bytes. The legacy nRF24 path uses the 29-byte fallback.
 6. After the last chunk: `flash_end` → on receiver **v24+** the receiver checks its running CRC32 against the host CRC and aborts with `OTA_ERR_CRC` (8) on mismatch, otherwise `Update.end(true)` and reboot. A duplicate or already-written chunk is re-acked; a gap is declined without tearing the transfer down, so the host can resume at `lastChunk + 1`.
-7. The dongle pings the receiver until it sees a `RECEIVER_STATUS` from the new firmware (rejoin window, 30 s timeout). After a healthy boot, v24+ calls `esp_ota_mark_app_valid_cancel_rollback()` so a rollback-enabled bootloader keeps the new image.
+7. The dongle pings the receiver until it sees a `RECEIVER_STATUS` from the new firmware (the host allows 33 s for rejoin). After a healthy boot, v24+ calls `esp_ota_mark_app_valid_cancel_rollback()` so a rollback-enabled bootloader keeps the new image.
 
 If a chunk nacks, the driver retries up to 12 times with backoff. After 3, 6, and 9 failures, it escalates `flash_recover` (REPLAY → SOFT → FULL) to recover the radio link.
 
 ## OTA data rates
 
-The dongle and receiver normally run at **250 kbps** (RF24's most reliable rate). For OTA, you can pick a higher rate:
+On nRF24 the dongle and receiver normally run at **250 kbps** (RF24's most reliable rate). For OTA, you can pick a higher rate:
 
 | Rate flag | Speed | When to use |
 |-----------|-------|-------------|
@@ -90,7 +86,7 @@ Click **Abort** in the OTA panel. The driver sends `flash_abort`, the dongle rel
 
 After a successful `flash_end`, the dongle waits up to about 30 s for the receiver to send a `RECEIVER_STATUS` from the new firmware (the host allows 33 s). If that doesn't happen, the OTA reports `error` / `timeout`.
 
-When the receiver does rejoin, the host watches its reported FW version for up to 8 s. If the version changed, the job ends **verified**. If not (for example, you flashed the same version), it ends **unverified** rather than claiming success. If a chunk keeps failing, the driver resumes from the receiver's last accepted chunk, up to 6 times, before giving up. Recovery options:
+In the source preview the host allows up to eight seconds for a fresh report matching the expected version, board and radio. A same-version transfer, mismatch or missing report leaves the update unconfirmed. See [Version confirmation](Subsystem-PC-Daemon#version-confirmation). Keep the job details and error text for the report.
 
 1. **Power-cycle the receiver.** A reboot usually clears it. The receiver should come up on the new firmware (because `Update.end(true)` already swapped the active partition).
 2. **Re-flash over USB.** `flash_receiver.py` (no flag) writes the same artifact and resets `boot_app0` to `app0`.

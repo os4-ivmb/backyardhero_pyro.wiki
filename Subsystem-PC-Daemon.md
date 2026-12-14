@@ -16,7 +16,7 @@ All paths come from three env-overridable base dirs. The defaults are the contai
 
 | Env | Default | Used for |
 |-----|---------|----------|
-| `BYH_DATA_DIR` | `/data` | `backyardhero.db`, `state`, `byh_show_state`, `last_scan.json`, `ledstate`, `log/daemon.err` |
+| `BYH_DATA_DIR` | `/data` | `backyardhero.db`, `state`, `byh_show_state`, `last_scan.json`, `host_preferences.json`, `ledstate`, `log/daemon.err` |
 | `BYH_CONFIG_DIR` | `/config` | `systemcfg.json` + `systemcfg.user.json` |
 | `BYH_RUN_DIR` | `/tmp` | `d_cmd/`, `fw_cursor`, `byh_state.sock` |
 | `BYH_BRIDGE_HOST` / `BYH_BRIDGE_PORT` | `host.docker.internal` / `9000` | Serial bridge |
@@ -30,11 +30,15 @@ All paths come from three env-overridable base dirs. The defaults are the contai
 |--------|--------------|
 | `poll_command_dir` | Reads JSON command files from `$BYH_RUN_DIR/d_cmd/`. Wakes when `watch_command_dir` signals a change, and otherwise polls every 50 ms. Deletes each file and calls `handle_command`. Records `last_command_ack` (`{cmd_id, type, ts}`) so the UI can clear its "pending" spinner. |
 | `watch_command_dir` | `watchfiles` watcher that wakes the poller immediately. Without `watchfiles`, intake is plain 50 ms polling. |
-| `slow_lane_worker` | Runs long commands one at a time (`load_show`, `unload_show`, `reload_receivers`, `ota_flash_start`, `dongle_flash_start`, and `fetch_receiver_config` with no ident), so stop, abort and manual fire never wait behind them. A second `load_show` while one is queued or running is refused. |
+| `slow_lane_worker` | Runs long commands one at a time (`receiver_usb_start`, `load_show`, `unload_show`, `reload_receivers`, `ota_flash_start`, `dongle_flash_start`, and `fetch_receiver_config` with no ident), so stop, abort and manual fire never wait behind them. A second `load_show` while one is queued or running is refused. |
 | `read_from_tcp` | Reads lines from the bridge. Handles bridge control replies and events (`tcpstatus`, `serial_event`, `bridge_event`), `gpio` status, and passes the rest to the protocol handler. |
 | `monitor_switch` | At 10 Hz, reads start/stop, arm and manual-fire from `gpio_handler` (fed by the dongle's `gpio_status`) and enforces the interlocks. Also drives the run LED for sequence shows. |
 | `state_flusher` | Turns state-dirty signals into snapshot pushes. See [State publishing](#state-publishing). |
 | `run_show` worker | Started on demand by `start_schedule`. Runs precheck → start handshake → countdown → schedule. |
+
+### Background receiver updates
+
+In the source preview, the metadata writer queues updates including board type and radio outside the status reader. It merges pending changes for the same board, drops stale work from replaced handlers and reports a backlog error at the limit of 256 distinct pending receivers.
 
 ## Command intake
 
@@ -61,11 +65,20 @@ The web app's `POST /api/system/cmd_daemon` validates the body and writes it to 
 | `set_command_response_timeout` | `{ timeout_ms }` | Dongle per-command response timeout. |
 | `set_clock_sync_interval` | `{ interval_ms }` | Dongle clock-sync cadence. The dongle clamps it and reports the value it used. |
 | `set_debug_mode` | `{ debug_mode }` | Dongle debug verbosity. |
-| `set_fire_repeat` | `{ repeat_ct }` | Per-cue fire repeat count. |
+| `set_rf433_repeat` | `{ repeat_ct }` | 433 MHz repeat count, clamped to 1–10, default 8. |
 | `set_gpio_override` | `{ key, active, on }` | Software override for `arm`, `switch` or `manfire`. Memory only, never persisted. |
 | `reload_receivers` | — | Re-read the `Receivers` table and reconcile the dongle's poll list. Refused while a show is loaded. |
 | `retry_receiver` | `{ ident }` | Re-send `sync` for one receiver. |
-| `fetch_receiver_config` | `{ ident?, fire_duration_ms? }` | Send `rxcfg` to one or every receiver, optionally setting fire duration first. Results are saved to the `Receivers` row. |
+| `set_receiver_scope` | `{ idents, show_id? }` | Array of nonempty ID strings, or null to clear. An empty array selects none. Optional integer show ID. |
+| `set_receiver_ignored` | `{ ident, ignored }` | String ID and boolean. Changes host polling. Locked while scoped, loading or loaded. |
+| `fetch_receiver_config` | `{ ident?, fire_duration_ms?, tx_power_dbm?, rx_gain? }` | Read or update one receiver or the group. The host stores results in `Receivers`. |
+| `set_rf_trace` | `{ level }` | Trace level 0, 1 or 2. |
+| `set_dongle_radio_power` | `{ tx_power_dbm?, rx_gain? }` | At least one integer. TX −18 to 0, gain 0 to 31. |
+| `set_radio_power_cap` | `{ cap_dbm }` | System cap, integer −18 to −3. |
+| `provision_dongle_key` | No extra fields | USB only. The daemon reads the key locally. |
+| `stage_rf_settings` | `{ channel, profile }` | Pending RF settings. Channel 0–100, profile 0–3, both integers. |
+| `commit_rf_switch` | `{ delay_ms?, force? }` | Optional integer delay 600–10000 ms and boolean flag. |
+| `cancel_rf_stage` | No extra fields | Discard the pending RF change. |
 | `set_rf_channel` | `{ channel }` (0–125) | Hot-swap the dongle channel. Refused while loaded or armed. |
 | `ota_flash_start` | `{ ident, image_path, rate }` | Start a receiver OTA. Refused on a wireless link. |
 | `ota_flash_abort` | — | Abort the OTA. |
@@ -75,6 +88,16 @@ The web app's `POST /api/system/cmd_daemon` validates the body and writes it to 
 | `scan_radio` | `{ passes, ch_start, ch_end }` | RF spectrum scan. Refused while loaded or armed. Full results go to `$BYH_DATA_DIR/last_scan.json`. |
 
 `db_query` was removed; the API rejects it. Exact JSON shapes are in [Daemon command reference](Daemon-Command-Reference).
+
+### Internal jobs
+
+These types enter the command directory from the desktop supervisor or firmware job handlers. They are separate from the generic `cmd_daemon` allowlist.
+
+| Type | Source and purpose |
+| --- | --- |
+| `resync_dongle` | After sleep, the desktop supervisor requests clock synchronization and receiver registration on the existing link. |
+| `receiver_usb_start` | Source preview [wired receiver job](API-Reference#firmware). The daemon checks the expected job ID, queues the work on the slow lane and publishes `fw_state.receiver_usb`. |
+| `receiver_usb_abort` | Requests cancellation only for the matching active job ID. |
 
 ## Bridge link
 
@@ -122,7 +145,7 @@ The daemon's `load_show(id)` refuses if the start switch is active or the show's
 2. Resolve each `(zone, target)` to a device and annotate it with `device_id`, `type` and `async_fire` (true for everything except Bilusocn).
 3. Group the async items by device. **Duplicate positions** on one device are collapsed, keeping the earliest, and a warning is written. A t=0 cue is clamped to 1 ms, because the receiver ignores time 0.
 4. Send `startload <ident> <count> <show_id>` and then `showloadn <ident> <n> t1 p1 … [repeat]` frames of up to 6 cues each. Times are ms; positions are `target - 1`. With acks this is one windowed batch plus one retry of failed frames. A receiver whose `startload` failed gets its whole load again.
-5. Set `load_waiting` and start the **load supervisor**. Every 0.25 s it checks `loadComplete`. A receiver quiet for 3 s gets its load re-sent, without `startload` if it already reports this `showId`. After 4 attempts, or 60 s total (`LOAD_TIMEOUT_SECONDS`), the load fails and names the receiver.
+5. Set `load_waiting`. The load supervisor checks every 250 ms. It waits the longer of 3 seconds and twice the reported clock-sync interval (fallback 2000 ms) before retrying a quiet receiver. The limit is four attempts per receiver. The overall deadline is the greater of 60 seconds and 2 seconds per asynchronous target. A retry skips `startload` if the receiver already reports this `showId`.
 6. When every async target reports `loadComplete` for this show, the state flips to `LOADED`.
 
 `abort_show_load` sends `reset` to receivers that were part-way through a load.
@@ -161,18 +184,26 @@ For hardware step buttons, the daemon tracks Omni header inputs 1–8 from `gpio
 
 Refused if the link is wireless, a show is loaded, the system is armed, the receiver is unknown, offline, or a Bilusocn TX, or the image can't be read.
 
-1. Read the image on the API thread. **Sanity check:** the image must start with `0xE9`, and the ESP app descriptor's `project_name` must match the receiver's board type (`OTA_PROJECT_BY_BOARD_TYPE`): `os4_receiver` for type 0, `byh_omni` for type 1. The board type comes from the live status `bt`, or from `Receivers.board_type`. If it's unknown, only `os4_receiver` is accepted. That rejects e.g. a dongle image, or the wrong board's image, before any chunk goes out.
+1. The host checks the image against the expected product and radio. Type 0 is the dedicated receiver, type 1 the Omni. The source preview also checks the staged file against the digest supplied with the job. See [Firmware API](API-Reference#firmware).
 2. `flash_begin <ident> <size> <chunks> <crc32_hex> <rate>`. `rate` is 0 = 250k, 1 = 1M, 2 = 2M (default).
-3. `flash_data <idx> <hex>` per 29-byte chunk, **one in flight at a time**, with a 5 s ack timeout.
+3. `flash_data` sends one chunk at a time with a 5 s acknowledgement timeout. The driver accepts advertised chunk sizes from 29 to 4096 bytes and defaults to 29.
 4. Up to 12 attempts per chunk. Attempts 3, 6 and 9 send `flash_recover <idx> <level>` (0 REPLAY, 1 SOFT, 2 FULL). When a chunk's budget runs out, the driver rewinds to the receiver's `lastChunk + 1` and resumes, up to 6 times.
 5. `flash_end`, then wait for `done`. The rejoin deadline is 33 s.
-6. **Verify:** for up to 8 s after `done`, watch for the receiver's reported FW version to change. If it does, the job is `verified`. Otherwise it ends **unverified**.
+6. Wait for [version confirmation](#version-confirmation) after the transfer.
 
 If the dongle is silent for 20 s mid-job, the driver assumes it rebooted and aborts cleanly.
 
 ## Dongle flash driver
 
 `protocol_handler/DongleFlashDriver.py` passes `dongle_flash_*` commands to the bridge's HTTP flash server. It sends firmware as base64, polls `/flash_dongle/status` at about 5 Hz, and reflects it as `dongle_ota` in state. See [Flashing a dongle](Flashing-a-Dongle).
+
+### Version confirmation
+
+In the source preview, `protocol_handler/firmware_confirmation.py` checks a fresh report from the same target after transfer. Receiver OTA allows eight seconds and requests fresh configuration. The base driver allows twelve seconds. The expected board, radio and firmware version must agree. Reporting the same version as before cannot distinguish two builds. Missing or mismatched reports and same-version transfers end in an error with the update unconfirmed. Retain the job ID, expected version, reported version and message when reporting an issue.
+
+## Host preferences
+
+The source preview stores receiver scope and ignored IDs in `$BYH_DATA_DIR/host_preferences.json`, migrating legacy state where available. The browser keeps the selected show separately. See [Stage](Show-Lifecycle#phase-2-stage).
 
 ## State publishing
 
@@ -185,13 +216,13 @@ If the dongle is silent for 20 s mid-job, the driver assumes it rebooted and abo
 | Switches | `device_is_armed`, `manual_fire_active`, `start_sw_active`, `gpio` (`effective`, `hardware`, `overrides`, `inputs`, `stepPress`) |
 | Errors | `fire_check_failures`, `proto_handler_errors`, `proto_handler_status`, `active_protocol` |
 | Dongle | `dongle_cmd_queue` (`depth`, `capacity`), `dongle_clock_sync_interval_ms`, `dongle_backed_off_receivers`, `dongle_fw_version`, `dongle_board_type`, `dongle_board_type_reported`, `dongle_board_version` |
-| Jobs | `ota`, `dongle_ota`, `last_command_ack` |
+| Jobs | `ota`, `dongle_ota`, `receiver_usb`, `last_command_ack` |
 | Receivers | `receivers` (per ident; the WS server splits config from live status) |
 | Settings | `led_brightness`, `fire_repeat_ct`, `receiver_timeout_ms`, `command_response_timeout_ms`, `clock_sync_interval_ms`, `debug_mode`, `rf` (`addr`, `baud`, `link`, `hub_host`, `link_error`, `current_channel`, `scan_pending_since_ms`, `last_scan`) |
 
 Delivery:
 
-1. **Every change:** a datagram to `$BYH_RUN_DIR/byh_state.sock` (RAM only, sub-ms), coalesced over about 10 ms.
+1. **Live updates** — coalesced over about 10 ms, via `$BYH_RUN_DIR/byh_state.sock` on Unix or loopback UDP port 8091 on Windows.
 2. **File:** atomic write of `$BYH_DATA_DIR/state` (`mkstemp` + `os.replace`), at most every 1.5 s (`STATE_FILE_MIN_INTERVAL_S`) to limit SD-card wear. A show-state change or clean shutdown forces a write.
 3. **Show-state marker:** `$BYH_DATA_DIR/byh_show_state` holds `idle`, `loaded` or `running`. On the Pi, `byh-timesync-guard.path` watches it and pauses `systemd-timesyncd` while a show is loaded or running, so the clock can't step mid-show.
 

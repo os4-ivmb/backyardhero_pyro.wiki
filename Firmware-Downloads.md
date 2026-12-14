@@ -1,23 +1,22 @@
 # Firmware downloads
 
-Prebuilt binaries for the Backyard Hero receiver and dongle. All binaries are hosted at:
-
-```
-https://backyard-hero.com/download/firmware/
-```
-
-> **OTA-flashing receivers in the field?** You only need the `os4_receiver_v<N>.bin` (app partition). See [OTA Flashing](OTA-Flashing) — the daemon will pick up any `.bin` you stage. The bootloader / partitions / boot_app0 files are only needed for the first wired flash on a fresh board (or for full recovery).
+Use [current firmware and desktop downloads](https://backyard-hero.com/firmware.html) for the live release table. The site reads each product’s feed separately. The version tables below are dated snapshots.
 
 ## What "latest" means
 
-Two numbers are easy to mix up:
+Checked on **14 December 2026**. Source versions include the local changes in the development checkout. The published column comes from each product’s `latest.json`.
 
-| | Receiver | Dongle | Omni |
-|--|----------|--------|------|
-| **In the repo** (`#define FW_VERSION`) | **[v30](Firmware-Receiver-v30)** | **[v30](Firmware-Dongle-v30)** | **[v34](BYH-Omni)** |
-| **Hosted here / in-app Flash Latest** (`latest.json`) | **[v25](Firmware-Receiver-v25)** | **[v29](Firmware-Dongle-v29)** | not published |
+| Product | Published feed | Source | Version location under `devices/` |
+| --- | --- | --- | --- |
+| Dedicated receiver | [v25](https://backyard-hero.com/download/firmware/receiver/latest.json) | v38 | `os4_receiver/firmware_version.h` |
+| Dedicated dongle | [v29](https://backyard-hero.com/download/firmware/dongle/latest.json) | v38 | `os4_dongle/firmware_version.h` |
+| [Omni](BYH-Omni), either role | [v36](https://backyard-hero.com/download/firmware/omni/latest.json) | v49 | `byh_omni/omni_version.h` |
 
-v26–v30 exist in source and are not in the download tree yet. Build them with `devices/utils/build_receiver.sh` and `devices/utils/build_dongle.sh`. Omni source is **v34** (`devices/utils/build_omni.sh`); it is not in the download tree either. The UI's Flash Latest button follows `latest.json`, so it still installs receiver v25 and dongle v29.
+**Check the product and radio before comparing versions.** The host distinguishes an Omni from a dedicated receiver or dongle. It checks availability for the selected nRF24 or SX1280 radio and reads the image’s application descriptor. Older images without a radio declaration are treated as nRF24. A missing radio hint in a feed does not establish compatibility. The older aggregate manifest can disagree with the individual feeds.
+
+Use [Settings → Flash](UI-Settings-Page#flash) in the source preview or **Debug** in older versions to review available updates. The [firmware API](API-Reference) can return cached data when offline. The build identifiers above do not guarantee that a particular update will appear for your board.
+
+The **source preview** pins sizes and hashes for the three legacy releases above. New feed entries need a valid signature against a configured verification key. Stale entries are for display only. If the release changes after review, the host asks for confirmation again. See the [job API](API-Reference#firmware) for update and confirmation behavior.
 
 ### Hosted receiver — **[v25](Firmware-Receiver-v25)**
 
@@ -40,6 +39,8 @@ v26–v30 exist in source and are not in the download tree yet. Build them with 
 See **[Receiver firmware releases](Firmware-Receiver)** and **[Dongle firmware releases](Firmware-Dongle)** for the full index. Omni is documented on **[BYH Omni](BYH-Omni)**.
 
 ## Pairing matrix
+
+This historical matrix covers the nRF24 releases through v30. See the product feeds above for current listings. It does not cover SX1280.
 
 Receiver and dongle firmware evolve together. **Always run a compatible pair.** The ACK-payload cut (receiver v9 / dongle v4), OTA (receiver v15 / dongle v10), config-query (receiver v22 / dongle v16), and the RF address mask (receiver v24 / dongle v20) are wire-breaking.
 
@@ -64,7 +65,7 @@ Receiver and dongle firmware evolve together. **Always run a compatible pair.** 
 
 **Mask off** (rescue only): dongle [v25](Firmware-Dongle-v25) and [v27](Firmware-Dongle-v27). These talk to pre-v24 receivers so you can OTA them forward. They do not talk to v24+ or to an Omni. Procedure: [June 2026: receiver won't connect](06-2026-‐-Receiver-wont-connect-to-dongle!).
 
-The hosted pair to install today is **receiver v25 + dongle v29**. The pair in source, once you build it, is **receiver v30 + dongle v30**.
+See [receiver release notes](Firmware-Receiver) and [dongle release notes](Firmware-Dongle) for the changes in each documented release.
 
 ## Flashing instructions
 
@@ -73,6 +74,12 @@ The hosted pair to install today is **receiver v25 + dongle v29**. The pair in s
 | First-time flash (fresh board) | [Flashing a receiver](Flashing-a-Receiver#flash_receiverpy---full) | [Flashing a dongle](Flashing-a-Dongle#step-2--flash-with-flash_donglepy) |
 | Routine wired update | [Flashing a receiver → routine flash](Flashing-a-Receiver#step-2--flash-with-flash_receiverpy) | [Flashing a dongle → routine flash](Flashing-a-Dongle#step-2--flash-with-flash_donglepy) |
 | Update without removing receivers from the field | [OTA Flashing](OTA-Flashing) | n/a (dongle is wired-only) |
+
+## Source build requirements
+
+Desktop installation and the first test do not require a firmware build. For developers, `devices/utils/firmware.py` owns the three product profiles. The `build_receiver.sh`, `build_dongle.sh` and `build_omni.sh` wrappers delegate to it. Use the wrapper’s `--metadata` option to inspect the expected tag, version, board and libraries without compiling.
+
+The reviewed profile requires Arduino CLI 1.4.1 and ESP32 core 3.1.1. By default the wrappers check existing dependencies offline. The optional `--install` flag installs the pinned core and libraries with an existing CLI. The Omni profile includes both radio families. The builder validates the descriptor, image size and checksum before writing the versioned files and updating the `latest` links.
 
 ## File naming
 
