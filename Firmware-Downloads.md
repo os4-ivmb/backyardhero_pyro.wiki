@@ -1,40 +1,53 @@
 # Firmware downloads
 
-Use [current firmware and desktop downloads](https://backyard-hero.com/firmware.html) for the live release table. The site reads each product’s feed separately. The version tables below are dated snapshots.
+Use [current firmware and desktop downloads](https://backyard-hero.com/firmware.html) for the live release table. The site reads each product’s feed separately. The tables below follow the same feeds.
 
-## What "latest" means
+## Current releases
 
-Checked on **14 December 2026**. Source versions include the local changes in the development checkout. The published column comes from each product’s `latest.json`.
+These tables are updated automatically from each product's signed feed whenever a firmware release is published. The release date is the date of the release tag. Check the product and radio before comparing versions.
 
-| Product | Published feed | Source | Version location under `devices/` |
+<!-- firmware-downloads:start -->
+
+| Product | Latest | Released | Notes | Built from |
+| --- | --- | --- | --- | --- |
+| Dedicated receiver | [v39](https://backyard-hero.com/download/firmware/receiver/latest.json) | 2026-12-17 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-rcv-39/devices/os4_receiver/os4_receiver.ino) | [`h-rcv-39`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-rcv-39) |
+| Dedicated dongle | [v38](https://backyard-hero.com/download/firmware/dongle/latest.json) | 2026-12-14 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-dng-38/devices/os4_dongle/os4_dongle.ino) | [`h-dng-38`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-dng-38) |
+| Omni, either role | [v51](https://backyard-hero.com/download/firmware/omni/latest.json) | 2026-12-17 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-omni-51/devices/byh_omni/byh_omni.ino) | [`h-omni-51`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-omni-51) |
+
+### Dedicated receiver — v39, released 2026-12-17
+
+| File | Purpose | Size | Download |
 | --- | --- | --- | --- |
-| Dedicated receiver | [v25](https://backyard-hero.com/download/firmware/receiver/latest.json) | v38 | `os4_receiver/firmware_version.h` |
-| Dedicated dongle | [v29](https://backyard-hero.com/download/firmware/dongle/latest.json) | v38 | `os4_dongle/firmware_version.h` |
-| [Omni](BYH-Omni), either role | [v36](https://backyard-hero.com/download/firmware/omni/latest.json) | v49 | `byh_omni/omni_version.h` |
+| `os4_receiver_v39.bin` | App partition. Used for routine updates and OTA. | 383 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v39.bin) |
+| `os4_receiver_v39.bootloader.bin` | Chip bootloader. First-time flash only. | 21 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v39.bootloader.bin) |
+| `os4_receiver_v39.partitions.bin` | Partition table. First-time flash only. | 3 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v39.partitions.bin) |
+| `os4_receiver_v39.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | 8 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v39.boot_app0.bin) |
 
-**Check the product and radio before comparing versions.** The host distinguishes an Omni from a dedicated receiver or dongle. It checks availability for the selected nRF24 or SX1280 radio and reads the image’s application descriptor. Older images without a radio declaration are treated as nRF24. A missing radio hint in a feed does not establish compatibility. The older aggregate manifest can disagree with the individual feeds.
+### Dedicated dongle — v38, released 2026-12-14
 
-Use [Settings → Flash](UI-Settings-Page#flash) in the source preview or **Debug** in older versions to review available updates. The [firmware API](API-Reference) can return cached data when offline. The build identifiers above do not guarantee that a particular update will appear for your board.
+| File | Purpose | Size | Download |
+| --- | --- | --- | --- |
+| `os4_dongle_v38.bin` | App partition. Used for routine updates. | 404 KB | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v38.bin) |
+| `os4_dongle_v38.bootloader.bin` | Chip bootloader. First-time flash only. | 21 KB | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v38.bootloader.bin) |
+| `os4_dongle_v38.partitions.bin` | Partition table. First-time flash only. | 3 KB | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v38.partitions.bin) |
+| `os4_dongle_v38.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | 8 KB | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v38.boot_app0.bin) |
 
-The **source preview** pins sizes and hashes for the three legacy releases above. New feed entries need a valid signature against a configured verification key. Stale entries are for display only. If the release changes after review, the host asks for confirmation again. See the [job API](API-Reference#firmware) for update and confirmation behavior.
+### Omni, either role — v51, released 2026-12-17
 
-### Hosted receiver — **[v25](Firmware-Receiver-v25)**
+| File | Purpose | Size | Download |
+| --- | --- | --- | --- |
+| `byh_omni_v51.bin` | App partition, both radios. Used for routine updates and OTA in receiver role. | 1,037 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v51.bin) |
+| `byh_omni_v51.bootloader.bin` | Chip bootloader. First-time flash only. | 21 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v51.bootloader.bin) |
+| `byh_omni_v51.partitions.bin` | Partition table. First-time flash only. | 3 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v51.partitions.bin) |
+| `byh_omni_v51.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | 8 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v51.boot_app0.bin) |
 
-| File | Purpose | Download |
-|------|---------|----------|
-| `os4_receiver_v25.bin` | App partition (~340 KB). Used for routine updates and OTA. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v25.bin) |
-| `os4_receiver_v25.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v25.bootloader.bin) |
-| `os4_receiver_v25.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v25.partitions.bin) |
-| `os4_receiver_v25.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v25.boot_app0.bin) |
+<!-- firmware-downloads:end -->
 
-### Hosted dongle — **[v29](Firmware-Dongle-v29)**
+The host distinguishes an Omni from a dedicated receiver or dongle. It checks availability for the selected nRF24 or SX1280 radio and reads the image’s application descriptor. Older images without a radio declaration are treated as nRF24. A missing radio hint in a feed does not establish compatibility. The older aggregate manifest can disagree with the individual feeds.
 
-| File | Purpose | Download |
-|------|---------|----------|
-| `os4_dongle_v29.bin` | App partition. Used for routine updates. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v29.bin) |
-| `os4_dongle_v29.bootloader.bin` | Chip bootloader. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v29.bootloader.bin) |
-| `os4_dongle_v29.partitions.bin` | Partition table. First-time flash only. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v29.partitions.bin) |
-| `os4_dongle_v29.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v29.boot_app0.bin) |
+Use [Settings → Flash](UI-Settings-Page#flash) in the source preview or **Debug** in older versions to review available updates. The [firmware API](API-Reference) can return cached data when offline. A release listed here is not guaranteed to appear as an update for your board.
+
+The **source preview** pins sizes and hashes for the three legacy releases: receiver v25, dongle v29 and Omni v36. New feed entries need a valid signature against a configured verification key. Stale entries are for display only. If the release changes after review, the host asks for confirmation again. See the [job API](API-Reference#firmware) for update and confirmation behavior.
 
 See **[Receiver firmware releases](Firmware-Receiver)** and **[Dongle firmware releases](Firmware-Dongle)** for the full index. Omni is documented on **[BYH Omni](BYH-Omni)**.
 
