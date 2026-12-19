@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenPyroSchema v1 manufacturer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ops_version", "id", "name"],
+  "properties": {
+    "ops_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "name": { "type": "string", "pattern": "\\S" },
+    "aliases": {
+      "type": "array", "uniqueItems": true,
+      "items": { "type": "string", "pattern": "\\S" }
+    },
+    "website": { "type": "string", "format": "uri", "pattern": "^https://[^/?#\\s]+(?:[/?#]|$)" }
+  }
+}

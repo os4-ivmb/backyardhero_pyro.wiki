@@ -14,6 +14,8 @@ Backyard Hero lets you plan a fireworks show, manage inventory and review a show
 | Find a saved show or import a script | [Console](UI-Console-Page) |
 | Design a timeline, add music or work in steps | [Editor](UI-Editor-Page) |
 | Track stock or check a packing list | [Inventory](UI-Inventory-Page) · [Loadout](UI-Loadout-Page) |
+| Create a 3D preview for an inventory item | [3D effect JSON](3D-Effect-JSON) |
+| Describe a complete library product | [OpenPyroSchema draft](OpenPyroSchema) · [Product types](OpenPyroSchema-Types) |
 | Understand a status message | [Status bar and modes](UI-Status-Bar-and-Modes) · [Receivers](UI-Receivers-Page) · [Manual](UI-Manual-Fire-Page) |
 | Move my library or use the cloud editor | [Backup and transfer](Library-and-Cloud) · [Settings](UI-Settings-Page) |
 | Explain a problem to the team | [Tester checklist and reporting](Testing-and-Reporting) |

@@ -451,6 +451,8 @@ In a manual-sequence show every `display_payload` item carries a `stepId` pointi
 
 Shell packs use `pack_shell_data`. Cake, fountain and compound entries can also use `segments`, an ordered array of `{ id, name, duration, color }` objects. A cue stores its parent `itemId` and stable `segmentId`. Hydrating the cue looks up the current duration and color. When counting whole pieces, the maximum count among its sections determines the section usage. See [Inventory](UI-Inventory-Page).
 
+The optional `simulation3d` object stores a [3D effect](3D-Effect-JSON) for the item or a numbered shell. With a shared timeline, a section can refer to its first effect block by `simulationRange.startId`.
+
 ```json
 {
   "pack_shell_data": {

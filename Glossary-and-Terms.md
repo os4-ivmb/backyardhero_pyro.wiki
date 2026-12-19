@@ -130,6 +130,6 @@ If something in the docs or UI doesn't make sense, look here first.
 
 **Arm switch** — the safety arming switch (host-module input 1). UP / open = DISARMED (fire commands rejected). DOWN / closed = ARMED. Both arm and start need to be in the right position before anything fires.
 
-**Manual fire switch** — host-module input 3, or the matching switch on a clip-on dongle. When ON, the operator can fire individual cues from the **Manual** page (and sequence steps). When OFF, manual fire is rejected. Closing it during a live timeline show stops that show.
+**Manual fire switch** — host-module input 3, or the matching switch on a clip-on dongle. Individual cues and sequence steps require Manual Fire, Arm and Start. On the host, changing Manual Fire leaves the timeline alone. The standalone [Android Hub](Mobile-Hub-App) handles the switch differently.
 
 **Hub switch** — host-module input 4. Read once at power-up. Closed selects the Wi-Fi hub; open selects the USB dongle. See [Omni host dongle](Omni-Host-Dongle).

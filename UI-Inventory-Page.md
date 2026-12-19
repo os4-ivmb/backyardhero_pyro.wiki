@@ -22,6 +22,7 @@ Use a test library. This example adds one reusable record and does not need an o
 - Choose **Multishot**, **Artillery** or **Fuse**. Select a sortable column heading to change the order. If a cake seems missing, clear **Hide out of stock**. The filter is remembered by the browser and leaves shells and fuse visible.
 - Use the pencil marked **Edit item**, change the fields, then select **Save changes**. A blank cost means unknown. Review any affected plans in Editor, especially before deleting a record. Show references are not protected by a database foreign key.
 - **Timeline colour** changes the default appearance. **Reset** returns to the type color. For **Image**, paste a URL or choose **Upload** on a local host. A remote URL still depends on its original source.
+- Under **3D simulation**, choose **Import effect** to load a preview or **Export JSON** to save a copy. The [3D effect JSON reference](3D-Effect-JSON) includes a sample file, field limits and the full list of effects.
 - To bring stock from the catalog, choose **Import**. Expand the filters, search by name, brand or description, check the desired rows, then verify the count on **Import … Item(s)**. **Refresh Catalog** needs network access and the host crawler. This is separate from [importing a show](UI-Console-Page#importing-a-show).
 
 ## Sections, packs and profiles

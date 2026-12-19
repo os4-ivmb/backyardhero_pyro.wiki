@@ -121,7 +121,7 @@ These are read by the dongle firmware, encoded into a JSON `gpio_status` message
 |--------|------------------|---------------------|
 | **Start / Stop** | STOP — show paused / cannot start | START — show schedule running |
 | **Arm** | DISARMED — fire commands rejected | ARMED — fire commands allowed |
-| **Manual fire** | OFF — show mode | ON — manual cue firing only |
+| **Manual fire** | OFF — manual cues disabled | ON — manual cues available with Arm and Start on, including during a host show |
 
 The UI shows each switch's current state in the status bar and gates its action buttons accordingly. See [Show lifecycle](Show-Lifecycle) for how these interact during a show.
 

@@ -1,0 +1,158 @@
+[
+  {
+    "ops_version": 1,
+    "slug": "northstar-blue-hour-bh03",
+    "revision": 1,
+    "name": "Blue Hour",
+    "manufacturer_id": "northstar",
+    "manufacturer_name": "Northstar Fireworks",
+    "manufacturer_sku": "BH03",
+    "date_introduced": "2025",
+    "description": "Two blue peonies followed by a gold peony with glitter.",
+    "type": "CAKE_200G",
+    "type_data": {
+      "shot-count": 3,
+      "min-shot-diam-inches": 1.25,
+      "max-shot-diam-inches": 1.75,
+      "pattern": "straight",
+      "sections": [
+        {
+          "id": "blue",
+          "name": "Blue pair",
+          "duration_ms": 2300,
+          "simulationRange": {
+            "startId": "opening"
+          }
+        },
+        {
+          "id": "gold",
+          "name": "Gold finish",
+          "duration_ms": 3700,
+          "simulationRange": {
+            "startId": "finale"
+          }
+        }
+      ]
+    },
+    "dimensions": {
+      "type": "box",
+      "dim_data": {
+        "length": 150,
+        "width": 90,
+        "height": 130
+      },
+      "weight_kg": 0.8
+    },
+    "packaging": {
+      "case_pcs": 12,
+      "pack_pcs": 1
+    },
+    "fuse_type": "both",
+    "duration_ms": 6000,
+    "3d": {
+      "version": 2,
+      "timeline": [
+        {
+          "id": "opening",
+          "at": 0,
+          "style": "peony",
+          "colors": [
+            "#4294ff"
+          ],
+          "multiFire": {
+            "count": 2,
+            "firePeriod": 1
+          }
+        },
+        {
+          "id": "finale",
+          "at": 2.3,
+          "style": "peony",
+          "colors": [
+            "#ffcc44"
+          ],
+          "finish": "glitter"
+        }
+      ]
+    },
+    "shot_timing": [
+      [
+        0,
+        3700,
+        "#4294ff"
+      ],
+      [
+        1000,
+        4700,
+        "#4294ff"
+      ],
+      [
+        2300,
+        6000,
+        "#ffcc44"
+      ]
+    ],
+    "shot_timing_source": "3d",
+    "images": [
+      "https://example.org/northstar/bh03.jpg"
+    ],
+    "yt_video_link": "https://www.youtube.com/watch?v=example0001",
+    "video_start_ms": 5000,
+    "video_3d_zero_ms": 5250,
+    "source_urls": [
+      "https://example.org/northstar/bh03"
+    ]
+  },
+  {
+    "ops_version": 1,
+    "slug": "northstar-twin-lights",
+    "name": "Twin Lights",
+    "manufacturer_id": "northstar",
+    "manufacturer_name": "Northstar Fireworks",
+    "manufacturer_sku": "001-TL",
+    "type": "AERIAL_SHELL",
+    "type_data": {
+      "shell-diameter-inches": 2,
+      "shell-per-pack": 2,
+      "shell-height-inches": 5,
+      "shell-type": "canister",
+      "shell-breaks": 1,
+      "shells": [
+        {
+          "number": 1,
+          "description": "Red ring",
+          "3d": {
+            "version": 1,
+            "style": "ring",
+            "colors": [
+              "#ff3040"
+            ],
+            "height": 55,
+            "shots": 1
+          }
+        },
+        {
+          "number": 2,
+          "description": "Blue peony fading to white",
+          "3d": {
+            "version": 2,
+            "timeline": [
+              {
+                "at": 0,
+                "style": "peony",
+                "colors": [
+                  "#4294ff"
+                ],
+                "fadeTo": "#ffffff"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "packaging": {
+      "case_pcs": 6,
+      "pack_pcs": 2
+    }
+  }
+]

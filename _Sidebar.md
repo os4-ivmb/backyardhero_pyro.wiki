@@ -30,6 +30,8 @@
 - [Show lifecycle](Show-Lifecycle)
 - [Web app](Subsystem-Web-App) · [API](API-Reference)
 - [Database](Subsystem-Database) · [Schema](Database-Schema)
+- [OpenPyroSchema](OpenPyroSchema) · [Product types](OpenPyroSchema-Types)
+- [3D effect JSON](3D-Effect-JSON)
 - [Configuration](Subsystem-Config)
 - [Daemon](Subsystem-PC-Daemon) · [Commands](Daemon-Command-Reference)
 - [WebSocket](Subsystem-WS-Server) · [Bridge](Subsystem-TCP-Serial-Bridge)

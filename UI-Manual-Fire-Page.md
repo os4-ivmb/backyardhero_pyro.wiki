@@ -8,7 +8,11 @@
 
 ## Understand what you see
 
-The status card explains why the controls are unavailable. In this example the host has no current telemetry. A loaded show, missing protocol or hardware state can also keep the grid hidden. **Idle** and the top-left connection badge answer different questions. Record both when reporting an unexpected screen.
+The status card explains why the controls are unavailable. In this example the host has no current telemetry. The grid requires a live daemon link, an active protocol and all three switches on (**ARM**, **Show Start** and **Manual Fire**).
+
+On the host, you can use **Manual** during a timeline show. The Manual Fire key has no effect on loading, launching or stopping the show. **Show Start still controls the loaded show**. Turning it on makes **Launch** available on the Console, or starts the show directly if delegated launch is off.
+
+**Firing a cue manually leaves its scheduled time unchanged.** The host does not remove or reschedule it. Use **Abort** on the Console or disarm to stop the show.
 
 When available, the **Native** view has a searchable receiver list and a separate grid for the selection. The search accepts a name, ID or zone. Check the selected label, online state and grid heading together. A staged show's assignments may appear beside the cues. **Bilusocn / 433 MHz** has a separate zone view without two-way receiver status.
 

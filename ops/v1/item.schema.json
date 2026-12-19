@@ -1,0 +1,895 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenPyroSchema v1 library item",
+  "description": "One catalog product. Also check collection identity, time ordering, part references, derived tags and the embedded BYH effects as specified in the OpenPyroSchema wiki.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ops_version", "slug", "name", "type"],
+  "properties": {
+    "ops_version": { "const": 1 },
+    "slug": { "$ref": "#/$defs/slug" },
+    "revision": { "$ref": "#/$defs/count" },
+    "name": { "$ref": "#/$defs/text" },
+    "aliases": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+    "manufacturer_id": { "$ref": "#/$defs/slug" },
+    "manufacturer_name": { "$ref": "#/$defs/text" },
+    "brand": { "$ref": "#/$defs/text" },
+    "manufacturer_sku": { "$ref": "#/$defs/text", "description": "Product code assigned by the manufacturer. Preserve case and leading zeros." },
+    "partial": { "type": "boolean", "default": false, "description": "An incomplete catalog entry may omit the SKU and required type-specific specifications." },
+    "byh_library_id": { "type": "string", "pattern": "^p?[A-Za-z0-9_-]{43}$" },
+    "date_introduced": {
+      "type": "string",
+      "oneOf": [{ "pattern": "^[0-9]{4}$" }, { "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "format": "date" }]
+    },
+    "description": { "$ref": "#/$defs/text" },
+    "type": { "type": "string" },
+    "type_data": { "type": "object" },
+    "dimensions": { "$ref": "#/$defs/dimensions" },
+    "packaging": {
+      "type": "object", "minProperties": 1, "additionalProperties": false,
+      "properties": {
+        "case_pcs": { "$ref": "#/$defs/count", "description": "Sellable units per shipping case." },
+        "pack_pcs": { "$ref": "#/$defs/count", "description": "Individual pieces in one sellable unit." }
+      }
+    },
+    "fuse_type": { "enum": ["e-match port", "visco", "both"] },
+    "duration_ms": { "$ref": "#/$defs/count", "description": "Nominal running time of one product in milliseconds." },
+    "lift_delay_ms": { "$ref": "#/$defs/ms" },
+    "fuse_delay_ms": { "$ref": "#/$defs/ms" },
+    "3d": { "$ref": "#/$defs/visual" },
+    "shot_timing": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "array", "minItems": 3, "maxItems": 3,
+        "prefixItems": [{ "$ref": "#/$defs/ms" }, { "$ref": "#/$defs/ms" }, { "anyOf": [{ "$ref": "#/$defs/hex" }, { "type": "null" }] }]
+      }
+    },
+    "shot_timing_source": { "enum": ["3d", "video", "manufacturer", "manual"] },
+    "effects": { "$ref": "#/$defs/effects" },
+    "colors": { "$ref": "#/$defs/colors" },
+    "tag_source": { "enum": ["3d", "manual"] },
+    "images": { "$ref": "#/$defs/links" },
+    "yt_video_link": {
+      "type": "string", "format": "uri",
+      "pattern": "^https://((www\\.)?youtube\\.com/watch\\?v=|youtu\\.be/)[A-Za-z0-9_-]{11}$"
+    },
+    "video_start_ms": { "$ref": "#/$defs/ms" },
+    "video_3d_zero_ms": { "$ref": "#/$defs/ms" },
+    "source_urls": { "$ref": "#/$defs/links" }
+  },
+  "dependentRequired": {
+    "manufacturer_id": ["manufacturer_name"],
+    "video_start_ms": ["yt_video_link"],
+    "video_3d_zero_ms": ["yt_video_link", "3d"],
+    "shot_timing_source": ["shot_timing"],
+    "tag_source": ["effects", "colors"]
+  },
+  "allOf": [
+    {
+      "if": { "required": ["shot_timing_source"], "properties": { "shot_timing_source": { "const": "3d" } } },
+      "then": { "required": ["3d"] }
+    },
+    {
+      "if": { "required": ["partial"], "properties": { "partial": { "const": true } } },
+      "else": {
+        "required": ["manufacturer_sku"],
+        "allOf": [
+          {
+            "if": { "properties": { "type": { "enum": ["AERIAL_SHELL", "SINGLE_SHOT_ARTILLERY"] } } },
+            "then": {
+              "required": ["type_data"],
+              "properties": {
+                "type_data": {
+                  "type": "object",
+                  "required": ["shell-diameter-inches", "shell-per-pack", "shell-height-inches", "shell-type", "shell-breaks"]
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "type": { "enum": ["CAKE", "CAKE_200G", "CAKE_350G", "CAKE_500G", "COMPOUND_CAKE", "CAKE_FOUNTAIN", "CAKE_SLICE"] } } },
+            "then": {
+              "required": ["type_data"],
+              "properties": {
+                "type_data": {
+                  "type": "object",
+                  "required": ["shot-count", "min-shot-diam-inches", "max-shot-diam-inches"]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "oneOf": [
+    {
+      "properties": {
+        "type": {"enum": ["CAKE_200G", "CAKE_350G", "CAKE_500G"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shot-count": {"$ref": "#/$defs/count"},
+            "min-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "max-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "pattern": {"enum": ["straight", "fan", "z", "w", "v", "mixed"]},
+            "sections": {"$ref": "#/$defs/sections"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["CAKE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shot-count": {"$ref": "#/$defs/count"},
+            "min-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "max-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "pattern": {"enum": ["straight", "fan", "z", "w", "v", "mixed"]},
+            "sections": {"$ref": "#/$defs/sections"},
+            "class-g": {"$ref": "#/$defs/positive"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["COMPOUND_CAKE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "component-count": {"$ref": "#/$defs/count"},
+            "shot-count": {"$ref": "#/$defs/count"},
+            "min-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "max-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "pattern": {"enum": ["straight", "fan", "z", "w", "v", "mixed"]},
+            "sections": {"$ref": "#/$defs/sections"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["CAKE_SLICE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shot-count": {"$ref": "#/$defs/count"},
+            "min-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "max-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "pattern": {"enum": ["straight", "fan", "z", "w", "v", "mixed"]},
+            "sections": {"$ref": "#/$defs/sections"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["CAKE_FOUNTAIN"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shot-count": {"$ref": "#/$defs/count"},
+            "min-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "max-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "pattern": {"enum": ["straight", "fan", "z", "w", "v", "mixed"]},
+            "sections": {"$ref": "#/$defs/sections"},
+            "spray-count": {"$ref": "#/$defs/count"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["COMBINATION"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shot-count": {"$ref": "#/$defs/count"},
+            "min-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "max-shot-diam-inches": {"$ref": "#/$defs/positive"},
+            "pattern": {"enum": ["straight", "fan", "z", "w", "v", "mixed"]},
+            "sections": {"$ref": "#/$defs/sections"},
+            "component-count": {"$ref": "#/$defs/count"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["ROMAN_CANDLE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shot-count": {"$ref": "#/$defs/count"},
+            "candle-count": {"$ref": "#/$defs/count"},
+            "caliber-mm": {"$ref": "#/$defs/positive"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["MISSILE_BATTERY"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shot-count": {"$ref": "#/$defs/count"},
+            "pattern": {"enum": ["straight", "fan", "z", "w", "v", "mixed"]}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["AERIAL_SHELL"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shell-diameter-inches": {"$ref": "#/$defs/count"},
+            "shell-per-pack": {"$ref": "#/$defs/count"},
+            "shell-height-inches": {"$ref": "#/$defs/count"},
+            "shell-type": {"enum": ["canister", "ball"]},
+            "shell-breaks": {"$ref": "#/$defs/count"},
+            "caliber-mm": {"$ref": "#/$defs/positive"},
+            "shell-height-mm": {"$ref": "#/$defs/positive"},
+            "payload": {"enum": ["color", "report", "shell_of_shells", "mixed"]},
+            "shells": {"$ref": "#/$defs/shells"},
+            "reloadable-kit": {"type": "boolean"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["SINGLE_SHOT_ARTILLERY"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shell-diameter-inches": {"$ref": "#/$defs/count"},
+            "shell-per-pack": {"$ref": "#/$defs/count"},
+            "shell-height-inches": {"$ref": "#/$defs/count"},
+            "shell-type": {"enum": ["canister", "ball"]},
+            "shell-breaks": {"$ref": "#/$defs/count"},
+            "caliber-mm": {"$ref": "#/$defs/positive"},
+            "shell-height-mm": {"$ref": "#/$defs/positive"},
+            "form": {"enum": ["shell", "mine_and_shell", "report"]}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["SINGLE_SHOT"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"caliber-mm": {"$ref": "#/$defs/positive"}, "effect-label": {"$ref": "#/$defs/text"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["MINE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "caliber-mm": {"$ref": "#/$defs/positive"},
+            "form": {"enum": ["tube", "bag", "shell", "preloaded", "confetti", "streamer"]},
+            "reloadable-kit": {"type": "boolean"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["COMET"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "caliber-mm": {"$ref": "#/$defs/positive"},
+            "form": {"enum": ["standard", "crossette", "pearl"]}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["ROCKET"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["sky", "bottle", "mini", "line"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["MISSILE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"stabilization": {"enum": ["fin", "spin"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["AERIAL_SPINNER"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["spinner", "helicopter"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["GIRANDOLA"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"stage-count": {"$ref": "#/$defs/count"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["PARACHUTE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"parachute-count": {"$ref": "#/$defs/count"}, "display": {"enum": ["day", "night", "both"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["WATER_EFFECT"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["shell", "mine", "fountain", "other"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["FOUNTAIN"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "form": {"enum": ["cone", "cylinder", "fan", "ice", "pulsing", "other"]},
+            "reloadable-kit": {"type": "boolean"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["GERB"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"spray-height-m": {"$ref": "#/$defs/positive"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["WATERFALL"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"span-m": {"$ref": "#/$defs/positive"}, "drop-m": {"$ref": "#/$defs/positive"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["WHEEL"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["wheel", "saxon"]}, "stage-count": {"$ref": "#/$defs/count"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["GROUND_SPINNER"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["bloom", "jumping", "standard"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["GROUND_MOVER"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["chaser", "vehicle", "jumping", "nezumi_hanabi", "other"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["LANCE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"light-color": {"$ref": "#/$defs/hex"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["SET_PIECE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"motif": {"$ref": "#/$defs/text"}, "animated": {"type": "boolean"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["FLARE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["flare", "torch", "bengal_flame", "bengal_stick", "bengal_match"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["FLAME_POT"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["pot", "column", "fireball"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["STROBE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["pot", "pellet", "other"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["SMOKE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "form": {"enum": ["ball", "tube", "cartridge", "flare", "gerb", "other"]},
+            "color-changes": {"$ref": "#/$defs/count"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["LANTERN"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["sky", "floating", "stationary"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["STAGE_EFFECT"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "form": {"enum": ["airburst", "flash_pot", "flash_curtain", "spark_effect", "simulator", "other"]},
+            "label": {"$ref": "#/$defs/text"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["FIRECRACKER"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "form": {"enum": ["single", "string", "roll", "jumping", "double", "flash", "double_flash"]},
+            "report-count": {"$ref": "#/$defs/count"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["GROUND_REPORT"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"report-count": {"$ref": "#/$defs/count"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["CRACKLING_DEVICE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["ball", "strip", "tube", "granules"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["SPARKLER"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "form": {"enum": ["wire", "dipped_stick", "flitter", "senko_hanabi", "other"]},
+            "handheld": {"type": "boolean"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["SNAKE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"pellet-count": {"$ref": "#/$defs/count"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["SNAPPER"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"form": {"enum": ["throwdown", "pull_apart"]}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["PARTY_POPPER"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "form": {"enum": ["popper", "table_bomb", "christmas_cracker"]},
+            "fill": {"enum": ["confetti", "streamer", "mixed", "other"]}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["NOVELTY"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"label": {"$ref": "#/$defs/text"}, "theme": {"$ref": "#/$defs/text"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["ASSORTMENT"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"contents": {"$ref": "#/$defs/contents"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["FUSE"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "variety": {"$ref": "#/$defs/text"},
+            "length-mm": {"$ref": "#/$defs/positive"},
+            "color": {"$ref": "#/$defs/hex"},
+            "burn-rate-sec-per-ft": {"$ref": "#/$defs/positive"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["GENERIC"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"label": {"$ref": "#/$defs/text"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["UNKNOWN"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"source-label": {"$ref": "#/$defs/text"}}
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {"enum": ["OTHER"]},
+        "type_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"source-label": {"$ref": "#/$defs/text"}},
+          "required": ["source-label"]
+        }
+      },
+      "required": ["type_data"]
+    }
+  ],
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+    "hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+    "ms": { "type": "integer", "minimum": 0 },
+    "count": { "type": "integer", "minimum": 1 },
+    "positive": { "type": "number", "exclusiveMinimum": 0 },
+    "links": {
+      "type": "array", "uniqueItems": true,
+      "items": { "type": "string", "format": "uri", "pattern": "^https://[^/?#\\s]+(?:[/?#]|$)" }
+    },
+    "effects": {
+      "type": "array", "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$" }
+    },
+    "colors": {
+      "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/hex" }
+    },
+    "dimensions": {
+      "type": "object", "minProperties": 1, "additionalProperties": false,
+      "description": "One sellable unit. All linear dimensions in millimeters.",
+      "properties": {
+        "type": { "enum": ["box", "cylinder"] },
+        "dim_data": { "type": "object" },
+        "weight_kg": { "$ref": "#/$defs/positive" }
+      },
+      "dependentRequired": { "type": ["dim_data"], "dim_data": ["type"] },
+      "if": { "required": ["type"], "properties": { "type": { "const": "box" } } },
+      "then": {
+        "properties": {
+          "dim_data": {
+            "type": "object", "additionalProperties": false, "required": ["length", "width", "height"],
+            "properties": {
+              "length": { "$ref": "#/$defs/positive" },
+              "width": { "$ref": "#/$defs/positive" },
+              "height": { "$ref": "#/$defs/positive" }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "dim_data": {
+            "type": "object", "additionalProperties": false, "required": ["radius", "length"],
+            "properties": {
+              "radius": { "$ref": "#/$defs/positive" },
+              "length": { "$ref": "#/$defs/positive" }
+            }
+          }
+        }
+      }
+    },
+    "sections": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id"],
+        "properties": {
+          "id": { "$ref": "#/$defs/key" },
+          "name": { "$ref": "#/$defs/text" },
+          "duration_ms": { "$ref": "#/$defs/count" },
+          "color": { "$ref": "#/$defs/hex" },
+          "3d": { "$ref": "#/$defs/visual" },
+          "simulationRange": {
+            "type": "object", "additionalProperties": false, "minProperties": 1, "maxProperties": 1,
+            "properties": {
+              "startId": { "$ref": "#/$defs/key" },
+              "afterId": { "anyOf": [{ "$ref": "#/$defs/key" }, { "type": "null" }] }
+            }
+          }
+        },
+        "not": { "required": ["3d", "simulationRange"] }
+      }
+    },
+    "shells": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["number"],
+        "properties": {
+          "number": { "$ref": "#/$defs/count" },
+          "description": { "$ref": "#/$defs/text" },
+          "effects": { "$ref": "#/$defs/effects" },
+          "colors": { "$ref": "#/$defs/colors" },
+          "3d": { "$ref": "#/$defs/visual" }
+        }
+      }
+    },
+    "contents": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["quantity"],
+        "properties": {
+          "slug": { "$ref": "#/$defs/slug" },
+          "name": { "$ref": "#/$defs/text" },
+          "quantity": { "$ref": "#/$defs/count" }
+        },
+        "anyOf": [{ "required": ["slug"] }, { "required": ["name"] }]
+      }
+    },
+    "visual": {
+      "description": "BYH effect object. The BYH validator also checks ordering, supported style options, IDs and total visual launches.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/stage",
+          "type": "object", "unevaluatedProperties": false,
+          "properties": {
+            "previewSeconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 600 },
+            "stages": {
+              "type": "array", "maxItems": 15,
+              "items": {
+                "$ref": "#/$defs/stage", "type": "object", "unevaluatedProperties": false,
+                "required": ["at"],
+                "properties": { "at": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 100 } }
+              }
+            }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["version", "timeline"],
+          "properties": {
+            "version": { "const": 2 },
+            "timeline": { "type": "array", "minItems": 1, "maxItems": 500, "items": { "$ref": "#/$defs/block" } }
+          }
+        }
+      ]
+    },
+    "palette": {
+      "type": "object", "required": ["colors"],
+      "properties": {
+        "colors": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/hex" } },
+        "fadeTo": { "$ref": "#/$defs/hex" }
+      }
+    },
+    "height": { "type": "number", "minimum": 1, "maximum": 500 },
+    "angle": { "type": "number", "minimum": 0, "maximum": 180 },
+    "decay": { "type": "number", "minimum": 0.01, "maximum": 100 },
+    "diameter": { "enum": [0.5, 1, 1.25, 1.75, 2, 3] },
+    "finish": { "enum": ["none", "glitter", "strobe", "crackle"] },
+    "break": {
+      "enum": [
+        "peony", "dahlia", "chrysanthemum", "wave", "cycas", "pistil", "diadem",
+        "half and half", "color change", "ghost", "spider", "irregular", "willow", "nishiki willow",
+        "brocade", "crown", "palm", "coconut", "horsetail", "time rain", "falling leaves",
+        "parachute", "mobiles", "jellyfish", "ring", "ghost ring", "half ring", "double half ring",
+        "double ring", "triple ring", "concentric rings", "barrel", "maltese ring", "atomic", "saturn",
+        "sunflower", "spiral", "heart", "smiley face", "star", "cube", "bowtie",
+        "bowtie rings", "butterfly", "aniseed", "octopus", "stained glass", "fish", "bees",
+        "go getters", "serpents", "farfalle", "whirls", "ear", "crossette shell", "scattering",
+        "double break", "triple break", "shell of shells", "multi salute", "glitter", "strobe", "crackle",
+        "popcorn crackle", "lace", "salute", "titanium salute", "lampare", "smoke"
+      ]
+    },
+    "rising": { "enum": ["mine", "comet", "crossette", "crosette", "pearl", "girandola"] },
+    "appearance": {
+      "$ref": "#/$defs/palette", "type": "object", "required": ["style"],
+      "properties": {
+        "style": { "anyOf": [{ "$ref": "#/$defs/break" }, { "$ref": "#/$defs/rising" }, { "const": "fountain" }] },
+        "fountainType": {
+          "enum": ["cone", "gerb", "fan", "spinner", "pulsing", "waterfall", "wheel", "ground bloom", "flare", "ground flash", "ground strobe", "smoke plume", "fireball"]
+        },
+        "height": { "$ref": "#/$defs/height" },
+        "tailColor": { "$ref": "#/$defs/hex" },
+        "tailFadeTo": { "$ref": "#/$defs/hex" },
+        "finish": { "anyOf": [{ "$ref": "#/$defs/finish" }, { "const": "fish" }] },
+        "decay": { "$ref": "#/$defs/decay" }
+      },
+      "not": {
+        "required": ["finish"],
+        "properties": { "finish": { "const": "fish" }, "style": { "not": { "const": "fountain" } } }
+      }
+    },
+    "stage": {
+      "$ref": "#/$defs/appearance", "type": "object", "required": ["version", "height", "shots"],
+      "properties": {
+        "version": { "const": 1 },
+        "shots": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "tail": { "enum": ["none", "gold", "silver", "color", "glitter", "crackle", "strobe", "tiger", "spinning"] },
+        "fanSize": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "fanSweep": { "type": "number", "minimum": 0, "maximum": 30 },
+        "fanDirection": { "enum": ["ltr", "rtl", "alternate-ltr", "alternate-rtl", "inward", "outward"] }
+      }
+    },
+    "block": {
+      "$ref": "#/$defs/appearance", "type": "object", "unevaluatedProperties": false, "required": ["at"],
+      "properties": {
+        "id": { "$ref": "#/$defs/key" },
+        "at": { "type": "number", "minimum": 0, "maximum": 3600 },
+        "angle": { "$ref": "#/$defs/angle" },
+        "elevation": { "type": "number", "minimum": 0, "maximum": 500 },
+        "diameter": { "anyOf": [{ "$ref": "#/$defs/diameter" }, { "const": "original" }] },
+        "tail": { "enum": ["none", "gold", "silver", "color"] },
+        "tailEffect": { "enum": ["none", "glitter", "strobe", "crackle", "tiger", "spinning"] },
+        "duration": { "type": "number", "minimum": 0.01, "maximum": 3600 },
+        "liftDelay": { "type": "number", "minimum": 0, "maximum": 60 },
+        "liftDuration": { "type": "number", "minimum": 0.01, "maximum": 60 },
+        "scrambler": { "type": "boolean" },
+        "multiFire": {
+          "type": "object", "required": ["count"], "additionalProperties": false,
+          "properties": {
+            "count": { "type": "integer", "minimum": 1, "maximum": 500 },
+            "startAngle": { "$ref": "#/$defs/angle" },
+            "endAngle": { "$ref": "#/$defs/angle" },
+            "direction": { "enum": ["ltr", "rtl"] },
+            "firePeriod": { "type": "number", "minimum": 0, "maximum": 3600 }
+          }
+        },
+        "liftMine": {
+          "$ref": "#/$defs/palette", "type": "object", "unevaluatedProperties": false,
+          "required": ["height"],
+          "properties": { "height": { "$ref": "#/$defs/height" }, "finish": { "$ref": "#/$defs/finish" } }
+        },
+        "endBreak": {
+          "$ref": "#/$defs/palette", "type": "object", "unevaluatedProperties": false,
+          "required": ["style"],
+          "properties": {
+            "style": { "$ref": "#/$defs/break" },
+            "diameter": { "$ref": "#/$defs/diameter" },
+            "decay": { "$ref": "#/$defs/decay" },
+            "finish": { "$ref": "#/$defs/finish" }
+          }
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "style": { "const": "fountain" } } }, "then": { "required": ["height", "duration"] } },
+        { "if": { "properties": { "style": { "$ref": "#/$defs/rising" } } }, "then": { "required": ["height"] } },
+        { "if": { "required": ["diameter"], "properties": { "diameter": { "const": "original" } } }, "then": { "required": ["height"] } }
+      ]
+    }
+  }
+}

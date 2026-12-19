@@ -21,7 +21,7 @@ The rules are checked in this order, and the first match wins:
 | **Disconnected** | No WS frame for 4.5 s (browser clock), or `daemon_active` false | warn |
 | **LIVE** | Protocol status `START_PENDING`, `START_CONFIRMED` or `STARTED`, or `show_running`. Covers precheck, countdown, run and pause | live rail + animated barber-pole |
 | **ARMED** | ARM key on **and** a show loaded | armed rail |
-| **Manual Fire** | Manual-fire key on | armed rail |
+| **Manual Fire** | Manual-fire key on with no show loaded | armed rail |
 | **Ready** | Show loaded, no fire-check failures | ok |
 | **Standby** | Show loaded, fire-check failures present | neutral |
 | **Design** | Everything else (nothing loaded) | neutral |
@@ -77,7 +77,7 @@ If **Restart** doesn't help, see [Connecting the dongle](Connecting-the-Dongle).
 
 ### Manual fire
 
-A pulsing **Manual fire active** badge while the mode is Manual Fire.
+The **Manual fire on** badge tracks the key separately, including while the main badge reads **ARMED** or **LIVE**. On a phone, expand the status bar to see it. The [Manual tab](UI-Manual-Fire-Page) shows whether all three switches and the connection are ready.
 
 ### Override banner
 

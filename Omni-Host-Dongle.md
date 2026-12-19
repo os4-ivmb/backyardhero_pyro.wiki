@@ -67,7 +67,7 @@ The module reads closed as high. Before anything is sent to a host, the firmware
 |-------|----------------------|---------------------|--------------|
 | 1 | 0 | `armed` = 0, and `inputs[0]` = 0 | **Armed.** Fire commands are allowed. Opening it during a live show stops the show. |
 | 2 | 1 | `start_stop` = 0, and `inputs[1]` = 0 | **Start.** The show may run. Opening it while a show is running pauses; opening it during the pre-start window aborts. |
-| 3 | 2 | `man_fire` = 0, and `inputs[2]` = 0 | **Manual fire.** Individual cues (and sequence steps) may be fired. Closing it during a live timeline show stops that show. |
+| 3 | 2 | `man_fire` = 0, and `inputs[2]` = 0 | **Manual fire.** With Arm and Start closed, the host allows individual cues during a timeline show. |
 | 4 | 3 | `inputs[3]` = 0 | **Hub / Wi-Fi AP mode.** Sampled only at power-up. Closed → hub dongle. Open → USB dongle. |
 | 5–8 | 4–7 | `inputs[4]`…`inputs[7]` = 0 | **Bindable buttons.** Momentary. A new level is accepted after it has held for 50 ms (`AUX_DEBOUNCE_MS`), so contact bounce is one edge. |
 
@@ -83,14 +83,14 @@ A fresh read, for bring-up, is the text command `host_inputs`. The reply is one 
 
 ### What the three switches gate
 
-The phone and the laptop daemon enforce the same interlock. The dongle itself reports the levels; it does not decide whether a cue may fire.
+The dongle reports the switch levels. The host daemon applies the rules below, including when a phone displays the host web app. The standalone [Android Hub](Mobile-Hub-App) still requires Manual Fire off to start a timeline and stops a live timeline if you turn it on.
 
 | Action | Arm | Start | Manual |
 |--------|-----|-------|--------|
 | Load a timeline show | either | **open** (the start switch has to be off) | either |
-| Start a timeline show | closed | either at the moment of the command; closing it while a show is loaded also starts | **open** |
-| Pause a running timeline | stays closed | **open** | stays open |
-| Abort the pre-start / countdown window | opening arm aborts | opening start aborts | closing manual aborts a live show |
+| Start a timeline show | closed | close to enable Launch or start directly if delegation is off | either |
+| Pause a running timeline | stays closed | **open** | either |
+| Abort the pre-start / countdown window | opening arm aborts | opening start aborts | either |
 | Manual fire of one cue | closed | closed | closed |
 | Fire the next sequence step | closed | closed | closed |
 | Bind a button to step-fire | **open** | either | either |

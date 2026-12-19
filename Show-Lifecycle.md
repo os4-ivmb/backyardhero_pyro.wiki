@@ -49,7 +49,7 @@ The Console holds the load button until both are true. It shows **Awaiting ARM**
 
 A receiver problem also blocks loading: a missing or disabled receiver, or too few cues. The button shows **Resolve receivers**, based on `useShowReceiverVerification`.
 
-**Mode badge:** still `Design` until a show is loaded. The status bar shows the armed state.
+Before loading, the mode badge reads `Design` or `Manual Fire`. The manual-fire key can stay in either position for load and launch.
 
 ---
 
@@ -113,7 +113,9 @@ During the show:
 
 **Pause:** turn the start switch OFF mid-show. The daemon sends `pause <stamp>` to the receivers, which freeze their schedule. Turning it back ON, plus **Launch** in delegate mode, resumes. With timed-pause-capable firmware, every receiver resumes at the same scheduled instant about 1.5 s out. The host adds the paused time to `pause_offset`.
 
-**Stop / Abort:** the Console's **Abort**, turning the ARM key off, or turning on manual fire. `stop_all` sends `stop` to every receiver immediately, and again at +0.3 s and +1.0 s. Receivers still reporting `playing` after 2 s are named in an error. Abort works on a paused show too.
+**To stop the show**, use **Abort** on the Console or turn the ARM key off. `stop_all` sends `stop` to every receiver immediately, and again at +0.3 s and +1.0 s. Receivers still reporting `playing` after 2 s are named in an error. Abort works on a paused show too.
+
+**Manual Fire does not stop the host timeline.** You can use the [Manual tab](UI-Manual-Fire-Page) during a show. Firing a cue there leaves its scheduled time unchanged.
 
 **Lost host:** a receiver that stops hearing the dongle keeps firing its show on schedule. Once preloaded and started, the show is committed. A dropped radio is not a reason to leave half a show sitting in mortar tubes. Stopping takes a deliberate operator action.
 
@@ -136,7 +138,7 @@ The show stays loaded. To run it again, turn the start switch off and back on. *
 | No WS frame for 4.5 s, or `daemon_active` false | `Disconnected` | warn |
 | Protocol status `START_PENDING` / `START_CONFIRMED` / `STARTED`, or `show_running` | `LIVE` | live rail + barber-pole |
 | Armed and a show is loaded | `ARMED` | armed rail |
-| Manual-fire key on | `Manual Fire` | armed rail |
+| Manual-fire key on with no show loaded | `Manual Fire` | armed rail |
 | Show loaded, no fire-check failures | `Ready` | ok |
 | Show loaded, fire-check failures | `Standby` | neutral |
 | Otherwise | `Design` | neutral |

@@ -78,7 +78,7 @@ of the system. Colors and effects share a common code across all lights:
 | --- | --- |
 | Off | Not running |
 | **Pulsing green** | Show is running |
-| **Blinking yellow** | Manual‑fire mode engaged |
+| **Blinking yellow** | Manual fire with no timeline loaded |
 | Solid red | Stopped |
 | Solid blue | Paused |
 | Solid purple | Armed / ready to start |
@@ -141,12 +141,13 @@ Runs and halts the loaded show. Only effective while the system is **armed**.
 - **Stop:** halts the running show and returns to a stopped/ready state.
 
 ### MANUAL FIRE
-Engages live manual‑firing mode.
+Controls individual cues on the host's [Manual tab](UI-Manual-Fire-Page).
 
-- Engaging manual fire **stops any running scheduled show** first.
-- While manual fire is engaged you **cannot start a scheduled show** — disengage
-  manual fire, hit Stop, then start the show.
-- Light 5 blinks yellow while manual fire is engaged.
+- A timeline can load and start with Manual Fire on or off.
+- **Changing Manual Fire does not stop a running show.** Use **Abort** on
+  the Console or disarm to stop it.
+- With a timeline loaded, Light 5 shows the timeline state. The host status
+  bar shows the Manual Fire key separately.
 
 ---
 
@@ -227,7 +228,7 @@ device. The host app and the on‑host bridge talk to the dongle through it.
   clear and you are ready to fire.
 - Disarming (or unplugging USB / cutting power) is the fastest way to safe the
   system.
-- Manual fire is live the moment it is engaged while armed — know your cues
-  before engaging it.
+- Manual cues require ARM, START and MANUAL FIRE. A manual cue leaves the
+  show's scheduled cues in place.
 - Keep both antennas attached during operation; transmitting without an
   antenna can damage the radio over time.
