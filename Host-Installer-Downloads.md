@@ -10,7 +10,7 @@ These links follow the [current desktop release](https://backyard-hero.com/firmw
 
 | Computer | Download |
 | --- | --- |
-| Mac with Apple silicon (M-series) | [Backyard Hero 0.42.16 for Mac (.dmg)](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.42.16-arm64.dmg) |
+| Mac with Apple silicon (M-series) | [Backyard Hero 0.43.0 for Mac (.dmg)](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.43.0-arm64.dmg) |
 | Windows 10 or 11, x64 | [Backyard Hero Setup 0.43.0 (.exe)](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.43.0.exe) |
 
 <!-- desktop-installers:end -->
