@@ -12,7 +12,7 @@ These tables are updated automatically from each product's signed feed whenever 
 | --- | --- | --- | --- | --- |
 | Dedicated receiver | [v40](https://backyard-hero.com/download/firmware/receiver/latest.json) | 2026-12-22 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-rcv-40/devices/os4_receiver/os4_receiver.ino) | [`h-rcv-40`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-rcv-40) |
 | Dedicated dongle | [v40](https://backyard-hero.com/download/firmware/dongle/latest.json) | 2026-12-22 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-dng-40/devices/os4_dongle/os4_dongle.ino) | [`h-dng-40`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-dng-40) |
-| Omni, either role | [v51](https://backyard-hero.com/download/firmware/omni/latest.json) | 2026-12-17 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-omni-51/devices/byh_omni/byh_omni.ino) | [`h-omni-51`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-omni-51) |
+| Omni, either role | [v59](https://backyard-hero.com/download/firmware/omni/latest.json) | 2026-12-22 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-omni-59/devices/byh_omni/byh_omni.ino) | [`h-omni-59`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-omni-59) |
 
 ### Dedicated receiver — v40, released 2026-12-22
 
@@ -32,14 +32,14 @@ These tables are updated automatically from each product's signed feed whenever 
 | `os4_dongle_v40.partitions.bin` | Partition table. First-time flash only. | 3 KB | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v40.partitions.bin) |
 | `os4_dongle_v40.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | 8 KB | [Download](https://backyard-hero.com/download/firmware/dongle/os4_dongle_v40.boot_app0.bin) |
 
-### Omni, either role — v51, released 2026-12-17
+### Omni, either role — v59, released 2026-12-22
 
 | File | Purpose | Size | Download |
 | --- | --- | --- | --- |
-| `byh_omni_v51.bin` | App partition, both radios. Used for routine updates and OTA in receiver role. | 1,037 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v51.bin) |
-| `byh_omni_v51.bootloader.bin` | Chip bootloader. First-time flash only. | 21 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v51.bootloader.bin) |
-| `byh_omni_v51.partitions.bin` | Partition table. First-time flash only. | 3 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v51.partitions.bin) |
-| `byh_omni_v51.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | 8 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v51.boot_app0.bin) |
+| `byh_omni_v59.bin` | App partition, both radios. Used for routine updates and OTA in receiver role. | 1,076 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v59.bin) |
+| `byh_omni_v59.bootloader.bin` | Chip bootloader. First-time flash only. | 21 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v59.bootloader.bin) |
+| `byh_omni_v59.partitions.bin` | Partition table. First-time flash only. | 3 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v59.partitions.bin) |
+| `byh_omni_v59.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | 8 KB | [Download](https://backyard-hero.com/download/firmware/omni/byh_omni_v59.boot_app0.bin) |
 
 <!-- firmware-downloads:end -->
 
