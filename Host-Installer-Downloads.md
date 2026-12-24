@@ -10,7 +10,7 @@ These links follow the [current desktop release](https://backyard-hero.com/firmw
 
 | Computer | Download | Released (UTC) |
 | --- | --- | --- |
-| Mac with Apple silicon (M-series) | [Backyard Hero 0.43.4 for Mac (.dmg)](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.43.4-arm64.dmg) | 2026-12-24 00:29 |
+| Mac with Apple silicon (M-series) | [Backyard Hero 0.43.6 for Mac (.dmg)](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.43.6-arm64.dmg) | 2026-12-24 02:06 |
 | Windows 10 or 11, x64 | [Backyard Hero Setup 0.43.6 (.exe)](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.43.6.exe) | 2026-12-24 02:04 |
 
 <details>
@@ -21,7 +21,7 @@ Run the command for your computer, followed by a space and the file path in quot
 **Mac (.dmg)** — Run `shasum -a 512` in Terminal.
 
 ```
-c21a4ad1337457ddce99d86f74b035c946f6b6bd961395f6cf9628aa51abde441f9ddbf8fccca94799ea4c36149f781aff790822ab0e035b803c9f2780c3aea8
+bbc8c98d85a751d8b1875fae9b75bff71891d6fcbedfe3f163dc57b32da5064795b0322c2f466d56199c6d990f529f9d8559a1616a4891b95f12f9a8f3117337
 ```
 
 **Windows (.exe)** — Run `Get-FileHash -Algorithm SHA512` in PowerShell.
