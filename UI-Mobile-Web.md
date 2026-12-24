@@ -17,7 +17,7 @@ Below 768 pixels wide the host switches layouts, even in a narrow desktop window
 
 ## When to use a wider screen
 
-**More → Editor** explains that show design needs a wider window. At 768 pixels or wider the full [Editor](UI-Editor-Page) appears. Use the wide layout for **Import Show**, print and PDF tools, **Report a problem** and **Settings → Cloud**. Mobile Settings omits host audio, RF trace and the wired receiver panel. The OTA and base update panels are in **Debug** on this layout. See [Flash on wide screens](UI-Settings-Page#flash).
+**More → Editor** explains that show design needs a wider window. At 768 pixels or wider the full [Editor](UI-Editor-Page) appears. Use the wide layout for **Import Show**, print and PDF tools, **Report a problem** and **Settings → Cloud**. Mobile Settings omits host audio and RF trace. The wired receiver, OTA and base update panels are in **Settings → Flash**. See [Flash](UI-Settings-Page#flash).
 
 The browser remembers its own selection. Two screens can point at the same library while showing different selections. Coordinate with the host owner before changing the staged show.
 

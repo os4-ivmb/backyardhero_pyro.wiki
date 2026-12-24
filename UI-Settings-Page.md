@@ -10,7 +10,7 @@ Select **Settings** at the top. It opens on **Base**. Each card has its own cont
 | --- | --- |
 | Connection type, serial device or hub address | [Base](#base) |
 | Fleet settings and radio power | [Receivers](#receivers) |
-| Receiver and base firmware | [Flash](#flash) in the source preview, Debug in earlier builds |
+| Receiver and base firmware | [Flash](#flash), or Debug before 0.42.0 |
 | Pi hotspot or Pi updates | [Network](#network) |
 | Local backups or restore | [Data](Library-and-Cloud) |
 | One-way account upload | [Cloud](Library-and-Cloud#push-to-cloud-builder) |
@@ -32,13 +32,13 @@ Select **Settings** at the top. It opens on **Base**. Each card has its own cont
 
 ## Flash
 
-**Source preview** — the wide local app now has a dedicated **Flash** tab between Receivers and Data or Network. In older builds and the [phone layout](UI-Mobile-Web), look in **Debug** for the OTA and base panels. The wired receiver panel requires the newer wide layout and matching host services.
+The local app has a **Flash** section from 0.42.0, on both the wide and [phone](UI-Mobile-Web) layouts. In older versions, look in **Debug** for the OTA and base panels. Those versions have no wired receiver panel.
 
 ![Flash tab showing Receiver over USB and OTA firmware flash on a test host without a serial bridge](images/app/flash.png)
 
 | Panel | What it shows |
 | --- | --- |
-| **Receiver over USB** | A board connected to the host computer. **Update** preserves its identity. **Full install** also sets identity. The board can be absent from the host registry. |
+| **Receiver over USB** | A board connected to the host computer. **Update** preserves its identity. **Full install** also sets identity. The board can be absent from the host registry. See [Flash from the app](Flashing-a-Receiver#flash-from-the-app). |
 | **OTA firmware flash** | A receiver reached through the host's base. Look for the target ID, status and reported version. |
 | **Base firmware update** | The attached base and its own update status. Scroll below the receiver cards. |
 

@@ -6,15 +6,15 @@ The OTA path uses the same artifact that USB flashing uses: `os4_receiver_v<N>.b
 
 ## What it can't do
 
-- **Brand-new chips.** OTA needs working firmware on the receiver to negotiate the transfer. A virgin chip needs an initial USB flash; afterwards it can be OTA'd indefinitely.
-- **Bricked receivers.** If a receiver is in a bootloop, the radio never comes up, and OTA can't reach it. Recover via USB (`flash_receiver.py --full`).
+- **Brand-new chips.** OTA needs working firmware on the receiver to negotiate the transfer. A virgin chip needs an initial USB flash, either [from the app](Flashing-a-Receiver#flash-from-the-app) or with the scripts; afterwards it can be OTA'd indefinitely.
+- **Bricked receivers.** If a receiver is in a bootloop, the radio never comes up, and OTA can't reach it. Recover over USB with [Full install in the app](Flashing-a-Receiver#update-or-full-install) or `flash_receiver.py --full`.
 - **Bilusocn 433 MHz receivers.** They're TX-only one-way devices; the dongle can't talk back.
 
 ## Where to start it
 
 OTA lives in the web UI:
 
-1. Open [Settings → Flash](UI-Settings-Page#flash) on the wide source preview. Earlier releases and the phone layout use **Settings → Debug**.
+1. Open [Settings → Flash](UI-Settings-Page#flash). Versions before 0.42.0 use **Settings → Debug**.
 2. Find **OTA firmware flash** and **Open flasher**. The available version depends on the reported board and radio.
 3. Pick the target receiver from the dropdown. Only online `BKYD_TS_24_1` receivers are listed.
 4. Either:
@@ -89,8 +89,8 @@ After a successful `flash_end`, the dongle waits up to about 30 s for the receiv
 In the source preview the host allows up to eight seconds for a fresh report matching the expected version, board and radio. A same-version transfer, mismatch or missing report leaves the update unconfirmed. See [Version confirmation](Subsystem-PC-Daemon#version-confirmation). Keep the job details and error text for the report.
 
 1. **Power-cycle the receiver.** A reboot usually clears it. The receiver should come up on the new firmware (because `Update.end(true)` already swapped the active partition).
-2. **Re-flash over USB.** `flash_receiver.py` (no flag) writes the same artifact and resets `boot_app0` to `app0`.
-3. **Worst case, full recovery.** `flash_receiver.py --full`. This always works on a chip that isn't physically broken.
+2. **Re-flash over USB.** Use [Update in the app](Flashing-a-Receiver#update-or-full-install), or `flash_receiver.py` (no flag). Either one writes the same artifact and resets `boot_app0` to `app0`.
+3. **Worst case, full recovery.** Use [Full install in the app](Flashing-a-Receiver#update-or-full-install), or `flash_receiver.py --full`. The script always works on a chip that isn't physically broken.
 
 ## Reference
 
