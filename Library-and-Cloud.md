@@ -42,6 +42,16 @@ If import fails, keep both backups and the error text. See [database validation 
 3. Read the completion report. Check warnings for missing audio and errors for individual records. In [Cloud Builder](https://cloud.backyard-hero.com/builder), use **Shows → Open** to check the result.
 4. **Disconnect** removes the local connection. Copies already pushed remain in the cloud.
 
+### Share the whole inventory
+
+**Settings → Cloud → Upload entire inventory** shares complete items with the contributor hub, where anyone with a cloud account can copy them. This is separate from **Push to cloud**, which only fills your own cloud editor. Fuses are never uploaded.
+
+- A firework needs its timing, a saved 3D preview and a YouTube video. Each section also needs a duration, and each shell in a pack needs a 3D preview.
+- A DMX light needs named channels and at least one channel group in every mode.
+- The dialog lists what is ready and what each incomplete item still needs before anything is sent.
+- Photos are optional and stay on the device along with stock and cost.
+- Repeating the upload skips unchanged items. An item you changed is added as a new entry, because entries cannot be edited.
+
 While the host retains its sync mappings, repeat pushes can skip unchanged entries and update mapped rows. A restore can clear those mappings. Review existing cloud records before pushing again. Changes made online do not flow back through this screen.
 
 [App guide](App-Guide) · [Settings](UI-Settings-Page) · [Sync implementation](Subsystem-Web-App#cloud-sync)

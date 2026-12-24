@@ -31,6 +31,12 @@ Use **Receivers** to compare the records the host knows with the devices named i
 
 A native receiver can appear in multiple shows. Per-show labels and the legacy **Bilusocn / 433 MHz** zones belong to Editor. For version information see [Settings → Flash](UI-Settings-Page#flash) or Debug on older builds.
 
+## DMX receivers
+
+For a lighting receiver, choose **Edit → Receiver type → DMX receiver**. Under **DMX fixtures**, choose **+ Add fixture**. Check the mode and address on the light itself before saving. The [DMX walkthrough](UI-DMX-Setup) shows how to assign two lights to the same receiver and check their address ranges.
+
+**Identify** sends a live lighting command. On a fixture with multiple color groups it can turn on all of them, including lasers.
+
 ## What online means
 
 The freshness color reflects time since last contact. It is green through four seconds, orange through eight, then red, including an unknown contact time. The UI online count uses the host's **Receiver timeout** (30 seconds by default). A red freshness indicator can therefore coexist with an online count. The daemon uses a separate eight-second threshold for certain operations.

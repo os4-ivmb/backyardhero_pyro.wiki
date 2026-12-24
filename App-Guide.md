@@ -15,6 +15,7 @@ The top row changes the workspace. The badge beside the logo and the strip along
 | Start a blank show | [Editor](UI-Editor-Page) with nothing staged | The setup form offers Timeline and Stepped. |
 | Reopen a show or bring in a script | [Console](UI-Console-Page) | Stage shows the title you picked. Import Show opens a four-step wizard. |
 | Add reusable items and costs | [Inventory](UI-Inventory-Page) | Check the category, quantity and total value. |
+| Set up a DMX light | [DMX walkthrough](UI-DMX-Setup) | Follow a 19-channel moving head from Inventory to a two-second blue look in Editor. |
 | Review timing, assignments and warnings | [Editor](UI-Editor-Page) → Target Grid and Show Details | Compare the timeline with the assigned slots. |
 | Review the devices in a plan | [Receivers](UI-Receivers-Page) | Check which show is staged before interpreting the counts. |
 | Print a packing list or labels | [Loadout](UI-Loadout-Page) | The name above the cards matches the plan. |
@@ -37,3 +38,5 @@ The top row changes the workspace. The badge beside the logo and the strip along
 ## About these screenshots
 
 Captured from the local web app on 14 December 2026 using sample records without live telemetry. **Disconnected** is expected in these pictures. The source checkout carries the same version number as desktop 0.40.8 and includes newer work. **Source preview** on these pages identifies changes that may be missing from the downloadable build, including the Flash tab, media archives and draft recovery.
+
+The [DMX walkthrough](UI-DMX-Setup) uses UI illustrations based on the desktop forms and a saved 19-channel profile checked on 22 December 2026.

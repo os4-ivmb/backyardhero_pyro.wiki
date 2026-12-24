@@ -2,6 +2,7 @@
 
 - [Start here for testers](Getting-Started)
 - [Desktop downloads](Host-Installer-Downloads)
+- [Release notes](Release-Notes)
 - [Check a build or report a problem](Testing-and-Reporting)
 
 **[App guide](App-Guide)**
@@ -13,6 +14,7 @@
 - [Editor](UI-Editor-Page)
 - [Loadout](UI-Loadout-Page)
 - [Inventory](UI-Inventory-Page)
+- [Set up DMX lights](UI-DMX-Setup)
 - [Manual](UI-Manual-Fire-Page)
 - [Settings](UI-Settings-Page)
 - [Backup and cloud](Library-and-Cloud)

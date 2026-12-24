@@ -30,7 +30,7 @@ You build the show in the **Editor**. You place inventory on a timeline (optiona
 
 ## Phase 2: Stage
 
-On the **Console**, pick the show and click **Stage**. The browser saves `stagedShowId` in localStorage and the Console switches to the show's timeline (read-only), receiver health, and the load workflow. You can **Preview** the timeline and its audio here, scrubbing the cursor.
+On the **Console**, pick the show and click **Stage**. The browser saves `stagedShowId` in localStorage and the Console switches to the show's timeline (read-only), receiver health, and the load workflow. You can **Preview** the timeline and its audio here, scrubbing the cursor. A [sync test](UI-Console-Page#sync-test) sets the audio offset against the receivers before the load.
 
 You can stage with no dongle connected. On a local host, `useReceiverScopeSync` sends `set_receiver_scope` with unique native receiver IDs, falling back to item zones for older shows. Unstaging or selecting a show with no qualifying IDs clears scope with `null`. Opening a browser with no selection sends nothing initially. A host can retain scope across restarts. See [Host preferences](Subsystem-PC-Daemon#host-preferences).
 

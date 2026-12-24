@@ -29,6 +29,19 @@ Console shows the plan read-only. For timing changes, open [Editor](UI-Editor-Pa
 
 When a track is present, the 50 ms controls shift it relative to the show's clock. Positive values advance the audio, negative values delay it. Save stores the offset with this show. [Host audio trim](UI-Settings-Page#show-config) affects the playback device.
 
+### Sync test
+
+A sync test lets you set the offset before you load the show. It plays an 80 bpm click track while the receivers flash on the beat.
+
+1. Stage a timeline show that has a track. Unload every receiver, including any that are not part of this show.
+2. Choose **Run sync test**, pick a time of up to 60 seconds and choose **Start**. The dialog lists the receivers that will flash, and why any others won't.
+3. After a countdown of about ten seconds the clicks and flashes start. Use the 50 ms controls until each click lands on a flash.
+4. Choose **Stop sync test**, or let the time run out. The receivers are unloaded and the offset is saved with the show. Then load the show as usual.
+
+No cue can fire. The test is a blank show that runs through the same load, countdown, flash and audio steps as a real one, so the offset carries over. Receivers do not start a show that holds nothing, so each one gets a single placeholder, 23 days in, on an output with nothing connected. A receiver with something connected to every output is left out. Loading a show, starting one and manual fire are refused until the test ends.
+
+The box does not need to be armed. DMX receivers do not take part.
+
 ## Show details and archive
 
 Expand **Show details** below the timeline. **Currently Firing**, **Status** and **Pre-check errors** describe the active state. For the name, code, cost and authoring warnings use **Editor → Show Details**.
@@ -62,4 +75,4 @@ For a whole library, use [Settings → Data](Library-and-Cloud). This wizard exp
 
 ## Implementation
 
-In `src/components/console/`, `ShowPicker.jsx` fetches the selected show, `ConsolePanel.jsx` switches views and `ShowControl.jsx` handles the main action and preview. `ShowHealthStrip.jsx`, `ShowDetails.jsx` and `ManualSequenceConsole.jsx` render the counts, drawer and step controls. See [Web app](Subsystem-Web-App) and [API](API-Reference#shows).
+In `src/components/console/`, `ShowPicker.jsx` fetches the selected show, `ConsolePanel.jsx` switches views and `ShowControl.jsx` handles the main action and preview. `SyncTest.jsx` holds the sync test's dialog and state; the daemon side is `protocol_handler/sync_test.py`. `ShowHealthStrip.jsx`, `ShowDetails.jsx` and `ManualSequenceConsole.jsx` render the counts, drawer and step controls. See [Web app](Subsystem-Web-App) and [API](API-Reference#shows).

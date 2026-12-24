@@ -25,6 +25,10 @@ Use a test library. This example adds one reusable record and does not need an o
 - Under **3D simulation**, choose **Import effect** to load a preview or **Export JSON** to save a copy. The [3D effect JSON reference](3D-Effect-JSON) includes a sample file, field limits and the full list of effects.
 - To bring stock from the catalog, choose **Import**. Expand the filters, search by name, brand or description, check the desired rows, then verify the count on **Import … Item(s)**. **Refresh Catalog** needs network access and the host crawler. This is separate from [importing a show](UI-Console-Page#importing-a-show).
 
+## DMX device types
+
+Under **Inventory → DMX**, choose **Import from library** or **Add device type**. Save the channel map once per model. Assign each physical light its own name and start address in **Receivers**. See [Set up DMX lights](UI-DMX-Setup) for a 19-channel moving head with separate colors for the center and arms.
+
 ## Sections, packs and profiles
 
 | Feature | Use it for |

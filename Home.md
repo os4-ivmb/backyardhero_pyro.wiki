@@ -9,10 +9,12 @@ Backyard Hero lets you plan a fireworks show, manage inventory and review a show
 | I want to… | Start here |
 | --- | --- |
 | Install on a Mac or Windows PC | [Desktop downloads and installation](Host-Installer-Downloads) |
+| See what changed in each version | [Release notes](Release-Notes) |
 | Learn the screens | [App guide with screenshots](App-Guide) · [Phone layout](UI-Mobile-Web) |
 | Practice with a populated timeline | [Garden rehearsal walkthrough](Example-Show-End-to-End) |
 | Find a saved show or import a script | [Console](UI-Console-Page) |
 | Design a timeline, add music or work in steps | [Editor](UI-Editor-Page) |
+| Set up a DMX light and add a color change to a show | [DMX setup walkthrough](UI-DMX-Setup) |
 | Track stock or check a packing list | [Inventory](UI-Inventory-Page) · [Loadout](UI-Loadout-Page) |
 | Create a 3D preview for an inventory item | [3D effect JSON](3D-Effect-JSON) |
 | Describe a complete library product | [OpenPyroSchema draft](OpenPyroSchema) · [Product types](OpenPyroSchema-Types) |

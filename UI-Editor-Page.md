@@ -36,6 +36,10 @@ From top to bottom, look for the audio area, timeline and lower tabs. **Collapse
 
 The grid is saved under `Show.show_receivers`. Changing a label here affects the plan. The top-level Receivers page manages the host registry.
 
+## DMX lights
+
+Add a DMX receiver under **Target Grid → Add Receiver / Zone → Native**. Check its fixtures and the free address ranges. Double-click the timeline and choose **DMX light** to schedule a look. Follow [Set up DMX lights](UI-DMX-Setup) to build the device type, assign addresses and add a two-second color change.
+
 ## Timeline
 
 The horizontal scale is time. A bar's left edge marks the visual start and its width represents duration. Bars can stack when items overlap. Use **View** to change the display. Check the assignment in Target Grid instead of inferring it from a bar's vertical position.

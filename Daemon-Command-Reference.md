@@ -8,7 +8,7 @@ echo '{"type":"reload_receivers"}' > /tmp/d_cmd/$(date +%s%N).json
 
 (works fine from inside the container if you want to test directly).
 
-The daemon reads and deletes the file, dispatches by `type`, and runs the matching handler. Long commands (`receiver_usb_start`, `load_show`, `unload_show`, `reload_receivers`, `ota_flash_start`, `dongle_flash_start`, and `fetch_receiver_config` with no `ident`) go to a one-at-a-time **slow lane**, so `stop_show`, `abort_show_load` and `manual_fire` never wait behind them. A second `load_show` while one is queued or running is refused. Unknown types are logged and ignored. All values not marked optional are required.
+The daemon reads and deletes the file, dispatches by `type`, and runs the matching handler. Long commands (`receiver_usb_start`, `load_show`, `unload_show`, `sync_test_start`, `reload_receivers`, `ota_flash_start`, `dongle_flash_start`, and `fetch_receiver_config` with no `ident`) go to a one-at-a-time **slow lane**, so `stop_show`, `abort_show_load` and `manual_fire` never wait behind them. A second `load_show` while one is queued or running is refused. Unknown types are logged and ignored. All values not marked optional are required.
 
 ## Show lifecycle
 
@@ -70,6 +70,40 @@ Cancel a load that is waiting on receivers to report `loadComplete`. Ignored if 
 ```
 
 The Console's Cancel button during load sends this.
+
+### `sync_test_start`
+
+Run a [sync test](UI-Console-Page#sync-test): a blank show with beat flashes and a click track, loaded and started like any other show. Runs on the slow lane. Needs no switches.
+
+```json
+{ "type": "sync_test_start", "id": 42, "duration_s": 60, "offset_ms": 0 }
+```
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `id` | int | The staged show the offset is for. Its cues are not read. |
+| `duration_s` | number | At most 60. |
+| `offset_ms` | number | Optional. Audio offset to begin with. |
+
+Refused, with the reason in the error stream, while any connected receiver holds a show, a cue is switched on by hand, a firmware update is running, or no receiver can take part. `fw_state.sync_test` holds the running test as `test`, or the reason one can't start as `problem`. Receivers know the blank show as ID 16383, which `loaded_show_id` also reports during a test.
+
+`load_show`, `start_show`, `pause_show` and `manual_fire` do nothing during a test.
+
+### `sync_test_offset`
+
+Move the click track during a test. The daemon does not save the offset; the Console does when the test ends.
+
+```json
+{ "type": "sync_test_offset", "offset_ms": 50 }
+```
+
+### `sync_test_stop`
+
+Stop the test and unload the receivers.
+
+```json
+{ "type": "sync_test_stop" }
+```
 
 ### `manual_fire`
 
