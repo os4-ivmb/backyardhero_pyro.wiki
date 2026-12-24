@@ -1,6 +1,80 @@
 # Flashing a receiver
 
-This is the manual (USB-cable) flashing procedure. If your receiver is already powered on and online in the UI, you can update it without touching it — see [OTA flashing](OTA-Flashing) instead.
+There are two ways to flash a receiver over a USB cable:
+
+- [From the Backyard Hero app](#flash-from-the-app). This is the simpler route for most people. It works for Omnis and dedicated receivers.
+- [From the command line](#flash-from-the-command-line). Use the scripts if you build firmware yourself or prefer the terminal. The scripts on this page are for dedicated receivers. For an Omni, see [Flashing an Omni](Flashing-an-Omni).
+
+If your receiver is already powered on and online in the UI, you can update it without a cable. See [OTA flashing](OTA-Flashing).
+
+## Flash from the app
+
+You need Backyard Hero 0.42.0 or later and a USB-C data cable. Connect the receiver to the computer running Backyard Hero. If you open the app from a phone or another computer, the cable still goes to the computer running it. The receiver does not need to be in your receiver list.
+
+1. Disarm the system and unload any show.
+2. Open **Settings → Flash** and find **Receiver over USB**.
+3. Under **Host USB port**, select the receiver. If you connected it after opening the page, click **Refresh**. If it is not listed, see [The port is missing](#the-port-is-missing).
+4. Under **Hardware**, choose **Omni** or **Dedicated receiver**.
+5. Choose **Update** or **Full install**. See [Update or Full install](#update-or-full-install).
+6. Click **Flash latest**, or choose local files and click **Flash file** or **Flash files**. See [Flash latest or local files](#flash-latest-or-local-files).
+7. Check the port, board type and version or file name in the confirmation window. Then click **Update firmware**, or **Install and set identity** for a full install.
+8. Leave the receiver connected until the status says **Verified**.
+
+### Update or Full install
+
+**Update** is for a receiver that already works. It replaces the firmware and keeps the receiver's identity and settings.
+
+**Full install** is for a bare board or for recovery. It also writes the bootloader and partition table, and it replaces any identity already on the board. Enter these before you flash:
+
+- **Node number**: 1 to 65535, and different from every other receiver you own.
+- **Ident**: up to 8 ASCII characters with no spaces. If you leave it blank, the app uses `RX` and the node number, such as `RX146`.
+- **Board revision**: 1 to 255, printed on the circuit board.
+
+### Flash latest or local files
+
+**Flash latest** downloads the newest published firmware for the board type you chose, so the computer running Backyard Hero needs internet access. The button appears only when a compatible signed release is available. Click **Check for updates** to look again. If the board reports a newer version than the published one, the app refuses the flash.
+
+To use local files, download them from [Firmware downloads](Firmware-Downloads#current-releases) or build them yourself:
+
+- For **Update**, choose only the application file: `os4_receiver_v<N>.bin` for a dedicated receiver or `byh_omni_v<N>.bin` for an Omni.
+- For **Full install**, select all four files from the same build together: the application file and the matching `.bootloader.bin`, `.partitions.bin` and `.boot_app0.bin` files.
+
+The app checks the contents of each file. It refuses damaged files, files for the other board type and older builds without the current version label. A full install on an Omni with board revision 12 needs firmware v52 or later.
+
+### What blocks a flash
+
+The panel will not start a flash in these cases:
+
+- The system is armed, or a show is loaded.
+- Another firmware update is running, either over the air or on the base.
+- The app shows **Waiting for the host daemon**.
+- The port is marked **Base**, which means the app is using it for the base, or **Monitor open**, which means a serial monitor in Backyard Hero is using it.
+
+A port marked **Bootloader** can be selected. If the confirmation window warns that the port was assigned to the base, continue only if it is the receiver you connected.
+
+### The check after flashing
+
+After the board restarts, the app asks it for its board type, firmware version and identity. **Verified** means the answers match what was installed. The status also shows the ident, node number and board revision.
+
+If the status says **Failed**, read the message under it. **Flash log** has more detail.
+
+- **Flash written, but…** means the files were sent but the app could not confirm the result. Check the USB connection before you try again.
+- **This board has no identity** means the firmware is installed but the board has no node number. Run **Full install** to set one.
+- **Write failed** means the app could not write to the board. Follow the button steps below, then try again.
+
+A new receiver still has to be added on the [Receivers](UI-Receivers-Page) screen. If it does not come online, see [Receiver flashed fine but never appears online in the UI](#receiver-flashed-fine-but-never-appears-online-in-the-ui).
+
+### The port is missing
+
+1. Close any serial monitor that is using the port.
+2. On the receiver, hold **BOOT**, tap **RESET**, then release **BOOT**.
+3. Click **Refresh** and select the port again. It may have a different name.
+
+If it is still missing, try another USB-C cable. Charging-only cables look the same but do not carry data. If the panel says **Cannot list USB ports**, the problem is on the computer running Backyard Hero, not the receiver. Restart Backyard Hero, or the [serial bridge](Subsystem-TCP-Serial-Bridge) if you run it separately, and try again.
+
+## Flash from the command line
+
+The rest of this page covers the scripts in `devices/utils/`, which need a copy of the source code.
 
 ## Background — why this is harder than `arduino-cli upload`
 
@@ -34,7 +108,7 @@ devices/utils/set_node_id.py --node 200 --ident RX200
 devices/utils/flash_receiver.py --set-board --board-version 10
 ```
 
-That's the whole interface. The rest of this page explains what's actually happening.
+That's the whole script interface. The rest of this page explains what's actually happening.
 
 ## Step 1 — Build the firmware
 

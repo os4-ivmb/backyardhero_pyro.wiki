@@ -1,6 +1,8 @@
 # Flashing an Omni
 
-USB flashing for the [BYH Omni](BYH-Omni) (`devices/byh_omni/`). See [Firmware downloads](Firmware-Downloads) for published builds and radio compatibility. The same binary is a receiver, a USB dongle, or a hub dongle; the output header chooses, and flashing does not. See [Omni host dongle](Omni-Host-Dongle) for the host module. Field boards that are already running `os4_receiver` use [Flashing a receiver](Flashing-a-Receiver) or [OTA flashing](OTA-Flashing) instead. Omni artifacts are a different binary (`byh_omni_v<N>.bin`); do not OTA an `os4_receiver` image onto an Omni or the reverse.
+Command-line USB flashing for the [BYH Omni](BYH-Omni) (`devices/byh_omni/`). Most people can use the app instead: open **Settings → Flash → Receiver over USB** and choose **Omni**. See [Flash from the app](Flashing-a-Receiver#flash-from-the-app).
+
+See [Firmware downloads](Firmware-Downloads) for published builds and radio compatibility. The same binary is a receiver, a USB dongle, or a hub dongle; the output header chooses, and flashing does not. See [Omni host dongle](Omni-Host-Dongle) for the host module. Field boards that are already running `os4_receiver` use [Flashing a receiver](Flashing-a-Receiver) or [OTA flashing](OTA-Flashing) instead. Omni artifacts are a different binary (`byh_omni_v<N>.bin`); do not OTA an `os4_receiver` image onto an Omni or the reverse.
 
 Receiver OTA depends on a compatible board, image and radio. The host requires a USB link to the base for this feature. See [OTA flashing](OTA-Flashing) for the requirements on older boards.
 
