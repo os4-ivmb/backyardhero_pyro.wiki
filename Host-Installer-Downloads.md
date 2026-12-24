@@ -11,7 +11,7 @@ These links follow the [current desktop release](https://backyard-hero.com/firmw
 | Computer | Download | Released (UTC) |
 | --- | --- | --- |
 | Mac with Apple silicon (M-series) | [Backyard Hero 0.43.4 for Mac (.dmg)](https://backyard-hero.com/download/desktop/Backyard%20Hero-0.43.4-arm64.dmg) | 2026-12-24 00:29 |
-| Windows 10 or 11, x64 | [Backyard Hero Setup 0.43.4 (.exe)](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.43.4.exe) | 2026-12-24 00:23 |
+| Windows 10 or 11, x64 | [Backyard Hero Setup 0.43.6 (.exe)](https://backyard-hero.com/download/desktop/Backyard%20Hero%20Setup%200.43.6.exe) | 2026-12-24 02:04 |
 
 <details>
 <summary>Verify your download (SHA-512)</summary>
@@ -27,7 +27,7 @@ c21a4ad1337457ddce99d86f74b035c946f6b6bd961395f6cf9628aa51abde441f9ddbf8fccca947
 **Windows (.exe)** — Run `Get-FileHash -Algorithm SHA512` in PowerShell.
 
 ```
-34d5a0b964be4645c4e6fc36de746acb1780c6a3efc2f034aea2e2d052c1b8948f42a7f83974fe1270c333fabf1c6b6f5531ba047df3423f37f58b2ecfd7f28a
+2ce1ab50642b7efb76aa4dd4e34df0a83f0ffa5b7f600437fffc200e0d6e51125a23fc15aaeb2a37fdbaf4ab62b14ad98b079293b917efacb335de9484ee1535
 ```
 
 </details>
