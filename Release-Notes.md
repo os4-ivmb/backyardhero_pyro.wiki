@@ -2,12 +2,15 @@
 
 What changed in each version of the Backyard Hero host and desktop app, newest first. The version you are running is shown at the bottom of the window. Get the current build from [Desktop downloads](Host-Installer-Downloads).
 
+For a guided tour of everything added in December 2026, with screenshots, see [NYE 2026 Release (v0.44)](NYE-2026-Release).
+
 These notes start at 0.42.6 and were written from the code differences between release tags. Dates are the day the version was tagged, in Pacific time. Some versions were tagged but never reached the download page, and their changes arrived with the next published version.
 
 Changes to the [Android hub app](Mobile-Hub-App) are listed under the host version whose source includes them. The phone app is built separately, so installing a host update does not update it.
 
 | Version | Date | Main change | Installers |
 | --- | --- | --- | --- |
+| [0.44.0](#0440) | 23 Dec 2026 | Sync test, stock updates from an invoice | Mac, Windows |
 | [0.43.6](#0436) | 23 Dec 2026 | 3D previews on by default | Mac, Windows |
 | [0.43.5](#0435) | 23 Dec 2026 | Simpler Claude Desktop setup | Not published |
 | [0.43.4](#0434) | 23 Dec 2026 | Share a whole inventory, agent setup on Windows | Mac, Windows |
@@ -34,6 +37,18 @@ Changes to the [Android hub app](Mobile-Hub-App) are listed under the host versi
 - On Windows, 0.42.16 through 0.43.0 can report that they "did not finish installing" on first start even though the install is complete. Install 0.43.1 or later instead.
 - If you connected an agent on Windows with 0.43.3, open **Settings → AI agents → Manage → Set up again** after updating. The helper in that version closed as soon as an agent started it.
 - [Control actions](#04216) need new firmware on the base and on every cue receiver they use. That means v40 or later for a dedicated dongle and receiver, and v59 or later for an Omni. See [Firmware downloads](Firmware-Downloads).
+
+## 0.44.0
+
+23 December 2026 · [All changes since 0.43.6](https://github.com/os4-ivmb/backyardhero_pyro/compare/host-0.43.6...host-0.44.0)
+
+- **Run sync test** on the Console lets you set a show's audio offset before you load it. It plays a click track while the receivers flash on the beat, and you adjust the offset until the two line up. The offset is saved with the show. See [Sync test](UI-Console-Page#sync-test).
+- A sync test runs for 10 to 60 seconds, does not load your show and cannot fire a cue. Loading or starting a show and manual fire are blocked until it ends.
+- A receiver needs at least one output with nothing connected to take part. It also needs firmware v34 or later, or v38 or later for an Omni, and the same goes for the base. DMX receivers do not take part.
+- You can stop a sync test from the phone layout, but it has to be started from the full Console.
+- You can give your agent an invoice or order confirmation and have it add the order to your stock. It can also correct a count or a unit cost. The items must already be in your inventory.
+- Your agent works out how many items each case holds, and Backyard Hero adds them up and averages the unit cost with the stock you already have. You review the whole order in one table, where lines with a warning start unselected.
+- A firework no longer needs a photo before **Upload entire inventory** will share it.
 
 ## 0.43.6
 

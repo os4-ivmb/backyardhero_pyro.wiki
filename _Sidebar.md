@@ -2,6 +2,7 @@
 
 - [Start here for testers](Getting-Started)
 - [Desktop downloads](Host-Installer-Downloads)
+- [NYE 2026 Release (v0.44)](NYE-2026-Release)
 - [Release notes](Release-Notes)
 - [Check a build or report a problem](Testing-and-Reporting)
 

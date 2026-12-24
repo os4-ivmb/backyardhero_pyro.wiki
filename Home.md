@@ -9,6 +9,7 @@ Backyard Hero lets you plan a fireworks show, manage inventory and review a show
 | I want to… | Start here |
 | --- | --- |
 | Install on a Mac or Windows PC | [Desktop downloads and installation](Host-Installer-Downloads) |
+| See what is new for New Year's Eve, with screenshots | [NYE 2026 Release (v0.44)](NYE-2026-Release) |
 | See what changed in each version | [Release notes](Release-Notes) |
 | Learn the screens | [App guide with screenshots](App-Guide) · [Phone layout](UI-Mobile-Web) |
 | Practice with a populated timeline | [Garden rehearsal walkthrough](Example-Show-End-to-End) |
