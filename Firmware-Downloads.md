@@ -10,18 +10,18 @@ These tables are updated automatically from each product's signed feed whenever 
 
 | Product | Latest | Released | Notes | Built from |
 | --- | --- | --- | --- | --- |
-| Dedicated receiver | [v40](https://backyard-hero.com/download/firmware/receiver/latest.json) | 2026-12-22 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-rcv-40/devices/os4_receiver/os4_receiver.ino) | [`h-rcv-40`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-rcv-40) |
+| Dedicated receiver | [v41](https://backyard-hero.com/download/firmware/receiver/latest.json) | 2026-12-25 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-rcv-41/devices/os4_receiver/os4_receiver.ino) | [`h-rcv-41`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-rcv-41) |
 | Dedicated dongle | [v40](https://backyard-hero.com/download/firmware/dongle/latest.json) | 2026-12-22 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-dng-40/devices/os4_dongle/os4_dongle.ino) | [`h-dng-40`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-dng-40) |
 | Omni, either role | [v59](https://backyard-hero.com/download/firmware/omni/latest.json) | 2026-12-22 | [Version history](https://github.com/os4-ivmb/backyardhero_pyro/blob/h-omni-59/devices/byh_omni/byh_omni.ino) | [`h-omni-59`](https://github.com/os4-ivmb/backyardhero_pyro/tree/h-omni-59) |
 
-### Dedicated receiver — v40, released 2026-12-22
+### Dedicated receiver — v41, released 2026-12-25
 
 | File | Purpose | Size | Download |
 | --- | --- | --- | --- |
-| `os4_receiver_v40.bin` | App partition. Used for routine updates and OTA. | 387 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v40.bin) |
-| `os4_receiver_v40.bootloader.bin` | Chip bootloader. First-time flash only. | 21 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v40.bootloader.bin) |
-| `os4_receiver_v40.partitions.bin` | Partition table. First-time flash only. | 3 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v40.partitions.bin) |
-| `os4_receiver_v40.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | 8 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v40.boot_app0.bin) |
+| `os4_receiver_v41.bin` | App partition. Used for routine updates and OTA. | 387 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v41.bin) |
+| `os4_receiver_v41.bootloader.bin` | Chip bootloader. First-time flash only. | 21 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v41.bootloader.bin) |
+| `os4_receiver_v41.partitions.bin` | Partition table. First-time flash only. | 3 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v41.partitions.bin) |
+| `os4_receiver_v41.boot_app0.bin` | OTA "next-app" pointer. Flashed every time. | 8 KB | [Download](https://backyard-hero.com/download/firmware/receiver/os4_receiver_v41.boot_app0.bin) |
 
 ### Dedicated dongle — v40, released 2026-12-22
 
